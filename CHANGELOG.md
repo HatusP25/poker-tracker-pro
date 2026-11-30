@@ -10,6 +10,25 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-11-30 — Insights: the Race for #1 shows the top 5
+
+- **Only the current top 5 get a line.** Every player who had ever played used to get one, so a
+  bigger group turned the chart into a tangle with an axis running to #10+. The rest sit below a
+  dashed **6+** row, and the legend says "+N others below".
+- **Contenders keep their whole history.** On nights a top-5 player was further down, their line
+  rests on the 6+ row and climbs off it when they break in. Hovering still shows the real rank
+  (e.g. #8).
+- **Easier to read with big groups** (after a design review):
+  - Each line is named at its right end, so you no longer match lines to the colour legend.
+  - Tap or hover a name to follow just that player.
+  - The leader's line is drawn on top.
+  - The 6+ row is a shaded band. Time a contender spent there is a faint dotted line, so several
+    players parked on the floor no longer hide each other.
+  - Lines use bump-chart curves.
+  - The headline credits a returning leader with all their nights at #1 ("Tomi is back on top · #1
+    on 6 of 30 nights").
+  - The chart has a screen-reader summary.
+
 ### 2026-10-04 — Live session start: editable buy-ins, real default buy-in
 
 - **Buy-in fields can be cleared and retyped.** The start form threw away any keystroke that wasn't

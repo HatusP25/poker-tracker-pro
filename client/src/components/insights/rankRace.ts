@@ -33,6 +33,8 @@ export interface RankRaceLeader {
   playerName: string;
   /** Consecutive nights, counting back from the latest, finishing first. */
   nights: number;
+  /** Every night they finished first, streak or not. */
+  nightsAtTop: number;
 }
 
 export interface RankRace {
@@ -125,6 +127,98 @@ function leadStreak(
   for (let i = rows.length - 1; i >= 0 && leaderOf(rows[i]) === current; i--) {
     nights++;
   }
+  const nightsAtTop = rows.filter((row) => leaderOf(row) === current).length;
 
-  return { playerId: current, playerName: names.get(current) ?? current, nights };
+  return { playerId: current, playerName: names.get(current) ?? current, nights, nightsAtTop };
+}
+
+export interface FocusedRankRace extends RankRace {
+  /** Players in the race but not drawn. */
+  hiddenCount: number;
+  /**
+   * The "outside the top N" row (N + 1), or null when everyone fits. A
+   * contender's line rests here on nights they were further down, so the axis
+   * stays N + 1 rows tall however big the group grows.
+   */
+  floorRank: number | null;
+}
+
+/** Key holding a player's true rank on a row, for the tooltip, when the plotted value is clamped. */
+export const trueRankKey = (playerId: string): string => `rank:${playerId}`;
+
+/** Key for the faint series a contender rides while outside the top N. */
+export const floorKey = (playerId: string): string => `floor:${playerId}`;
+
+/**
+ * The race, cut to the current top `limit`.
+ *
+ * A line per regular stopped working once groups passed six or seven players:
+ * the crossings the chart exists to show disappeared into the tangle, and the
+ * axis grew to #12. The question the chart answers is who is fighting for #1,
+ * and that is the current top five. Their whole history is kept: on nights a
+ * contender was outside the top five, the plotted value is the floor row and
+ * the true rank is kept under `trueRankKey` so the hover can still say "#8".
+ *
+ * Floor nights are split off the main series: several contenders parked on
+ * one row draw over each other, and only whichever is painted last shows. The
+ * main key (`player.id`) holds the floor value only next to a top-N night, so
+ * the drop-out and climb-back slopes still draw; `floorKey` holds every floor
+ * night, for a faint "waiting below" line.
+ */
+export function focusRankRace(race: RankRace, limit: number): FocusedRankRace {
+  if (race.players.length <= limit) {
+    return { ...race, hiddenCount: 0, floorRank: null };
+  }
+
+  const players = race.players.slice(0, limit);
+  const floorRank = limit + 1;
+
+  const rankAt = (i: number, id: string): number | undefined => {
+    const rank = race.rows[i]?.[id];
+    return typeof rank === 'number' ? rank : undefined;
+  };
+  const inTop = (i: number, id: string): boolean => {
+    const rank = rankAt(i, id);
+    return rank !== undefined && rank < floorRank;
+  };
+
+  const rows = race.rows.map((row, i) => {
+    const focused: RankRaceRow = { date: row.date };
+    for (const player of players) {
+      const rank = rankAt(i, player.id);
+      if (rank === undefined) continue;
+      focused[trueRankKey(player.id)] = rank;
+      if (rank < floorRank) {
+        focused[player.id] = rank;
+        continue;
+      }
+      focused[floorKey(player.id)] = floorRank;
+      if (inTop(i - 1, player.id) || inTop(i + 1, player.id)) {
+        focused[player.id] = floorRank;
+      }
+    }
+    return focused;
+  });
+
+  return {
+    ...race,
+    rows,
+    players,
+    hiddenCount: race.players.length - limit,
+    floorRank,
+  };
+}
+
+/**
+ * The sentence the chart is making. A short current streak undersells a player
+ * who has been on top most of the history, so a returning leader is credited
+ * with all their nights at #1.
+ */
+export function raceHeadline(leader: RankRaceLeader | null, nights: number): string {
+  if (!leader) return 'The race so far';
+  if (leader.nightsAtTop > leader.nights) {
+    return `${leader.playerName} is back on top · #1 on ${leader.nightsAtTop} of ${nights} nights`;
+  }
+  if (leader.nights > 1) return `${leader.playerName} has held #1 for ${leader.nights} nights`;
+  return `${leader.playerName} just took #1`;
 }
