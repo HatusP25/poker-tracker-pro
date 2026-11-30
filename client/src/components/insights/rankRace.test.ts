@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Session } from '@/types';
-import { buildRankRace, focusRankRace } from './rankRace';
+import { buildRankRace, floorKey, focusRankRace, raceHeadline } from './rankRace';
 
 /**
  * A night. `results` is `[playerId, name, profit]`; the buy-in is fixed at 100
@@ -125,7 +125,7 @@ describe('buildRankRace', () => {
     ]);
 
     // Bob took the lead on night two and kept it through night three.
-    expect(race.leader).toEqual({ playerId: 'b', playerName: 'Bob', nights: 2 });
+    expect(race.leader).toEqual({ playerId: 'b', playerName: 'Bob', nights: 2, nightsAtTop: 2 });
   });
 
   it('lists players in final standing order', () => {
@@ -250,5 +250,49 @@ describe('focusRankRace', () => {
 
     expect(focused.leader).toEqual(race.leader);
     expect(focused.nights).toBe(1);
+  });
+
+  it('splits a long stretch outside the top five onto a separate floor series', () => {
+    const lastPlace = [70, 60, 50, 40, 30, 20, 10];
+    const race = buildRankRace([
+      sevenPlayerNight('s1', '2026-01-01', lastPlace),
+      sevenPlayerNight('s2', '2026-01-08', lastPlace),
+      sevenPlayerNight('s3', '2026-01-15', lastPlace),
+      sevenPlayerNight('s4', '2026-01-22', [0, 0, 0, 0, 0, 0, 2000]),
+    ]);
+
+    const focused = focusRankRace(race, 5);
+
+    // The main line only touches the floor next to a night in the top five,
+    // so the drop-out and climb-back slopes still draw.
+    expect(focused.rows.map((r) => r.g)).toEqual([undefined, undefined, 6, 1]);
+    // The faint floor series covers the whole stretch.
+    expect(focused.rows.map((r) => r[floorKey('g')])).toEqual([6, 6, 6, undefined]);
+    expect(focused.rows.map((r) => r['rank:g'])).toEqual([7, 7, 7, 1]);
+  });
+});
+
+describe('raceHeadline', () => {
+  const leader = (nights: number, nightsAtTop: number) => ({
+    playerId: 'a',
+    playerName: 'Fede',
+    nights,
+    nightsAtTop,
+  });
+
+  it('falls back when there is no leader', () => {
+    expect(raceHeadline(null, 0)).toBe('The race so far');
+  });
+
+  it('calls a fresh lead', () => {
+    expect(raceHeadline(leader(1, 1), 4)).toBe('Fede just took #1');
+  });
+
+  it('counts an unbroken reign', () => {
+    expect(raceHeadline(leader(4, 4), 9)).toBe('Fede has held #1 for 4 nights');
+  });
+
+  it('credits a returning leader with all their nights on top', () => {
+    expect(raceHeadline(leader(2, 8), 15)).toBe('Fede is back on top · #1 on 8 of 15 nights');
   });
 });

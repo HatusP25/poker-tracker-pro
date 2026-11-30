@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   CartesianGrid,
   Line,
   LineChart,
-  ReferenceLine,
+  ReferenceArea,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -17,9 +17,10 @@ import {
   gridProps,
   resolveChartTheme,
 } from '@/components/ui/chart';
+import type { ChartTooltipProps } from '@/components/ui/chart';
 import { playerColor } from '@/lib/viz';
 import { parseLocalDate } from '@/lib/dateUtils';
-import { buildRankRace, focusRankRace, trueRankKey } from '../rankRace';
+import { buildRankRace, floorKey, focusRankRace, raceHeadline, trueRankKey } from '../rankRace';
 import StorySection from '../StorySection';
 import type { Session } from '@/types';
 
@@ -35,16 +36,26 @@ import type { Session } from '@/types';
  *      — the entire point of a bump chart — disappeared into them.
  *   3. It counted in-progress nights (see rankRace.ts).
  *
- * The lines are also no longer equal: the current leader is drawn heavier,
- * because "who is winning" is the question the chart exists to answer.
+ * The lines are also no longer equal: the current leader is drawn heavier and
+ * painted last, so no crossing covers it, because "who is winning" is the
+ * question the chart exists to answer.
  *
- * And it draws only the current top five. A line per regular turned a
+ * It draws only the current top five. A line per regular turned a
  * twelve-player group into spaghetti on a twelve-row axis; everyone else
- * collapses into a "6+" floor row the contenders climb out of.
+ * collapses into a shaded "6+" band. A contender's nights down there are a
+ * faint dotted line, because several of them parked on one row drew over each
+ * other and only whoever was painted last showed.
+ *
+ * Lines are named at their right end rather than by a colour legend. The
+ * palette has neighbouring purples, and matching a line to a dot by hue is
+ * the step that failed. Tapping or hovering a name isolates that player.
  */
 
 /** How many contenders get a line. */
 const TOP_N = 5;
+
+/** Longest name drawn at a line's end before it is cut. */
+const LABEL_CHARS = 8;
 
 interface RankRaceChartProps {
   sessions: Session[];
@@ -63,9 +74,48 @@ const fullDate = (value: string | number): string =>
     year: 'numeric',
   });
 
+const truncate = (name: string): string =>
+  name.length > LABEL_CHARS ? `${name.slice(0, LABEL_CHARS - 1)}…` : name;
+
+/** The player behind a series: a floor series is keyed `floor:<id>`. */
+const playerIdOf = (dataKey: unknown): string => String(dataKey).replace(/^floor:/, '');
+
+/**
+ * A contender is in the payload twice on the nights both their series touch
+ * the floor. List them once, and order by true rank: everyone on the floor
+ * is plotted at 6, so sorting on the plotted value would order them at random.
+ */
+const RaceTooltip = ({ payload, ...props }: ChartTooltipProps) => {
+  const seen = new Set<string>();
+  const rows = (payload ?? [])
+    .filter((item) => {
+      const id = playerIdOf(item.dataKey);
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    })
+    .map((item) => {
+      const trueRank = item.payload?.[trueRankKey(playerIdOf(item.dataKey))];
+      return { ...item, value: typeof trueRank === 'number' ? trueRank : item.value };
+    });
+
+  return (
+    <ChartTooltip
+      {...props}
+      payload={rows}
+      signed={false}
+      sort="asc"
+      labelFormatter={fullDate}
+      valueFormatter={(value) => `#${value}`}
+    />
+  );
+};
+
 const RankRaceChart = ({ sessions, loading = false, kicker }: RankRaceChartProps) => {
   const theme = resolveChartTheme();
   const race = useMemo(() => focusRankRace(buildRankRace(sessions), TOP_N), [sessions]);
+  // Whose line is isolated. Hover sets it on desktop; tapping a name toggles it.
+  const [activeId, setActiveId] = useState<string | null>(null);
   // playerColor is de-conflicted across the registered roster, so a line here
   // is the same colour as that player's chip, avatar and belt reign. Colouring
   // the chart's own subset instead would put a player in two colours on one
@@ -76,41 +126,27 @@ const RankRaceChart = ({ sessions, loading = false, kicker }: RankRaceChartProps
   const rankLabel = (value: number) =>
     race.floorRank !== null && value >= race.floorRank ? `${race.floorRank}+` : `#${value}`;
   const isEmpty = race.rows.length === 0;
+  const lastIndex = race.rows.length - 1;
 
-  // The sentence the picture is making. A chart on a story page should be able
-  // to say its own conclusion.
-  const headline = race.leader
-    ? race.leader.nights > 1
-      ? `${race.leader.playerName} has held #1 for ${race.leader.nights} nights`
-      : `${race.leader.playerName} just took #1`
-    : 'The race so far';
+  const headline = raceHeadline(race.leader, race.nights);
 
   // Past a dozen nights a dot per point is noise, and the crossings are what
   // this chart is for. The hover dot still lands on the exact night.
   const showDots = race.nights <= 12;
 
-  const legend = (
-    <>
-      {race.players.map((player) => (
-        <span key={player.id} className="mr-4 inline-flex items-center gap-1.5 whitespace-nowrap">
-          <span
-            aria-hidden
-            className="h-2 w-2 rounded-full"
-            style={{ backgroundColor: colorOf(player.id) }}
-          />
-          <span className="tnum text-muted-foreground">#{player.finalRank}</span>
-          <span className={player.finalRank === 1 ? 'font-semibold text-foreground' : ''}>
-            {player.name}
-          </span>
-        </span>
-      ))}
-      {race.hiddenCount > 0 && (
-        <span className="whitespace-nowrap text-muted-foreground">
-          +{race.hiddenCount} {race.hiddenCount === 1 ? 'other' : 'others'} below
-        </span>
-      )}
-    </>
-  );
+  const dimmed = (id: string) => activeId !== null && activeId !== id;
+
+  // Painted bottom-up: the leader last, so its line sits over every crossing.
+  const paintOrder = [...race.players].reverse();
+
+  const summary = `${headline}. Current top ${race.players.length}: ${race.players
+    .map((p) => `#${p.finalRank} ${p.name}`)
+    .join(', ')}.`;
+
+  const footnote =
+    race.hiddenCount > 0
+      ? `+${race.hiddenCount} ${race.hiddenCount === 1 ? 'other' : 'others'} below the top ${TOP_N} · tap a name to follow it`
+      : 'Tap a name to follow it';
 
   return (
     <StorySection
@@ -123,8 +159,8 @@ const RankRaceChart = ({ sessions, loading = false, kicker }: RankRaceChartProps
         title={headline}
         description={
           race.floorRank !== null
-            ? `Current top ${TOP_N} · position after each completed night · ${race.floorRank}+ is outside the top ${TOP_N}`
-            : 'Leaderboard position after each completed night · 1 is the leader'
+            ? `Today's top ${TOP_N}, night by night`
+            : 'Leaderboard position after each completed night'
         }
         // A 360px void is a lot of room to say "nothing here yet".
         height={isEmpty && !loading ? 'md' : 'lg'}
@@ -133,79 +169,132 @@ const RankRaceChart = ({ sessions, loading = false, kicker }: RankRaceChartProps
         emptyIcon={TrendingUp}
         emptyTitle="The race hasn't started"
         emptyDescription="Log a couple of nights and the leaderboard starts moving."
-        footnote={isEmpty || loading ? undefined : legend}
+        footnote={isEmpty || loading ? undefined : footnote}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={race.rows} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
-            {/* syncWithTicks: without it Recharts also rules a line along each
-             * edge of the plot area, which with the axis padding below leaves
-             * two unlabelled lines floating above #1 and under #5. */}
-            <CartesianGrid {...gridProps(theme)} syncWithTicks />
-            <XAxis
-              dataKey="date"
-              tickFormatter={shortDate}
-              minTickGap={28}
-              interval="preserveStartEnd"
-              {...axisProps(theme)}
-            />
-            <YAxis
-              reversed
-              allowDecimals={false}
-              domain={[1, maxRank]}
-              // Air at both ends in pixels rather than by widening the domain:
-              // on a bare domain the leader's line sits flush against the top
-              // edge with its tick clipped, and padding the domain instead adds
-              // two unlabelled gridlines at the boundaries.
-              padding={{ top: 16, bottom: 16 }}
-              ticks={Array.from({ length: maxRank }, (_, i) => i + 1)}
-              width={30}
-              tickFormatter={rankLabel}
-              {...axisProps(theme)}
-            />
-            <Tooltip
-              cursor={{ stroke: theme.zero, strokeDasharray: '3 3' }}
-              content={
-                <ChartTooltip
-                  signed={false}
-                  sort="asc"
-                  labelFormatter={fullDate}
-                  // A contender resting on the floor row is plotted at 6 but
-                  // was really, say, #9 — say that.
-                  valueFormatter={(value, item) => {
-                    const trueRank = item.payload?.[trueRankKey(String(item.dataKey))];
-                    return `#${typeof trueRank === 'number' ? trueRank : value}`;
-                  }}
+        <div role="img" aria-label={summary} className="h-full w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart
+              data={race.rows}
+              // Right margin holds the end-of-line names.
+              margin={{ top: 12, right: 76, bottom: 0, left: 0 }}
+              onMouseLeave={() => setActiveId(null)}
+            >
+              {/* syncWithTicks: without it Recharts also rules a line along each
+               * edge of the plot area, which with the axis padding below leaves
+               * two unlabelled lines floating above #1 and under #5. */}
+              <CartesianGrid {...gridProps(theme)} syncWithTicks />
+              {race.floorRank !== null && (
+                // A band rather than another dashed rule: the gridlines are
+                // dashed too, and lines parked on the row hid it entirely.
+                <ReferenceArea
+                  y1={race.floorRank - 0.5}
+                  y2={race.floorRank + 0.2}
+                  fill={theme.zero}
+                  fillOpacity={0.14}
+                  stroke="none"
+                  ifOverflow="visible"
                 />
-              }
-            />
-            {race.floorRank !== null && (
-              <ReferenceLine
-                y={race.floorRank}
-                stroke={theme.zero}
-                strokeDasharray="4 4"
-                ifOverflow="extendDomain"
+              )}
+              <XAxis
+                dataKey="date"
+                tickFormatter={shortDate}
+                minTickGap={28}
+                interval="preserveStartEnd"
+                {...axisProps(theme)}
               />
-            )}
-            {race.players.map((player) => {
-              const leading = player.finalRank === 1;
-              return (
-                <Line
-                  key={player.id}
-                  type="monotone"
-                  dataKey={player.id}
-                  name={player.name}
-                  stroke={colorOf(player.id)}
-                  strokeWidth={leading ? 3 : 1.75}
-                  strokeOpacity={leading ? 1 : 0.8}
-                  dot={showDots ? { r: 2.5, strokeWidth: 0, fill: colorOf(player.id) } : false}
-                  activeDot={{ r: 4, strokeWidth: 2, stroke: theme.surface }}
-                  connectNulls
-                  isAnimationActive
-                />
-              );
-            })}
-          </LineChart>
-        </ResponsiveContainer>
+              <YAxis
+                reversed
+                allowDecimals={false}
+                domain={[1, maxRank]}
+                // Air at both ends in pixels rather than by widening the domain:
+                // on a bare domain the leader's line sits flush against the top
+                // edge with its tick clipped, and padding the domain instead adds
+                // two unlabelled gridlines at the boundaries.
+                padding={{ top: 16, bottom: 16 }}
+                ticks={Array.from({ length: maxRank }, (_, i) => i + 1)}
+                width={30}
+                tickFormatter={rankLabel}
+                {...axisProps(theme)}
+              />
+              <Tooltip
+                cursor={{ stroke: theme.zero, strokeDasharray: '3 3' }}
+                content={<RaceTooltip />}
+              />
+              {/* Floor stretches first, under everything: "waiting below". */}
+              {race.floorRank !== null &&
+                paintOrder.map((player) => (
+                  <Line
+                    key={`floor-${player.id}`}
+                    type="linear"
+                    dataKey={floorKey(player.id)}
+                    name={player.name}
+                    stroke={colorOf(player.id)}
+                    strokeWidth={1.25}
+                    strokeOpacity={dimmed(player.id) ? 0.08 : 0.3}
+                    strokeDasharray="2 3"
+                    dot={false}
+                    activeDot={false}
+                    connectNulls={false}
+                    legendType="none"
+                    isAnimationActive
+                  />
+                ))}
+              {paintOrder.map((player) => {
+                const leading = player.finalRank === 1;
+                const color = colorOf(player.id);
+                const opacity = dimmed(player.id) ? 0.15 : leading ? 1 : 0.85;
+                return (
+                  <Line
+                    key={player.id}
+                    // Flat at every night, curving between: the bump-chart
+                    // shape, and no overshoot past a rank the player never held.
+                    type="bumpX"
+                    dataKey={player.id}
+                    name={player.name}
+                    stroke={color}
+                    strokeWidth={leading || activeId === player.id ? 3 : 1.75}
+                    strokeOpacity={opacity}
+                    dot={showDots ? { r: 2.5, strokeWidth: 0, fill: color, fillOpacity: opacity } : false}
+                    activeDot={{ r: 4, strokeWidth: 2, stroke: theme.surface }}
+                    // Gaps are the floor stretches, drawn by the series above.
+                    connectNulls={false}
+                    onMouseEnter={() => setActiveId(player.id)}
+                    label={(props: { x?: number; y?: number; index?: number }) => {
+                      if (props.index !== lastIndex || props.x === undefined || props.y === undefined) {
+                        return <g key={`end-${player.id}`} />;
+                      }
+                      return (
+                        <text
+                          key={`end-${player.id}`}
+                          x={props.x + 8}
+                          y={props.y}
+                          dominantBaseline="central"
+                          fill={color}
+                          fillOpacity={dimmed(player.id) ? 0.35 : 1}
+                          fontSize={12}
+                          fontWeight={leading ? 700 : 500}
+                          style={{ cursor: 'pointer' }}
+                          // Mouse only: a tap fires an enter before the click,
+                          // which would select and then immediately unselect.
+                          onPointerEnter={(e) => {
+                            if (e.pointerType === 'mouse') setActiveId(player.id);
+                          }}
+                          onClick={() =>
+                            setActiveId((current) => (current === player.id ? null : player.id))
+                          }
+                        >
+                          <title>{`#${player.finalRank} ${player.name}`}</title>
+                          {`#${player.finalRank} ${truncate(player.name)}`}
+                        </text>
+                      );
+                    }}
+                    isAnimationActive
+                  />
+                );
+              })}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
       </ChartFrame>
     </StorySection>
   );

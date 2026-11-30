@@ -10,6 +10,35 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-11-30 — Race for #1: design-review pass (10+ player groups)
+
+**Why** Checked the top-5 version on a seeded 12-player / 30-night group, then had a reviewer agent
+critique it. Confirmed problems: contenders parked on the 6+ row drew over each other (only the last
+one painted showed); the colour legend relied on telling apart near-identical purples; the leader
+was painted first, so every crossing covered it.
+
+**What**
+- `rankRace.ts` — `focusRankRace` splits each contender into two series. `id` holds top-5 nights,
+  plus the floor value only next to a top-5 night, so the drop and climb slopes draw. `floorKey(id)`
+  (`floor:<id>`) holds every floor night. `RankRaceLeader.nightsAtTop` was added. New pure
+  `raceHeadline()`: "X is back on top · #1 on T of N nights" when the current streak undersells them.
+- `RankRaceChart.tsx`:
+  - names at the end of each line instead of the colour legend
+  - the leader is painted last
+  - a faint dotted floor series under everything
+  - a `ReferenceArea` band replaces the dashed `ReferenceLine`
+  - `bumpX` curves
+  - tap/hover isolation (`activeId`; hover is mouse-only, so a tap doesn't select and then unselect)
+  - `RaceTooltip` lists each player once and orders by true rank
+  - a `role="img"` + `aria-label` summary
+- Rejected: the light-theme tweak (the app is dark-only); recolouring by rank (breaks player
+  identity); stacking floor lines in lanes (implies an order that doesn't exist).
+- Palette closeness logged as `docs/follow-ups/2026-11-30-player-palette-purples.md`.
+
+**Verification** TDD (+5 tests: floor split, headline variants, `nightsAtTop`). Client 429 ✓, tsc ✓,
+server unit 363 ✓, integration 177 ✓, e2e 18 ✓. Checked in the browser at 800px and 375px on the
+12-player group: end labels, band, isolation, tooltip order (#6, #10, #11), no horizontal scroll.
+
 ## 2026-11-30 — Race for #1: top-5 focus
 
 **Why** The bump chart drew a line per player who had ever sat down, and its axis grew to that count.
