@@ -10,6 +10,15 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-11-30 — Insights: the Race for #1 shows the top 5
+
+- **Only the current top 5 get a line.** Every player who had ever played used to get one, so a
+  bigger group turned the chart into a tangle with an axis running to #10+. The rest sit below a
+  dashed **6+** row, and the legend says "+N others below".
+- **Contenders keep their whole history.** On nights a top-5 player was further down, their line
+  rests on the 6+ row and climbs off it when they break in. Hovering still shows the real rank
+  (e.g. #8).
+
 ### 2026-10-04 — Live session start: editable buy-ins, real default buy-in
 
 - **Buy-in fields can be cleared and retyped.** The start form threw away any keystroke that wasn't

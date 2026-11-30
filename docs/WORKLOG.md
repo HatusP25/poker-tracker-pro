@@ -10,6 +10,24 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-11-30 — Race for #1: top-5 focus
+
+**Why** The bump chart drew a line per player who had ever sat down, and its axis grew to that count.
+Past six or seven players the crossings (the whole point of the chart) were lost in the tangle.
+
+**What**
+- `client/src/components/insights/rankRace.ts` — new pure `focusRankRace(race, limit)`: keeps the
+  first `limit` players by final standing and clamps their per-night rank to a floor row
+  (`limit + 1`). The true rank is stored under `trueRankKey(id)` (`rank:<id>`) for the tooltip. A
+  group with `limit` players or fewer passes through unchanged (`floorRank: null`). Leader streak
+  and night count come from the full race.
+- `client/src/components/insights/charts/RankRaceChart.tsx` — `TOP_N = 5`; the axis runs #1–#5 plus
+  a dashed `6+` reference row; the tooltip shows the true rank; the legend adds "+N others below".
+
+**Verification** TDD (5 new tests in `rankRace.test.ts`, failing first). Client 424 ✓, server
+unit 363 ✓, integration 177 ✓, client tsc ✓, e2e 18 ✓. Checked in the browser on a seeded
+8-player / 15-night group: 5 lines, floor row, the tooltip reads #7 for a player on the floor.
+
 ## 2026-09-14 — Night-level totals really do stay whole (F-14 fix)
 
 **Why** Reviewing F-14 after it merged. D-B is explicit — "night-level totals stay whole. Pot size,

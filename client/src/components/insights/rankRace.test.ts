@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Session } from '@/types';
-import { buildRankRace } from './rankRace';
+import { buildRankRace, focusRankRace } from './rankRace';
 
 /**
  * A night. `results` is `[playerId, name, profit]`; the buy-in is fixed at 100
@@ -169,5 +169,86 @@ describe('buildRankRace', () => {
     ]);
 
     expect(race.rows).toHaveLength(1);
+  });
+});
+
+/** Seven players, one night each, finishing in name order a..g (a up 70 … g up 10). */
+const sevenPlayerNight = (id: string, date: string, profits: number[]) =>
+  night(
+    id,
+    date,
+    profits.map((profit, i): [string, string, number] => [
+      String.fromCharCode(97 + i),
+      String.fromCharCode(65 + i),
+      profit,
+    ])
+  );
+
+describe('focusRankRace', () => {
+  it('passes a small group through untouched', () => {
+    const race = buildRankRace([
+      night('s1', '2026-01-01', [
+        ['a', 'Alice', 50],
+        ['b', 'Bob', -50],
+      ]),
+    ]);
+
+    const focused = focusRankRace(race, 5);
+
+    expect(focused.players.map((p) => p.id)).toEqual(['a', 'b']);
+    expect(focused.hiddenCount).toBe(0);
+    expect(focused.floorRank).toBeNull();
+    expect(focused.rows[0]).toMatchObject({ a: 1, b: 2 });
+  });
+
+  it('keeps only the current top five', () => {
+    const race = buildRankRace([sevenPlayerNight('s1', '2026-01-01', [70, 60, 50, 40, 30, 20, 10])]);
+
+    const focused = focusRankRace(race, 5);
+
+    expect(focused.players.map((p) => p.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(focused.hiddenCount).toBe(2);
+    expect(focused.floorRank).toBe(6);
+    // Players outside the focus are not drawn at all.
+    expect(focused.rows[0].f).toBeUndefined();
+    expect(focused.rows[0].g).toBeUndefined();
+  });
+
+  it('rests a contender on the floor on nights they were outside the top five, keeping the true rank', () => {
+    const race = buildRankRace([
+      // Night one: g is last (#7).
+      sevenPlayerNight('s1', '2026-01-01', [70, 60, 50, 40, 30, 20, 10]),
+      // Night two: g wins big and finishes the history on top.
+      sevenPlayerNight('s2', '2026-01-08', [0, 0, 0, 0, 0, 0, 500]),
+    ]);
+
+    const focused = focusRankRace(race, 5);
+
+    expect(focused.players[0].id).toBe('g');
+    expect(focused.rows[0].g).toBe(6);
+    expect(focused.rows[0]['rank:g']).toBe(7);
+    expect(focused.rows[1].g).toBe(1);
+    expect(focused.rows[1]['rank:g']).toBe(1);
+  });
+
+  it('leaves a contender unranked before their first night', () => {
+    const race = buildRankRace([
+      sevenPlayerNight('s1', '2026-01-01', [70, 60, 50, 40, 30, 20]),
+      sevenPlayerNight('s2', '2026-01-08', [0, 0, 0, 0, 0, 0, 500]),
+    ]);
+
+    const focused = focusRankRace(race, 5);
+
+    expect(focused.rows[0].g).toBeUndefined();
+    expect(focused.rows[0]['rank:g']).toBeUndefined();
+  });
+
+  it('keeps the leader streak and night count of the full race', () => {
+    const race = buildRankRace([sevenPlayerNight('s1', '2026-01-01', [70, 60, 50, 40, 30, 20, 10])]);
+
+    const focused = focusRankRace(race, 5);
+
+    expect(focused.leader).toEqual(race.leader);
+    expect(focused.nights).toBe(1);
   });
 });

@@ -1,5 +1,14 @@
 import { useMemo } from 'react';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { TrendingUp } from 'lucide-react';
 import {
   ChartFrame,
@@ -10,7 +19,7 @@ import {
 } from '@/components/ui/chart';
 import { playerColor } from '@/lib/viz';
 import { parseLocalDate } from '@/lib/dateUtils';
-import { buildRankRace } from '../rankRace';
+import { buildRankRace, focusRankRace, trueRankKey } from '../rankRace';
 import StorySection from '../StorySection';
 import type { Session } from '@/types';
 
@@ -28,7 +37,14 @@ import type { Session } from '@/types';
  *
  * The lines are also no longer equal: the current leader is drawn heavier,
  * because "who is winning" is the question the chart exists to answer.
+ *
+ * And it draws only the current top five. A line per regular turned a
+ * twelve-player group into spaghetti on a twelve-row axis; everyone else
+ * collapses into a "6+" floor row the contenders climb out of.
  */
+
+/** How many contenders get a line. */
+const TOP_N = 5;
 
 interface RankRaceChartProps {
   sessions: Session[];
@@ -49,14 +65,16 @@ const fullDate = (value: string | number): string =>
 
 const RankRaceChart = ({ sessions, loading = false, kicker }: RankRaceChartProps) => {
   const theme = resolveChartTheme();
-  const race = useMemo(() => buildRankRace(sessions), [sessions]);
+  const race = useMemo(() => focusRankRace(buildRankRace(sessions), TOP_N), [sessions]);
   // playerColor is de-conflicted across the registered roster, so a line here
   // is the same colour as that player's chip, avatar and belt reign. Colouring
   // the chart's own subset instead would put a player in two colours on one
   // screen, which is what the identity layer exists to prevent.
   const colorOf = (id: string) => playerColor(id);
 
-  const maxRank = Math.max(race.players.length, 1);
+  const maxRank = race.floorRank ?? Math.max(race.players.length, 1);
+  const rankLabel = (value: number) =>
+    race.floorRank !== null && value >= race.floorRank ? `${race.floorRank}+` : `#${value}`;
   const isEmpty = race.rows.length === 0;
 
   // The sentence the picture is making. A chart on a story page should be able
@@ -86,6 +104,11 @@ const RankRaceChart = ({ sessions, loading = false, kicker }: RankRaceChartProps
           </span>
         </span>
       ))}
+      {race.hiddenCount > 0 && (
+        <span className="whitespace-nowrap text-muted-foreground">
+          +{race.hiddenCount} {race.hiddenCount === 1 ? 'other' : 'others'} below
+        </span>
+      )}
     </>
   );
 
@@ -98,7 +121,11 @@ const RankRaceChart = ({ sessions, loading = false, kicker }: RankRaceChartProps
     >
       <ChartFrame
         title={headline}
-        description="Leaderboard position after each completed night · 1 is the leader"
+        description={
+          race.floorRank !== null
+            ? `Current top ${TOP_N} · position after each completed night · ${race.floorRank}+ is outside the top ${TOP_N}`
+            : 'Leaderboard position after each completed night · 1 is the leader'
+        }
         // A 360px void is a lot of room to say "nothing here yet".
         height={isEmpty && !loading ? 'md' : 'lg'}
         loading={loading}
@@ -132,7 +159,7 @@ const RankRaceChart = ({ sessions, loading = false, kicker }: RankRaceChartProps
               padding={{ top: 16, bottom: 16 }}
               ticks={Array.from({ length: maxRank }, (_, i) => i + 1)}
               width={30}
-              tickFormatter={(value: number) => `#${value}`}
+              tickFormatter={rankLabel}
               {...axisProps(theme)}
             />
             <Tooltip
@@ -142,10 +169,23 @@ const RankRaceChart = ({ sessions, loading = false, kicker }: RankRaceChartProps
                   signed={false}
                   sort="asc"
                   labelFormatter={fullDate}
-                  valueFormatter={(value) => `#${value}`}
+                  // A contender resting on the floor row is plotted at 6 but
+                  // was really, say, #9 — say that.
+                  valueFormatter={(value, item) => {
+                    const trueRank = item.payload?.[trueRankKey(String(item.dataKey))];
+                    return `#${typeof trueRank === 'number' ? trueRank : value}`;
+                  }}
                 />
               }
             />
+            {race.floorRank !== null && (
+              <ReferenceLine
+                y={race.floorRank}
+                stroke={theme.zero}
+                strokeDasharray="4 4"
+                ifOverflow="extendDomain"
+              />
+            )}
             {race.players.map((player) => {
               const leading = player.finalRank === 1;
               return (

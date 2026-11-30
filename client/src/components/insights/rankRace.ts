@@ -128,3 +128,55 @@ function leadStreak(
 
   return { playerId: current, playerName: names.get(current) ?? current, nights };
 }
+
+export interface FocusedRankRace extends RankRace {
+  /** Players in the race but not drawn. */
+  hiddenCount: number;
+  /**
+   * The "outside the top N" row (N + 1), or null when everyone fits. A
+   * contender's line rests here on nights they were further down, so the axis
+   * stays N + 1 rows tall however big the group grows.
+   */
+  floorRank: number | null;
+}
+
+/** Key holding a player's true rank on a row, for the tooltip, when the plotted value is clamped. */
+export const trueRankKey = (playerId: string): string => `rank:${playerId}`;
+
+/**
+ * The race, cut to the current top `limit`.
+ *
+ * A line per regular stopped working once groups passed six or seven players:
+ * the crossings the chart exists to show disappeared into the tangle, and the
+ * axis grew to #12. The question the chart answers is who is fighting for #1,
+ * and that is the current top five. Their whole history is kept: on nights a
+ * contender was outside the top five, the plotted value is the floor row and
+ * the true rank is kept under `trueRankKey` so the hover can still say "#8".
+ */
+export function focusRankRace(race: RankRace, limit: number): FocusedRankRace {
+  if (race.players.length <= limit) {
+    return { ...race, hiddenCount: 0, floorRank: null };
+  }
+
+  const players = race.players.slice(0, limit);
+  const floorRank = limit + 1;
+
+  const rows = race.rows.map((row) => {
+    const focused: RankRaceRow = { date: row.date };
+    for (const player of players) {
+      const rank = row[player.id];
+      if (typeof rank !== 'number') continue;
+      focused[player.id] = Math.min(rank, floorRank);
+      focused[trueRankKey(player.id)] = rank;
+    }
+    return focused;
+  });
+
+  return {
+    ...race,
+    rows,
+    players,
+    hiddenCount: race.players.length - limit,
+    floorRank,
+  };
+}
