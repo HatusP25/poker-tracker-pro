@@ -10,6 +10,17 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-03 — CI: pin runner to ubuntu-24.04
+
+**Why** CI on main went red on 77f9da0 at "Install Playwright browsers". GitHub's `ubuntu-latest` now
+resolves to Ubuntu 26.04, and Playwright 1.60 says "does not support chromium on ubuntu26.04-x64".
+Every code step (typecheck, build, unit, integration) had passed.
+
+**What** `.github/workflows/ci.yml`: `runs-on: ubuntu-latest` → `ubuntu-24.04`. Revisit once a
+Playwright release supports 26.04.
+
+**Verification** The CI run on main after this push.
+
 ## 2026-11-30 — Race for #1: design-review pass (10+ player groups)
 
 **Why** Checked the top-5 version on a seeded 12-player / 30-night group, then had a reviewer agent
