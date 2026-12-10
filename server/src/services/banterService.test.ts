@@ -207,13 +207,18 @@ describe('computeBeltLineage', () => {
     expect(lineage.totalTitleChanges).toBe(1);
   });
 
-  it('does not put the belt at stake when the holder is absent (nightsHeld increments, defenses does not)', () => {
+  it('keeps the belt with an absent holder without crediting the night', () => {
     const sessions = [
       makeSession('s1', '2026-01-01', [entry('a', 'Alice', 10, 40), entry('b', 'Bob', 10, 5)]), // Alice champ
       makeSession('s2', '2026-01-08', [entry('b', 'Bob', 10, 60), entry('c', 'Cara', 10, 5)]), // Alice absent
     ];
     const lineage = computeBeltLineage(sessions);
-    expect(lineage.current).toMatchObject({ playerId: 'a', nightsHeld: 2, defenses: 0 });
+    expect(lineage.current).toMatchObject({
+      playerId: 'a',
+      nightsHeld: 1,
+      defenses: 0,
+      missedInARow: 1,
+    });
   });
 
   it('sorts sessions by date, tie-broken by createdAt', () => {
@@ -227,8 +232,13 @@ describe('computeBeltLineage', () => {
     ];
     const lineage = computeBeltLineage(sessions);
     // s1 (earlier createdAt) is treated as first -> Alice becomes champ.
-    // s2: Alice absent -> defenseless retain, nightsHeld increments to 2.
-    expect(lineage.current).toMatchObject({ playerId: 'a', nightsHeld: 2, defenses: 0 });
+    // s2: Alice absent -> she keeps it, but the night is not hers to count.
+    expect(lineage.current).toMatchObject({
+      playerId: 'a',
+      nightsHeld: 1,
+      defenses: 0,
+      missedInARow: 1,
+    });
   });
 
   it('excludes non-COMPLETED and soft-deleted sessions', () => {
@@ -241,6 +251,134 @@ describe('computeBeltLineage', () => {
     ];
     const lineage = computeBeltLineage(sessions);
     expect(lineage.current).toMatchObject({ playerId: 'a', nightsHeld: 1 });
+  });
+
+  describe('forfeit after three missed nights', () => {
+    const champNight = makeSession('s1', '2026-01-01', [
+      entry('g', 'Guest', 10, 40), // champ +30
+      entry('b', 'Bob', 10, 5),
+    ]);
+    const missed = (id: string, date: string, bob = 30, cara = 20) =>
+      makeSession(id, date, [entry('b', 'Bob', 10, bob), entry('c', 'Cara', 10, cara)]);
+
+    it('leaves the belt alone through two missed nights', () => {
+      const lineage = computeBeltLineage([
+        champNight,
+        missed('s2', '2026-01-08'),
+        missed('s3', '2026-01-15'),
+      ]);
+      expect(lineage.current).toMatchObject({ playerId: 'g', nightsHeld: 1, missedInARow: 2 });
+      expect(lineage.totalTitleChanges).toBe(0);
+    });
+
+    it("passes it to the third missed night's biggest winner", () => {
+      const lineage = computeBeltLineage([
+        champNight,
+        missed('s2', '2026-01-08', 90, 5),
+        missed('s3', '2026-01-15', 90, 5),
+        missed('s4', '2026-01-22', 15, 60), // Cara wins the night that counts
+      ]);
+      expect(lineage.current).toEqual({
+        playerId: 'c',
+        playerName: 'Cara',
+        fromDate: '2026-01-22',
+        toDate: null,
+        nightsHeld: 1,
+        defenses: 0,
+        takenFromPlayerName: 'Guest',
+        wonByForfeit: true,
+        missedInARow: 0,
+      });
+      expect(lineage.history).toHaveLength(1);
+      expect(lineage.history[0]).toMatchObject({
+        playerId: 'g',
+        toDate: '2026-01-22',
+        nightsHeld: 1, // the three missed nights are not credited
+        defenses: 0,
+        missedInARow: 3,
+      });
+      expect(lineage.totalTitleChanges).toBe(1);
+    });
+
+    it('resets the count when the holder plays', () => {
+      const lineage = computeBeltLineage([
+        champNight,
+        missed('s2', '2026-01-08'),
+        missed('s3', '2026-01-15'),
+        makeSession('s4', '2026-01-22', [
+          entry('g', 'Guest', 10, 50),
+          entry('b', 'Bob', 10, 5),
+        ]),
+        missed('s5', '2026-01-29'),
+        missed('s6', '2026-02-05'),
+      ]);
+      expect(lineage.current).toMatchObject({
+        playerId: 'g',
+        nightsHeld: 2,
+        defenses: 1,
+        missedInARow: 2,
+      });
+    });
+
+    it('waits for a night someone actually wins', () => {
+      const nobodyUp = [
+        champNight,
+        missed('s2', '2026-01-08'),
+        missed('s3', '2026-01-15'),
+        missed('s4', '2026-01-22', 10, 10), // third miss, all square
+      ];
+      expect(computeBeltLineage(nobodyUp).current).toMatchObject({
+        playerId: 'g',
+        missedInARow: 3,
+      });
+
+      const lineage = computeBeltLineage([...nobodyUp, missed('s5', '2026-01-29', 25, 5)]);
+      expect(lineage.current).toMatchObject({
+        playerId: 'b',
+        fromDate: '2026-01-29',
+        wonByForfeit: true,
+      });
+    });
+
+    it('does not count a night nobody played as missed', () => {
+      const lineage = computeBeltLineage([
+        champNight,
+        missed('s2', '2026-01-08'),
+        missed('s3', '2026-01-15'),
+        makeSession('s4', '2026-01-22', []),
+      ]);
+      expect(lineage.current).toMatchObject({ playerId: 'g', missedInARow: 2 });
+    });
+
+    it('breaks a tie on the third missed night by fewest rebuys', () => {
+      const lineage = computeBeltLineage([
+        champNight,
+        missed('s2', '2026-01-08'),
+        missed('s3', '2026-01-15'),
+        makeSession(
+          's4',
+          '2026-01-22',
+          [entry('b', 'Bob', 10, 30), entry('c', 'Cara', 10, 30)],
+          [{ playerId: 'b', amount: 10 }]
+        ),
+      ]);
+      expect(lineage.current).toMatchObject({ playerId: 'c', wonByForfeit: true });
+    });
+
+    it('puts a forfeited belt back under head-to-head rules', () => {
+      const lineage = computeBeltLineage([
+        champNight,
+        missed('s2', '2026-01-08'),
+        missed('s3', '2026-01-15'),
+        missed('s4', '2026-01-22', 15, 60), // Cara by forfeit
+        missed('s5', '2026-01-29', 60, 15), // Bob beats Cara
+      ]);
+      expect(lineage.current).toMatchObject({
+        playerId: 'b',
+        takenFromPlayerName: 'Cara',
+        wonByForfeit: false,
+      });
+    });
   });
 });
 

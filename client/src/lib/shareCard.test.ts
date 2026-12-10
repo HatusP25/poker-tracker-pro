@@ -169,6 +169,21 @@ describe('buildBeltCardScene', () => {
     expect(texts(scene).join(' | ')).toContain('Taken from Dave');
   });
 
+  it('does not claim a forfeited belt was taken at the table', () => {
+    const t = texts(
+      buildBeltCardScene({
+        holderName: 'Ana',
+        takenFromName: 'Dave',
+        wonByForfeit: true,
+        nightsHeld: 1,
+        defenses: 0,
+      })
+    ).join(' | ');
+
+    expect(t).toContain('Claimed after Dave missed three nights');
+    expect(t).not.toContain('Taken from');
+  });
+
   it('reads as a reign when nobody was dethroned', () => {
     const t = texts(
       buildBeltCardScene({ holderName: 'Ana', takenFromName: null, nightsHeld: 1, defenses: 0 })

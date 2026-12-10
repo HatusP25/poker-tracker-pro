@@ -18,8 +18,8 @@ import type { BeltSummary } from './pulseCopy';
  * shape of how it got here.
  *
  * The lineage strip is hand-drawn from flexbox — no chart library on the entry
- * route. Segment width is each reign's share of every night the belt has
- * existed, coloured by the holder's permanent colour.
+ * route. Segment width is each reign's share of every night a champion has
+ * played, coloured by the holder's permanent colour.
  */
 
 interface BeltPanelProps {
@@ -47,7 +47,7 @@ const BeltPanel = ({ belt, lineage, loading }: BeltPanelProps) => {
         <EmptyState
           size="sm"
           title="Nobody holds it yet"
-          description="The first winner takes the belt. After that it only moves when the holder is beaten at the table."
+          description="The first winner takes the belt. After that it moves when the holder is beaten at the table, or misses three nights in a row."
           className="flex-1"
         />
       </Card>
@@ -78,7 +78,11 @@ const BeltPanel = ({ belt, lineage, loading }: BeltPanelProps) => {
 
       <p className="mt-3 text-label text-muted-foreground">
         Holding it since {formatLocalDate(belt.sinceDate, 'MMM dd, yyyy')}
-        {belt.takenFrom ? `, when it came off ${belt.takenFrom}.` : ' — the first champion.'}
+        {belt.wonByForfeit
+          ? `, after ${belt.takenFrom} missed three nights in a row.`
+          : belt.takenFrom
+            ? `, when it came off ${belt.takenFrom}.`
+            : ' — the first champion.'}
       </p>
 
       <dl className="mt-5 grid grid-cols-3 gap-3 border-y border-border py-4">

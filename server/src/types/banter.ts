@@ -17,10 +17,12 @@ export interface BeltReign {
   playerId: string;
   playerName: string;
   fromDate: string; // ISO date of the session where the reign began
-  toDate: string | null; // ISO date reign ended (session lost), null = current
-  nightsHeld: number; // completed sessions from reign start through reign end (inclusive) in which the belt existed
+  toDate: string | null; // ISO date reign ended (session lost or forfeited), null = current
+  nightsHeld: number; // nights the holder played, from the one they won it through the one they lost it
   defenses: number; // nights the holder played and retained
   takenFromPlayerName: string | null; // null for the first champion
+  wonByForfeit: boolean; // the previous holder lost it by missing three nights in a row, not at the table
+  missedInARow: number; // nights in a row the holder has missed; 0 once they play
 }
 
 export interface BeltLineage {

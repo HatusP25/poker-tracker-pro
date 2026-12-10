@@ -10,6 +10,23 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-10 — The Belt: forfeit after three missed nights
+
+**Why** The belt was only at stake when the holder played, so a one-night guest could hold it
+indefinitely (and bank `nightsHeld` while absent). Rule chosen by the user; see DECISIONS D-011.
+
+**What**
+- `banterService.computeBeltLineage` — `BELT_FORFEIT_AFTER = 3`: on the third consecutive night
+  without the holder, the top positive profit takes the belt. If nobody is in profit, it waits for
+  the next missed night. `nightsHeld` only counts nights played; nights with no entries are skipped.
+- `BeltReign` gains `wonByForfeit` and `missedInARow` (server + client types).
+- Forfeit wording in `beltLine` (WhatsApp + night card), `LastNightHero`, `BeltPanel`, `BeltCard` and
+  the belt share card. New pure `beltStakes()` states the rule / countdown on the Belt card.
+- No schema change; still computed on read.
+
+**Verification** Server unit 370 ✓, integration 178 ✓, client 435 ✓, e2e 19 ✓ (one new: a guest forfeits the
+belt), both typechecks ✓.
+
 ## 2026-12-03 — CI: pin runner to ubuntu-24.04
 
 **Why** CI on main went red on 77f9da0 at "Install Playwright browsers". GitHub's `ubuntu-latest` now

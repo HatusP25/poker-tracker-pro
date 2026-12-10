@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { deriveBeltLine } from './beltLine';
+import { beltStakes, deriveBeltLine } from './beltLine';
 import type { BeltLineage } from '@/types';
 
 const makeBelt = (overrides: Partial<BeltLineage['current']> = {}): BeltLineage => ({
@@ -11,6 +11,8 @@ const makeBelt = (overrides: Partial<BeltLineage['current']> = {}): BeltLineage 
     nightsHeld: 5,
     defenses: 3,
     takenFromPlayerName: 'Dani',
+    wonByForfeit: false,
+    missedInARow: 0,
     ...overrides,
   },
   history: [],
@@ -29,6 +31,13 @@ describe('deriveBeltLine', () => {
     const belt = makeBelt({ fromDate: '2026-07-10', takenFromPlayerName: 'Dani' });
     expect(deriveBeltLine({ sessionDate: '2026-07-10', sessionPlayerIds: ['p1'], belt })).toBe(
       'Marcus takes The Belt from Dani'
+    );
+  });
+
+  it('does not claim a forfeited belt was taken at the table', () => {
+    const belt = makeBelt({ fromDate: '2026-07-10', takenFromPlayerName: 'Dani', wonByForfeit: true });
+    expect(deriveBeltLine({ sessionDate: '2026-07-10', sessionPlayerIds: ['p1'], belt })).toBe(
+      'Marcus claims The Belt after Dani missed three nights in a row'
     );
   });
 
@@ -64,5 +73,28 @@ describe('deriveBeltLine', () => {
   it('omits the line when the holder did not play and no title change happened tonight', () => {
     const belt = makeBelt({ fromDate: '2026-06-01' });
     expect(deriveBeltLine({ sessionDate: '2026-07-10', sessionPlayerIds: ['p2', 'p3'], belt })).toBeUndefined();
+  });
+});
+
+describe('beltStakes', () => {
+  it('states the rule while the holder is showing up', () => {
+    expect(beltStakes('Marcus', 0)).toBe(
+      "The belt is at stake every time Marcus plays. Three missed nights in a row and it goes to that night's biggest winner."
+    );
+  });
+
+  it('counts down as the holder misses nights', () => {
+    expect(beltStakes('Marcus', 1)).toBe(
+      "Marcus missed the last night. Miss the next two as well and the belt goes to that night's biggest winner."
+    );
+    expect(beltStakes('Marcus', 2)).toBe(
+      "Marcus missed the last 2 nights. Miss the next one too and the belt goes to that night's biggest winner."
+    );
+  });
+
+  it('stays on the next night when nobody won the third one', () => {
+    expect(beltStakes('Marcus', 3)).toBe(
+      "Marcus missed the last 3 nights. Miss the next one too and the belt goes to that night's biggest winner."
+    );
   });
 });

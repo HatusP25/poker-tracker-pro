@@ -10,6 +10,15 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-10 — The Belt: show up or lose it
+
+- **Miss three nights in a row and you lose the belt.** It goes to the biggest winner of that third
+  night. Before, a guest who won it once and never came back kept it forever.
+- Beating the champion head-to-head works as before, and playing any night resets the count.
+- "Nights held" now counts only nights the champion played.
+- Applies to the whole history, so some past reigns change. Recorded nights are untouched.
+- The Belt card explains the rule and counts down while the champion is away.
+
 ### 2026-11-30 — Insights: the Race for #1 shows the top 5
 
 - **Only the current top 5 get a line.** Every player who had ever played used to get one, so a

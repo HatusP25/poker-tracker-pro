@@ -39,6 +39,35 @@ test.describe('Banter Pack', () => {
     await expect(page.getByRole('heading', { name: 'Recent Unlocks' })).toBeVisible();
   });
 
+  test('The Belt leaves a guest who misses three nights in a row', async ({ page, request }) => {
+    const seed = await seedGroup(request, `Banter Forfeit ${Date.now()}`, ['Guest', 'Alice', 'Bob'], 100);
+    const [guest, alice, bob] = seed.players;
+    const play = async (date: string, winner: string, loser: string) => {
+      const res = await request.post('/api/sessions', {
+        data: {
+          groupId: seed.groupId,
+          date,
+          entries: [
+            { playerId: winner, buyIn: 100, cashOut: 150 },
+            { playerId: loser, buyIn: 100, cashOut: 50 },
+          ],
+        },
+      });
+      expect(res.ok()).toBe(true);
+    };
+    await play('2026-07-03', guest.id, bob.id);
+    await play('2026-07-10', bob.id, alice.id);
+    await play('2026-07-17', bob.id, alice.id);
+    await play('2026-07-24', alice.id, bob.id);
+    await selectGroupInBrowser(page, { id: seed.groupId, name: 'Banter Forfeit', defaultBuyIn: 100 });
+
+    await page.goto('/insights');
+
+    const belt = page.locator('section', { hasText: 'Current champion' }).first();
+    await expect(belt.getByRole('heading', { name: 'Alice', exact: true })).toBeVisible();
+    await expect(belt).toContainText('claimed after Guest missed three nights in a row. The belt is at stake');
+  });
+
   test('Trophy Case renders earned and unearned badges on player detail', async ({ page, request }) => {
     const seed = await seedGroup(request, `Banter Trophy ${Date.now()}`, ['Alice', 'Bob'], 100);
     await seedCompletedSession(request, seed);
