@@ -4,6 +4,8 @@ import { sessionSummaryService } from '../services/sessionSummaryService';
 import { insightsService } from '../services/insightsService';
 import { banterService } from '../services/banterService';
 import { anglesService } from '../services/anglesService';
+import { wrappedService } from '../services/wrappedService';
+import { ValidationError } from '../utils/validators';
 import { LeaderboardTimeframe } from '../types';
 
 const VALID_LEADERBOARD_TIMEFRAMES: LeaderboardTimeframe[] = ['all', 'year', 'month', 'week'];
@@ -157,6 +159,22 @@ export const getSeasonRecap = async (req: Request, res: Response, next: NextFunc
     const year = req.query.year ? parseInt(req.query.year as string) : new Date().getFullYear();
     const recap = await insightsService.getSeasonRecap(groupId, year);
     res.json(recap);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/** Poker Wrapped: a season, a year, or (with neither) the latest year played. */
+export const getGroupWrapped = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { groupId } = req.params;
+    const seasonId = typeof req.query.seasonId === 'string' ? req.query.seasonId : undefined;
+    const year =
+      typeof req.query.year === 'string' ? Number.parseInt(req.query.year, 10) : undefined;
+    if (year !== undefined && !(year >= 1970 && year <= 9999)) {
+      throw new ValidationError('year must be a four-digit year');
+    }
+    res.json(await wrappedService.getWrapped(groupId, { seasonId, year }));
   } catch (error) {
     next(error);
   }

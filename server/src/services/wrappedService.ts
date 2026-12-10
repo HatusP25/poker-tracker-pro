@@ -1,0 +1,129 @@
+import { prisma } from '../lib/prisma';
+import { ValidationError } from '../utils/validators';
+import { withDerivedRebuyEvents } from '../utils/rebuys';
+import { filterRowsToActive, fetchActivePlayerIds } from './activeRoster';
+import { computeBeltLineage, type BanterSessionRow } from './banterService';
+import { COMPLETED_SESSION_FILTER } from './statsRules';
+import { computeWrapped, type WrappedSessionRow } from './wrappedRules';
+import type { WrappedPeriod, WrappedPeriodOption, WrappedResponse } from '../types/wrapped';
+
+export interface WrappedQuery {
+  year?: number;
+  seasonId?: string;
+}
+
+interface Window extends WrappedPeriod {
+  start: Date;
+  end: Date;
+}
+
+// Session dates are stored UTC-anchored, so a year is a UTC year: local bounds
+// would move a New Year's Eve game into the wrong one.
+const yearWindow = (year: number): Window => ({
+  kind: 'year',
+  id: String(year),
+  label: String(year),
+  start: new Date(Date.UTC(year, 0, 1)),
+  end: new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999)),
+});
+
+export class WrappedService {
+  /**
+   * The whole show in one request. Fetches the group's history once and cuts it
+   * in memory: the belt needs every night up to the period's end, and the
+   * period picker needs to know which periods have any nights at all.
+   */
+  async getWrapped(groupId: string, query: WrappedQuery = {}): Promise<WrappedResponse> {
+    const [group, seasons, players, activeIds, sessions] = await Promise.all([
+      prisma.group.findUnique({ where: { id: groupId } }),
+      prisma.season.findMany({ where: { groupId }, orderBy: { startDate: 'desc' } }),
+      prisma.player.findMany({ where: { groupId }, select: { id: true, nickname: true } }),
+      fetchActivePlayerIds(groupId),
+      prisma.session.findMany({
+        where: { groupId, ...COMPLETED_SESSION_FILTER },
+        include: { entries: { include: { player: true } }, rebuyEvents: true },
+        orderBy: { date: 'asc' },
+      }),
+    ]);
+    if (!group) throw new ValidationError('Group not found');
+
+    const nightsIn = (w: Window) => sessions.filter((s) => s.date >= w.start && s.date <= w.end);
+
+    const years = [...new Set(sessions.map((s) => s.date.getUTCFullYear()))].sort((a, b) => b - a);
+    const windows: Window[] = [
+      ...seasons.map((s) => ({
+        kind: 'season' as const,
+        id: s.id,
+        label: s.name,
+        start: s.startDate,
+        end: s.endDate,
+      })),
+      ...years.map(yearWindow),
+    ];
+
+    let window: Window;
+    if (query.seasonId) {
+      const season = windows.find((w) => w.kind === 'season' && w.id === query.seasonId);
+      if (!season) throw new ValidationError('Season not found for this group');
+      window = season;
+    } else {
+      window = yearWindow(query.year ?? years[0] ?? new Date().getUTCFullYear());
+    }
+
+    const rebuysOf = (s: (typeof sessions)[number]) =>
+      withDerivedRebuyEvents(s.entries, s.rebuyEvents, group.defaultBuyIn);
+
+    const rows: WrappedSessionRow[] = nightsIn(window).map((s) => {
+      const counts = new Map<string, number>();
+      for (const r of rebuysOf(s)) counts.set(r.playerId, (counts.get(r.playerId) ?? 0) + 1);
+      return {
+        id: s.id,
+        date: s.date.toISOString(),
+        createdAt: s.createdAt.toISOString(),
+        entries: s.entries.map((e) => ({
+          playerId: e.playerId,
+          playerName: e.player.name,
+          buyIn: e.buyIn,
+          cashOut: e.cashOut,
+          rebuyCount: counts.get(e.playerId) ?? 0,
+        })),
+      };
+    });
+
+    const beltRows: BanterSessionRow[] = sessions
+      .filter((s) => s.date <= window.end)
+      .map((s) => ({
+        id: s.id,
+        date: s.date.toISOString(),
+        createdAt: s.createdAt.toISOString(),
+        status: s.status,
+        deletedAt: null,
+        entries: s.entries.map((e) => ({
+          playerId: e.playerId,
+          playerName: e.player.name,
+          buyIn: e.buyIn,
+          cashOut: e.cashOut,
+        })),
+        rebuyEvents: rebuysOf(s),
+      }));
+
+    const periods: WrappedPeriodOption[] = windows
+      .map((w) => ({ kind: w.kind, id: w.id, label: w.label, nights: nightsIn(w).length }))
+      .filter((p) => p.nights > 0);
+
+    return {
+      group: { id: group.id, name: group.name, currency: group.currency },
+      periods,
+      ...computeWrapped({
+        // D-B: a night only departed players attended still counts as a night.
+        sessions: filterRowsToActive(rows, activeIds, { dropEmpty: false }),
+        // ...but must not hand the champion a free title defence.
+        belt: computeBeltLineage(filterRowsToActive(beltRows, activeIds)),
+        period: { kind: window.kind, id: window.id, label: window.label },
+        nicknames: new Map(players.map((p) => [p.id, p.nickname])),
+      }),
+    };
+  }
+}
+
+export const wrappedService = new WrappedService();
