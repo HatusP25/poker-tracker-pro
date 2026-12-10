@@ -1,7 +1,7 @@
 import { Suspense, lazy, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Download, UserSearch, Users } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Download, Play, UserSearch, Users } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -203,16 +203,19 @@ const PlayerTab = () => {
     <div className="space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PlayerSwitcher players={players} activeId={id} className="min-w-0 sm:flex-1" />
-        <Button
-          variant="outline"
-          size="sm"
-          className="self-start sm:self-auto"
-          onClick={handleExport}
-          disabled={!stats}
-        >
-          <Download className="mr-2 h-4 w-4" aria-hidden />
-          Export CSV
-        </Button>
+        <div className="flex gap-2 self-start sm:self-auto">
+          {/* Active players only, the same cast the show has (D-010). */}
+          {player?.isActive && games > 0 && (
+            <Link to={`/wrapped/${groupId}/${id}`} className={buttonVariants({ size: 'sm' })}>
+              <Play className="mr-2 h-4 w-4 fill-current" aria-hidden />
+              Wrapped
+            </Link>
+          )}
+          <Button variant="outline" size="sm" onClick={handleExport} disabled={!stats}>
+            <Download className="mr-2 h-4 w-4" aria-hidden />
+            Export CSV
+          </Button>
+        </div>
       </div>
 
       {subject && (

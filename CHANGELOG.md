@@ -10,6 +10,24 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-10 — Poker Wrapped, the show
+
+Poker Wrapped stops being a card at the bottom of Insights and becomes a full-screen, animated
+year in review.
+
+- **The group's show first.** Thirteen slides built out of 480 3D poker chips: they pour onto the
+  felt with real physics, spell out the year's numbers, stack into charts, topple for the worst
+  night, and turn gold to spell the champion's name. The race for first stops a few nights short so
+  it doesn't spoil the ending.
+- **Then everyone's own.** The last slide is the roster. Picking a name opens that player's shorter
+  show: nights, money, best and worst, nemesis, and a persona card ("The ATM", "The Ghost") to
+  share. Each has its own link, and player pages have a Wrapped button.
+- **Links just play.** `/wrapped/…` opens the show for someone who has never used the app.
+- **Where to find it:** "Play the show" on Insights, and a Dashboard banner in December and January.
+- Arrow keys or click to move, hold or `P` to pause, `F` for full screen, `M` to mute. Honours
+  reduced motion, and falls back to plain felt without WebGL.
+
+
 ### 2026-11-30 — Insights: the Race for #1 shows the top 5
 
 - **Only the current top 5 get a line.** Every player who had ever played used to get one, so a

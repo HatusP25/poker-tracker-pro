@@ -41,9 +41,10 @@ matching how session dates are stored.
 
 ## Slides
 
-**Group** (`/wrapped/:groupId`): intro → nights → pot → rebuys → race → best night → worst night →
-streaks → rivalry → belt → the deck (a persona card per player) → champion → finale, where you pick
-a player.
+**Group** (`/wrapped/:groupId`): intro → nights → pot → rebuys → best night → worst night →
+streaks → rivalry → belt → race → champion → the deck (a persona card per player) → finale, where
+you pick a player. The race stops short of the last nights and the deck waits until after the
+champion, because either one would give the ending away.
 
 **Personal** (`/wrapped/:groupId/:playerId`): your name in chips → nights → your year in money →
 best and worst night → nemesis and favourite opponent → your card, with a share image.

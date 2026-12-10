@@ -195,6 +195,8 @@ A narrative-first area (`/insights`, shortcut `G + I`) separate from the `/stats
   per-player momentum sparklines.
 - **Season Recap ("Poker Wrapped")**: champion, biggest mover, attendance king, best
   single night, and most rebuys for a chosen year.
+- **Poker Wrapped, the show** (`/wrapped/:groupId`, `/wrapped/:groupId/:playerId`): full-screen animated
+  year in review for the group, then a shorter one per player. Playable from a link.
 - **Signature visuals**: a rank-over-time "Race for #1" bump chart and momentum sparklines,
   on a shared upgraded chart theme.
 
@@ -355,6 +357,7 @@ only path that computes settlements and enforces zero-sum.
 | GET | `/stats/groups/:groupId/head-to-head` | Get rivalries / head-to-head (optional `playerA`, `playerB`) |
 | GET | `/stats/groups/:groupId/form` | Get form & momentum board |
 | GET | `/stats/groups/:groupId/season` | Get season recap (optional `year`) |
+| GET | `/stats/groups/:groupId/wrapped` | Poker Wrapped show data (optional `year` or `seasonId`; defaults to the latest year played) |
 | GET | `/stats/groups/:groupId/belt` | Get The Belt lineage (derived, head-to-head succession rule) |
 | GET | `/stats/groups/:groupId/achievements` | Get per-player achievements + catalog + recent unlocks (derived) |
 | GET | `/stats/groups/:groupId/angles` | Get the whole angles matrix: day/venue/table-size splits, attendance, droughts, rebuy dollars, early departures, night ranks, co-attendance, rivalries and each player's scored story angles (derived, one full-history pass; active players only) |

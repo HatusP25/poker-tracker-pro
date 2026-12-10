@@ -10,6 +10,7 @@ import { useActiveSessions } from '@/hooks/useLiveSessions';
 import { useViewerPlayer } from '@/hooks/useViewerPlayer';
 import { formatLocalDate } from '@/lib/dateUtils';
 import LiveNowBanner from '@/components/dashboard/LiveNowBanner';
+import WrappedBanner from '@/components/dashboard/WrappedBanner';
 import LastNightHero from '@/components/dashboard/LastNightHero';
 import BeltPanel from '@/components/dashboard/BeltPanel';
 import YourCard from '@/components/dashboard/YourCard';
@@ -72,6 +73,7 @@ const Dashboard = () => {
   return (
     <div className="space-y-8">
       <LiveNowBanner sessions={liveSessions} currency={currency} />
+      <WrappedBanner groupId={groupId} />
 
       {/* The masthead earns one line. The headline is the hero below it, not the
           word "Dashboard". */}

@@ -10,6 +10,21 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-10 — Poker Wrapped, the show
+
+- **Server:** `services/wrappedRules.ts` (pure), `services/wrappedService.ts`, `types/wrapped.ts`,
+  `GET /api/stats/groups/:groupId/wrapped`. No schema change; money and settlement logic untouched.
+- **Client:** `pages/Wrapped.tsx`; `components/wrapped/` (player, slides, cards, race);
+  `components/wrapped/stage/` (three.js stage, chip formations, Rapier physics, synthesised sound);
+  `lib/wrapped/` (running order, scenes and copy, all pure and unit-tested).
+- **Dependencies:** `gsap`, `@gsap/react`, `three`, `@dimforge/rapier3d-compat`,
+  `@fontsource-variable/anybody`. All load only on `/wrapped`. Rapier is pinned to 0.15.0: 0.21
+  doubles the download (772 kB to 1.6 MB gzipped). Small screens never load it.
+- **Gotcha:** Rapier's `init()` must run once per page. A second call (React StrictMode mounts
+  twice) corrupts any running world, hence the module-level `loadRapier`.
+
+---
+
 ## 2026-12-03 — CI: pin runner to ubuntu-24.04
 
 **Why** CI on main went red on 77f9da0 at "Install Playwright browsers". GitHub's `ubuntu-latest` now

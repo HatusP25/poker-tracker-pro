@@ -26,6 +26,7 @@ const PlayerTab = lazy(() => import('@/pages/Stats/PlayerTab'));
 const Settings = lazy(() => import('@/pages/Settings'));
 const LiveSessionStart = lazy(() => import('@/pages/LiveSessionStart'));
 const LiveSessionView = lazy(() => import('@/pages/LiveSessionView'));
+const Wrapped = lazy(() => import('@/pages/Wrapped'));
 const SettlementView = lazy(() => import('@/pages/SettlementView'));
 
 // Create a client
@@ -54,6 +55,19 @@ const App = () => {
             <Routes>
               {/* Group selection (no layout) */}
               <Route path="/groups" element={<GroupSelection />} />
+
+              {/* Poker Wrapped: full-bleed, and playable from a shared link. */}
+              {['/wrapped/:groupId', '/wrapped/:groupId/:playerId'].map((path) => (
+                <Route
+                  key={path}
+                  path={path}
+                  element={
+                    <Suspense fallback={<RouteLoader />}>
+                      <Wrapped />
+                    </Suspense>
+                  }
+                />
+              ))}
 
               {/* Main app with layout */}
               <Route element={<AppLayout />}>

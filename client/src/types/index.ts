@@ -554,3 +554,5 @@ export interface GroupAnglesResponse {
   coAttendance: CoAttendancePair[]; // every pair with >= 1 shared night, most first
   thresholds: AngleThresholds;
 }
+
+export * from './wrapped';

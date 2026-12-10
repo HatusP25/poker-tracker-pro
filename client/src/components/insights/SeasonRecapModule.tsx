@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Crown, RefreshCw, Star, TrendingUp, Users, type LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Crown, Play, RefreshCw, Star, TrendingUp, Users, type LucideIcon } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -123,7 +125,16 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
       description="Your season in review"
       icon={Crown}
       action={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {data && data.totalSessions > 0 && (
+            <Link
+              to={`/wrapped/${groupId}?${seasonId ? `season=${seasonId}` : `year=${year}`}`}
+              className={buttonVariants({ size: 'sm' })}
+            >
+              <Play className="mr-2 h-4 w-4 fill-current" aria-hidden />
+              Play the show
+            </Link>
+          )}
           {data && data.totalSessions > 0 && (
             <ShareCardButton
               size="sm"
