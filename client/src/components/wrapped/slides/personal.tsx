@@ -2,7 +2,9 @@ import { useRef, type ComponentType } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { dayOf, firstName, ordinal, personaCopy, plural } from '@/lib/wrapped/copy';
+import { formatMoney } from '@/lib/viz';
+import { dayOf, firstName, personaCopy, plural, standing } from '@/lib/wrapped/copy';
+import { missedWinners } from '@/lib/wrapped/facts';
 import type { PersonalSlideId } from '@/lib/wrapped/slides';
 import { buildPersonalCardScene } from '@/lib/shareCard';
 import { getCurrencySymbol } from '@/lib/nightMessage';
@@ -26,8 +28,10 @@ const Intro = () => {
 };
 
 const Nights = () => {
-  const { data, me, color } = useShow();
+  const { data, me, color, player } = useShow();
   const total = data.totals.nights;
+  const { top } = missedWinners(data, me!.playerId);
+  const missed = total - me!.nights;
   const even = me!.nights - me!.wins - me!.losses;
   const key: [string, string][] = [
     [color(me!.playerId), `${me!.wins} won`],
@@ -39,9 +43,19 @@ const Nights = () => {
     <div className="wr-foot">
       <Shout at={0.7}>
         {me!.nights === total
-          ? `You never missed a night`
+          ? 'You never missed a night'
           : `You showed up for ${me!.nights} of ${plural(total, 'night')}`}
       </Shout>
+      {me!.nights === total && total >= 4 && (
+        <Rise at={3.6} className="wr-say">Are you okay?</Rise>
+      )}
+      {top && (
+        <Rise at={3.6} className="wr-say">
+          {missed === 1
+            ? `The night you skipped, ${firstName(player(top.playerId).name)} won. Just saying.`
+            : `While you were out, ${firstName(player(top.playerId).name)} won ${top.nights} of them and would like you to keep it up`}
+        </Rise>
+      )}
       <Rise at={1.6} className="wr-key">
         {key.map(([c, label]) => (
           <span key={label}>
@@ -64,8 +78,13 @@ const Year = () => {
         </Shout>
         <Rise at={0.9} className="wr-say">
           <Count at={1} seconds={7} value={me!.profit} format={(v) => money(v, true)} className="wr-strong" />
-          {`, good for ${ordinal(me!.rank)} of ${data.players.length}`}
+          {`, good for ${standing(me!.rank, data.players)}`}
         </Rise>
+        {me!.profit < 0 && me!.nights >= 3 && (
+          <Rise at={5} className="wr-say">
+            {`That’s ${formatMoney(-me!.profit / me!.nights, { currency: data.group.currency, decimals: 2 })} a night. Cheaper than therapy, and the company’s better.`}
+          </Rise>
+        )}
       </div>
       <RaceLines race={data.race} focus={me!.playerId} seconds={7} />
     </>
@@ -160,7 +179,7 @@ const Card = () => {
                 groupName: data.group.name,
                 currency: getCurrencySymbol(data.group.currency),
                 persona: persona.title,
-                rank: `${ordinal(me!.rank)} of ${data.players.length}`,
+                rank: standing(me!.rank, data.players),
                 nights: `${me!.nights} of ${data.totals.nights}`,
                 profit: me!.profit,
                 bestNight: me!.bestNight?.value ?? null,

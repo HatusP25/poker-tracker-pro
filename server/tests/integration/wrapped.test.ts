@@ -91,6 +91,9 @@ describe('GET /stats/groups/:groupId/wrapped', () => {
     expect(body.totals).toMatchObject({ nights: 1, pot: 60, seats: 3, players: 2 });
     expect(body.players.map((p: { name: string }) => p.name)).toEqual(['Ana', 'Beto']);
     expect(body.worstNight).toBeNull();
+    // Ana and Beto are up $20 between them, but the table as a whole made nothing:
+    // the take is the night's, so it counts the player who left (D-010).
+    expect(body.totals.take).toBe(0);
   });
 
   it('answers an empty group and refuses nonsense', async () => {

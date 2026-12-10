@@ -24,6 +24,12 @@ year in review.
   share. Each has its own link, and player pages have a Wrapped button.
 - **Links just play.** `/wrapped/…` opens the show for someone who has never used the app.
 - **Where to find it:** "Play the show" on Insights, and a Dashboard banner in December and January.
+- **A heist-funk soundtrack** that reacts: it drops out for the reveal and lands on the champion's
+  name. Mixed from GarageBand loops (`client/scripts/mix-wrapped-music.py`; mixes only are committed).
+- **Seven big moments:** the year as a drum solo, Everybody Point and the tower frozen mid-fall, a
+  podium counted out in the dark, the race rewound, last place throwing chips at the champion's name,
+  the crew's combined take of zero, and a QR code made of chips (`/w/:groupId`).
+- Podium ties share a place, and the worst-night tower now falls on phones too.
 - Arrow keys or click to move, hold or `P` to pause, `F` for full screen, `M` to mute. Honours
   reduced motion, and falls back to plain felt without WebGL.
 

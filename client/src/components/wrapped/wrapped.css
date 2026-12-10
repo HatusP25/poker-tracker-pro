@@ -100,9 +100,10 @@
 }
 .wr-label-top > span { --shift: -100%; font-size: clamp(1.1rem, 2.1vw, 2.4rem); }
 .wr-label-bottom > span { --shift: 0; font-size: clamp(0.85rem, 1.35vw, 1.5rem); }
+.wr-label-row > span { --across: -100%; --shift: -50%; font-size: clamp(0.85rem, 1.3vw, 1.5rem); }
 @keyframes wr-label-in {
-  from { opacity: 0; transform: translate(-50%, calc(var(--shift) + 10px)); }
-  to { opacity: 1; transform: translate(-50%, var(--shift)); }
+  from { opacity: 0; transform: translate(var(--across, -50%), calc(var(--shift) + 10px)); }
+  to { opacity: 1; transform: translate(var(--across, -50%), var(--shift)); }
 }
 
 /* ---- Chrome ---- */
@@ -167,6 +168,43 @@
 .wr-race-value { font-weight: 600; font-size: 0.78em; color: var(--ivory); font-variant-numeric: tabular-nums; }
 .wr-race-date { position: absolute; left: 0; bottom: -0.5vh; font-family: 'Anybody Variable', sans-serif; font-variation-settings: 'wght' 800, 'wdth' 100; font-size: clamp(1.2rem, 2.2vw, 2.6rem); color: rgb(255 241 208 / 0.55); font-variant-numeric: tabular-nums; }
 
+.wr-race-mark { stroke: var(--ivory); stroke-width: 2; stroke-dasharray: 2 8; stroke-linecap: round; opacity: 0; transition: opacity 300ms ease; }
+
+/* ---- In the dark ---- */
+.wr-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 34rem; min-height: 5rem; align-content: flex-start; }
+.wr-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--ivory); opacity: 0.85; }
+
+/* ---- The tape running backwards ---- */
+.wr-tape {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    repeating-linear-gradient(to bottom, rgb(255 255 255 / 0.09) 0 2px, transparent 2px 5px),
+    linear-gradient(to bottom, transparent 0 40%, rgb(255 255 255 / 0.22) 46%, rgb(255 255 255 / 0.05) 52%, transparent 60%);
+  background-size: auto, 100% 420px;
+}
+.wr-tape span { position: absolute; right: var(--gutter); bottom: 8vh; font-size: clamp(2rem, 5vw, 5rem); letter-spacing: -0.2em; }
+
+/* ---- Last place's ten chips ---- */
+.wr-range { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+.wr-range.is-over { cursor: default; }
+.wr-ammo { display: flex; justify-content: center; gap: 8px; margin-top: 1.2rem; }
+.wr-ammo i { width: 26px; height: 26px; border-radius: 50%; background: #c8202f; border: 5px dashed var(--ivory); transition: opacity 200ms ease, transform 200ms ease-out; }
+.wr-ammo i.is-spent { opacity: 0.15; transform: scale(0.7); }
+.wr-skip { margin-top: 1.1rem; font-weight: 600; font-size: 0.95rem; color: rgb(255 241 208 / 0.7); text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---- End titles ---- */
+.wr-credits { position: absolute; inset: 0; overflow: hidden; display: grid; justify-items: center; align-items: start; }
+.wr-roll { margin-top: 15vh; display: grid; gap: clamp(1.2rem, 3vh, 2.4rem); text-align: center; }
+.wr-roll dt { font-family: 'Archivo', sans-serif; font-weight: 500; font-size: clamp(0.95rem, 1.3vw, 1.4rem); color: rgb(255 241 208 / 0.7); }
+.wr-roll dd { font-family: 'Anybody Variable', 'Archivo', sans-serif; font-variation-settings: 'wght' 800, 'wdth' 100; font-size: clamp(1.5rem, 3vw, 3.4rem); line-height: 1.1; }
+.wr-roll p { margin-top: 2rem; font-family: 'Archivo', sans-serif; font-weight: 600; font-size: clamp(1rem, 1.5vw, 1.6rem); color: rgb(255 241 208 / 0.85); }
+
+.wr-seats { overflow-y: auto; }
+.wr-seats .wr-roster { justify-content: center; margin: 0.6rem 0 1rem; }
+
 /* ---- Cards ---- */
 .wr-card { width: var(--w, 14rem); aspect-ratio: 5 / 7.4; perspective: 1100px; font-size: calc(var(--w, 14rem) / 14); }
 .wr-card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
@@ -206,6 +244,9 @@
 /* ---- Endings ---- */
 .wr-finale { position: absolute; inset: clamp(4.5rem, 12vh, 8rem) var(--gutter) clamp(2rem, 7vh, 5rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(2rem, 7vw, 8rem); align-content: center; align-items: start; }
 .wr-finale .wr-shout { font-size: clamp(1.9rem, 3.9vw, 4.8rem); }
+.wr-finale.is-scan { padding-right: 50%; }
+.wr-finale.is-scan, .wr-finale:not(.is-card) { grid-template-columns: minmax(0, 1fr); }
+.wr-finale:not(.is-scan):not(.is-card) { max-width: 60rem; }
 .wr-finale.is-card { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding-left: 4vw; }
 .wr-solo { --w: min(25rem, 27vw, 50vh); }
 .wr-standings { margin-top: 1.2rem; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: clamp(1.1rem, 1.8vw, 2.1rem); font-variant-numeric: tabular-nums; }

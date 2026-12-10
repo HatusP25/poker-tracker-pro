@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { GOLD, type ChipStack, type Formation } from '@/lib/wrapped/scenes';
+import qrcode from 'qrcode-generator';
+import { GOLD, type ChipStack, type Formation, type RowCell } from '@/lib/wrapped/scenes';
 import { CHIP_HALF } from './chip';
 
 /**
@@ -18,7 +19,7 @@ export interface Pose {
 
 export interface LabelSpec {
   text: string;
-  kind: 'top' | 'bottom';
+  kind: 'top' | 'bottom' | 'row';
   at: THREE.Vector3;
 }
 
@@ -26,6 +27,18 @@ export interface Layout {
   pose: (i: number, t: number, out: Pose) => void;
   colors: THREE.Color[];
   labels: LabelSpec[];
+  /** Only a grid has one: the light that sweeps across and sets each chip off. */
+  sweep?: Sweep;
+  /** A card under the chips, for something that has to be read. */
+  card?: { x: number; z: number; size: number };
+}
+
+export interface Sweep {
+  /** Seconds into the scene. */
+  at: number;
+  /** Seconds per column. */
+  step: number;
+  loops: number;
 }
 
 export interface LayoutOptions {
@@ -226,6 +239,9 @@ function textLayout(
   };
 }
 
+const cellColor = (cell: RowCell): string =>
+  cell === null ? '#0B2E36' : typeof cell === 'string' ? cell : cell.ghost;
+
 function rowsLayout(
   f: Extract<Formation, { kind: 'rows' }>,
   { n, width }: LayoutOptions
@@ -248,9 +264,9 @@ function rowsLayout(
       const wave = Math.sin(t * 1.5 - cell.turn * 0.4);
       out.p.set(cell.x, cell.y, 0);
       out.q.setFromAxisAngle(Y, wave * 0.22).multiply(FACE);
-      out.s = pitch * (cell.color ? 0.43 : 0.16);
+      out.s = pitch * (typeof cell.color === 'string' ? 0.43 : cell.color ? 0.2 : 0.13);
     },
-    colors: fill(n, (i) => (cells[i] ? toColor(cells[i].color ?? '#0B2E36') : rack(i))),
+    colors: fill(n, (i) => (cells[i] ? toColor(cellColor(cells[i].color)) : rack(i))),
     labels: [],
   };
 }
@@ -281,6 +297,111 @@ function ringLayout(f: Extract<Formation, { kind: 'ring' }>, { n, width }: Layou
   };
 }
 
+const GRID_HEIGHT = 3.7;
+
+function gridLayout(f: Extract<Formation, { kind: 'grid' }>, { n, width }: LayoutOptions): Layout {
+  const cols = Math.max(1, ...f.rows.map((r) => r.nights.length));
+  const across = Math.min(11, width * 0.86);
+  const px = Math.min(0.75, across / cols);
+  const py = Math.min(0.75, GRID_HEIGHT / Math.max(1, f.rows.length));
+  const left = -(px * (cols - 1)) / 2 + 0.7;
+  const top = 2.95 + (py * (f.rows.length - 1)) / 2;
+  const size = Math.min(px, py) * 0.47;
+  const cells = f.rows.flatMap((row, r) => row.nights.map((on, c) => ({ r, c, on })));
+  const sweep: Sweep = { at: Infinity, step: 0.26, loops: 1 };
+  return {
+    sweep,
+    pose: (i, t, out) => {
+      const cell = cells[i];
+      if (!cell) return swept(i, out);
+      out.p.set(left + cell.c * px, top - cell.r * py, 0);
+      out.q.copy(FACE);
+      out.s = cell.on ? size : size * 0.16;
+      if (!cell.on) return;
+      // How long since the light last crossed this column.
+      const since = (t - sweep.at) / sweep.step - cell.c;
+      if (!(since >= 0)) return;
+      const lap = Math.min(sweep.loops - 1, Math.floor(since / cols));
+      const age = (since - lap * cols) * sweep.step;
+      const pop = Math.exp(-age * 5.5);
+      out.s *= 1 + pop * 0.85;
+      out.p.z = pop * 0.9;
+      out.q.setFromAxisAngle(Y, pop * 1.4).multiply(FACE);
+    },
+    colors: fill(n, (i) => (cells[i] ? toColor(cells[i].on ? f.rows[cells[i].r].color : '#0B1026') : rack(i))),
+    labels: f.rows.map((row, r) => ({
+      text: row.label,
+      kind: 'row' as const,
+      at: new THREE.Vector3(left - px * 0.5 - 0.12, top - r * py, 0),
+    })),
+  };
+}
+
+/** When the two sides of a clash meet, in seconds. */
+export const CLASH_AT = 2.3;
+
+function clashLayout(f: Extract<Formation, { kind: 'clash' }>, { n }: LayoutOptions): Layout {
+  const sides = [toColor(f.left), toColor(f.right)];
+  return {
+    pose: (i, t, out) => {
+      const side = i % 2 ? 1 : -1;
+      const k = Math.min(1, Math.max(0, t / CLASH_AT));
+      const rush = k * k * k * k;
+      const r = 0.35 + 1.5 * Math.cbrt(rand(i, 30));
+      const a = rand(i, 31) * Math.PI * 2 + t * (0.5 + rand(i, 32)) * side;
+      const b = Math.acos(2 * rand(i, 33) - 1);
+      // They draw back a little before they charge.
+      const x = 5.2 + Math.sin(k * Math.PI) * 0.7;
+      out.p.set(
+        side * x * (1 - rush) + Math.sin(b) * Math.cos(a) * r,
+        3.5 + Math.sin(b) * Math.sin(a) * r,
+        Math.cos(b) * r
+      );
+      out.q.setFromAxisAngle(X, a * 1.3).multiply(tmp.setFromAxisAngle(Z, a));
+      out.s = 0.3;
+    },
+    colors: fill(n, (i) => sides[i % 2].clone()),
+    labels: [],
+  };
+}
+
+/** Where the dark squares of a QR code fall, as [column, row], and how many across. */
+export function qrModules(url: string): { dark: [number, number][]; count: number } {
+  const qr = qrcode(0, 'L');
+  qr.addData(url);
+  qr.make();
+  const count = qr.getModuleCount();
+  const dark: [number, number][] = [];
+  for (let row = 0; row < count; row++) {
+    for (let col = 0; col < count; col++) if (qr.isDark(row, col)) dark.push([col, row]);
+  }
+  return { dark, count };
+}
+
+function qrLayout(f: Extract<Formation, { kind: 'qr' }>, { n }: LayoutOptions): Layout {
+  const { dark, count } = qrModules(f.url);
+  const size = 4.2;
+  const step = size / count;
+  const at = { x: 2.95, z: 0.3 };
+  const ink = toColor('#12162A');
+  return {
+    card: { ...at, size: size + step * 7 },
+    pose: (i, _t, out) => {
+      const m = dark[i];
+      if (!m) return swept(i, out);
+      out.p.set(
+        at.x + (m[0] - (count - 1) / 2) * step,
+        0.05 + CHIP_HALF * step * 0.5,
+        at.z + (m[1] - (count - 1) / 2) * step
+      );
+      out.q.setFromAxisAngle(Y, rand(i, 14) * Math.PI * 2);
+      out.s = step * 0.53;
+    },
+    colors: fill(n, (i) => (dark[i] ? ink : rack(i))),
+    labels: [],
+  };
+}
+
 export function buildLayout(f: Formation, options: LayoutOptions): Layout {
   const { n } = options;
   switch (f.kind) {
@@ -292,6 +413,12 @@ export function buildLayout(f: Formation, options: LayoutOptions): Layout {
       return rowsLayout(f, options);
     case 'ring':
       return ringLayout(f, options);
+    case 'grid':
+      return gridLayout(f, options);
+    case 'clash':
+      return clashLayout(f, options);
+    case 'qr':
+      return qrLayout(f, options);
     case 'fountain':
       return {
         pose: erupt,

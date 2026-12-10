@@ -21,11 +21,13 @@ interface RaceLinesProps {
   race: WrappedRace;
   /** Follow one player and dim the rest. */
   focus?: string;
+  /** Draw a line down at this night, once the race gets there. */
+  mark?: number;
   at?: number;
   seconds?: number;
 }
 
-const RaceLines = ({ race, focus, at = 0.8, seconds = 9 }: RaceLinesProps) => {
+const RaceLines = ({ race, focus, mark, at = 0.8, seconds = 9 }: RaceLinesProps) => {
   const { color, player, money, still } = useShow();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -56,6 +58,7 @@ const RaceLines = ({ race, focus, at = 0.8, seconds = 9 }: RaceLinesProps) => {
       const heads = [...el.querySelectorAll<HTMLElement>('[data-head]')];
       const zero = el.querySelector<SVGLineElement>('[data-zero]')!;
       const date = el.querySelector<HTMLElement>('[data-date]')!;
+      const flag = el.querySelector<SVGLineElement>('[data-mark]');
       const domain = { lo: -1, hi: 1 };
 
       const draw = (p: number, snap: boolean) => {
@@ -97,6 +100,13 @@ const RaceLines = ({ race, focus, at = 0.8, seconds = 9 }: RaceLinesProps) => {
           paths[i].setAttribute('d', d);
         });
 
+        if (flag && mark !== undefined) {
+          // Points start at zero, so night `mark` sits one along.
+          const x = String(X(mark + 1));
+          flag.setAttribute('x1', x);
+          flag.setAttribute('x2', x);
+          flag.style.opacity = p >= mark + 1 ? '1' : '0';
+        }
         zero.setAttribute('y1', String(Y(0)));
         zero.setAttribute('y2', String(Y(0)));
 
@@ -160,6 +170,7 @@ const RaceLines = ({ race, focus, at = 0.8, seconds = 9 }: RaceLinesProps) => {
     }>
       <svg width={size.w} height={size.h} aria-hidden>
         <line data-zero x1={0} x2={size.w} className="wr-race-zero" />
+        {mark !== undefined && <line data-mark y1={0} y2={size.h} className="wr-race-mark" />}
         {/* Drawn in series order for the animator; stacked by importance via CSS order. */}
         {race.series.map((s, i) => (
           <path

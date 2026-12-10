@@ -54,11 +54,12 @@ test.describe('Poker Wrapped', () => {
       await page.waitForTimeout(60);
     }
     expect(seen).toEqual([
-      'nights', 'pot', 'best', 'worst', 'streaks', 'rivalry', 'belt', 'race', 'champion', 'deck', 'finale',
+      'nights', 'year', 'pot', 'best', 'point', 'worst', 'streaks', 'rivalry', 'belt', 'champion',
+      'flashback', 'take', 'deck', 'credits', 'finale',
     ]);
 
     // The standings, and then everyone's own door.
-    await expect(headline(page, `That was ${year}`)).toBeVisible();
+    await expect(headline(page, 'Your seat’s warm')).toBeVisible();
     await page.getByRole('link', { name: 'Beto' }).click();
     await expect(page).toHaveURL(new RegExp(`/wrapped/${seed.groupId}/${seed.beto.id}\\?year=${year}$`));
     await expect(headline(page, `This is your ${year}`)).toBeVisible();
@@ -86,13 +87,21 @@ test.describe('Poker Wrapped', () => {
     await page.keyboard.press('ArrowRight');
     await expect(slide(page, 'nights')).toBeVisible();
     // Left alone, it moves on by itself.
-    await expect(slide(page, 'pot')).toBeVisible({ timeout: 20_000 });
+    await expect(slide(page, 'year')).toBeVisible({ timeout: 20_000 });
     await page.keyboard.press('ArrowLeft');
     await expect(slide(page, 'nights')).toBeVisible();
 
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page).toHaveURL(/\/insights$/);
     expect(errors).toEqual([]);
+  });
+
+  test('the QR code’s page asks whose phone it is', async ({ page, request }) => {
+    const seed = await seedYear(request);
+    await page.goto(`/w/${seed.groupId}`);
+    await expect(headline(page, 'Which one are you?')).toBeVisible();
+    await page.getByRole('link', { name: 'Cami' }).click();
+    await expect(page).toHaveURL(new RegExp(`/wrapped/${seed.groupId}/${seed.cami.id}$`));
   });
 
   test('says so when there is nothing to play', async ({ page, request }) => {

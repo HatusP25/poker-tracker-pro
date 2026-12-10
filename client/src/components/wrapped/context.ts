@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { ChipStage } from './stage/ChipStage';
 import type { Slide } from '@/lib/wrapped/slides';
 import type { Money } from '@/lib/wrapped/copy';
 import type { WrappedPlayer, WrappedResponse } from '@/types';
@@ -13,7 +14,10 @@ export interface ShowValue {
   player: (playerId: string) => WrappedPlayer;
   /** Links to another show in the same period. */
   hrefFor: (playerId?: string) => string;
-  start: () => void;
+  next: () => void;
+  /** The chips, for a slide that needs to move them itself. Null without 3D. */
+  stage: () => ChipStage | null;
+  seatsUrl: string;
   replay: () => void;
   still: boolean;
 }

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { WrappedPlayer, WrappedResponse } from '@/types';
-import { chipLabel, raceCut, groupSlides, personalSlides, stackHeights, type ShowContext } from './slides';
+import { band, chipLabel, gridTiming, groupSlides, personalSlides, podiumBeats, stackHeights, type ShowContext } from './slides';
+import { BAR } from './scenes';
 import { firstName, ordinal, personaCopy, plural } from './copy';
 
 const player = (playerId: string, rank: number, over: Partial<WrappedPlayer> = {}): WrappedPlayer => ({
@@ -13,17 +14,18 @@ const player = (playerId: string, rank: number, over: Partial<WrappedPlayer> = {
 const data = (over: Partial<WrappedResponse> = {}): WrappedResponse => ({
   group: { id: 'g', name: 'Friday', currency: 'USD' },
   periods: [], period: { kind: 'year', id: '2026', label: '2026' },
-  totals: { nights: 4, pot: 400, rebuys: 3, seats: 12, players: 3 },
+  totals: { nights: 4, pot: 400, rebuys: 3, seats: 12, players: 3, take: 0 },
   firstNight: null, lastNight: null,
   months: [{ month: '2026-01', nights: 3 }, { month: '2026-02', nights: 1 }],
   biggestPot: null, rebuyKing: null,
-  race: { dates: [], series: [], leaders: [], leadChanges: 0 },
-  bestNight: null, worstNight: null, hotStreak: null, coldStreak: null, rivalry: null, belt: null,
-  championId: 'a', players: [player('a', 1), player('b', 2), player('c', 3)], ...over,
+  race: { dates: ['2026-01-01', '2026-01-08', '2026-01-15', '2026-01-22'], series: [], leaders: ['a', 'a', 'a', 'a'], leadChanges: 0 },
+  bestNight: null, worstNight: null, worstTies: [], hotStreak: null, coldStreak: null, rivalry: null, belt: null,
+  championId: 'a', championIds: ['a'], players: [player('a', 1), player('b', 2), player('c', 3)], ...over,
 });
 
 const ctx = (d: WrappedResponse): ShowContext => ({
   data: d, color: (id) => `color-${id}`, money: (v) => `$${v}`,
+  big: true, seatsUrl: 'https://x.test/w/g', thisYear: 2026,
 });
 const ids = (d: WrappedResponse) => groupSlides(ctx(d)).map((s) => s.id);
 
@@ -35,23 +37,25 @@ describe('groupSlides', () => {
   });
 
   it('leaves out every slide it has nothing to say on', () => {
-    expect(ids(data())).toEqual(['intro', 'nights', 'pot', 'race', 'champion', 'deck', 'finale']);
+    expect(ids(data())).toEqual([
+      'intro', 'nights', 'year', 'pot', 'champion', 'flashback', 'shot', 'take', 'deck', 'credits', 'finale',
+    ]);
   });
 
   it('plays the full running order when everything happened', () => {
-    const fact = { playerId: 'a', sessionId: 's', date: '2026-01-01', value: 5 };
+    const fact = { playerId: 'a', sessionId: 's', date: '2026-01-01', value: 5, buyIn: 20, rebuys: 0 };
     expect(
       ids(
         data({
-          rebuyKing: { playerId: 'b', value: 3 }, bestNight: fact, worstNight: fact,
-          hotStreak: { playerId: 'a', count: 3 },
+          rebuyKing: { playerId: 'b', value: 6 }, totals: { ...data().totals, rebuys: 9 },
+          bestNight: fact, worstNight: fact, hotStreak: { playerId: 'a', count: 3 },
           rivalry: { aId: 'a', bId: 'b', aAhead: 2, bAhead: 2, shared: 4 },
           belt: { holderId: 'a', nightsHeld: 1, defenses: 0, titleChanges: 1 },
         })
       )
     ).toEqual([
-      'intro', 'nights', 'pot', 'rebuys', 'best', 'worst', 'streaks', 'rivalry', 'belt', 'race',
-      'champion', 'deck', 'finale',
+      'intro', 'nights', 'year', 'pot', 'rebuys', 'best', 'point', 'worst', 'streaks', 'rivalry', 'belt',
+      'champion', 'flashback', 'shot', 'take', 'deck', 'credits', 'finale',
     ]);
   });
 
@@ -60,19 +64,42 @@ describe('groupSlides', () => {
     expect(ids(data({ belt }))).not.toContain('belt');
   });
 
-  it('never gives away the champion before the reveal', () => {
+  it('keeps the champion out of the dark until the lights come on', () => {
     const champion = groupSlides(ctx(data())).find((s) => s.id === 'champion')!;
+    const last = champion.cues[champion.cues.length - 1];
     const early = JSON.stringify(champion.cues.slice(0, -1));
     expect(early).not.toContain('"A"');
     expect(early).not.toContain('color-a');
-    expect(JSON.stringify(champion.cues[champion.cues.length - 1])).toContain('"A"');
+    expect(champion.cues[0]).toMatchObject({ light: 0, music: 'cut' });
+    expect(last).toMatchObject({ light: 1, music: 'hit' });
+    expect(JSON.stringify(last)).toContain('"A"');
+  });
+
+  it('never claims a lone champion when the top is tied', () => {
+    const d = data({ championIds: ['a', 'b'], players: [player('a', 1), player('b', 1), player('c', 3)] });
+    expect(ids(d)).not.toContain('flashback');
+    expect(ids(d)).not.toContain('shot');
+    expect(JSON.stringify(groupSlides(ctx(d)))).toContain('A TIE');
+  });
+
+  it('leaves out what only a big screen can do', () => {
+    const slides = groupSlides({ ...ctx(data()), big: false });
+    expect(slides.map((s) => s.id)).not.toContain('shot');
+    expect(JSON.stringify(slides)).not.toContain('"qr"');
+  });
+
+  it('only promises January to the year that is ending', () => {
+    const roll = (thisYear: number) =>
+      groupSlides({ ...ctx(data()), thisYear }).find((s) => s.id === 'credits')!.cues.length;
+    expect(roll(2026)).toBe(2);
+    expect(roll(2027)).toBe(1);
   });
 
   it('keeps cues in order and inside the slide', () => {
     for (const s of groupSlides(ctx(data()))) {
       const times = s.cues.map((c) => c.at);
       expect([...times].sort((a, b) => a - b)).toEqual(times);
-      if (s.seconds !== null) expect(Math.max(...times)).toBeLessThan(s.seconds);
+      if (s.seconds !== null) expect(Math.max(0, ...times)).toBeLessThan(s.seconds);
     }
   });
 
@@ -105,11 +132,23 @@ describe('helpers', () => {
     expect(stackHeights([1000, 1], 26)).toEqual({ chips: [26, 1], unit: 1 });
     expect(stackHeights([0, 0])).toEqual({ chips: [0, 0], unit: 1 });
   });
-  it('stops the race before its last night, however short the year', () => {
-    for (let n = 4; n < 60; n++) {
-      expect(raceCut(n)).toBeGreaterThanOrEqual(3);
-      expect(raceCut(n)).toBeLessThan(n);
+  it('lets the light cross the year on the beat, for long enough to hear', () => {
+    for (const n of [4, 7, 8, 12, 25, 26, 44, 52]) {
+      const { step, seconds } = gridTiming(n);
+      expect((BAR / step) % 1).toBeCloseTo(0);
+      expect(seconds).toBeGreaterThan(4);
+      expect(seconds).toBeLessThan(17);
     }
+  });
+  it('always seats the rarest guest, however small the band', () => {
+    const d = data({ players: [player('a', 1, { nights: 4 }), player('b', 2, { nights: 1 }), player('c', 3, { nights: 3 })] });
+    expect(band(d, 340).map((p) => p.playerId)).toEqual(['a', 'c', 'b']);
+    expect(band(d, 8).map((p) => p.playerId)).toEqual(['a', 'b']);
+  });
+  it('counts up to the champion, one step at a time', () => {
+    const beats = podiumBeats(data({ players: [player('a', 1), player('b', 2), player('c', 2), player('d', 4)] }));
+    expect(beats.map((b) => [b.place, b.ids])).toEqual([[2, ['b', 'c']], [1, ['a']]]);
+    expect(beats[1].at).toBeGreaterThan(beats[0].nameAt);
   });
   it('spells only what fits', () => {
     expect(chipLabel('2026')).toBe('2026');

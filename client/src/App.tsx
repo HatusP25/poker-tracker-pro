@@ -27,6 +27,7 @@ const Settings = lazy(() => import('@/pages/Settings'));
 const LiveSessionStart = lazy(() => import('@/pages/LiveSessionStart'));
 const LiveSessionView = lazy(() => import('@/pages/LiveSessionView'));
 const Wrapped = lazy(() => import('@/pages/Wrapped'));
+const WrappedSeats = lazy(() => import('@/pages/WrappedSeats'));
 const SettlementView = lazy(() => import('@/pages/SettlementView'));
 
 // Create a client
@@ -68,6 +69,16 @@ const App = () => {
                   }
                 />
               ))}
+
+              {/* Short on purpose: this one gets spelled out in poker chips as a QR code. */}
+              <Route
+                path="/w/:groupId"
+                element={
+                  <Suspense fallback={<RouteLoader />}>
+                    <WrappedSeats />
+                  </Suspense>
+                }
+              />
 
               {/* Main app with layout */}
               <Route element={<AppLayout />}>

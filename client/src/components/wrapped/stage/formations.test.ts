@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { buildLayout, fitStacks, placeStacks, toColor, type Pose } from './formations';
+import { buildLayout, fitStacks, placeStacks, qrModules, toColor, type Pose } from './formations';
 import type { Formation } from '@/lib/wrapped/scenes';
 
 const N = 300;
@@ -23,6 +23,10 @@ const every: Formation[] = [
   { kind: 'fountain', color: 'hsl(199 90% 60%)' },
   { kind: 'rows', rows: [['#fff', null], ['#000']] },
   { kind: 'rows', rows: [] },
+  { kind: 'grid', rows: [{ label: 'Ana', color: '#f00', nights: [true, false, true] }] },
+  { kind: 'grid', rows: [] },
+  { kind: 'clash', left: '#fc0', right: '#555' },
+  { kind: 'qr', url: 'https://example.test/w/cml04c5wl0000768dcul7s2jp' },
 ];
 
 describe('buildLayout', () => {
@@ -46,6 +50,32 @@ describe('buildLayout', () => {
       options
     );
     expect(labels.map((l) => l.text)).toEqual(['3', 'Ana', 'Bo']);
+  });
+});
+
+describe('grid', () => {
+  it('sets each chip off as the light crosses it, and not before', () => {
+    const layout = buildLayout({ kind: 'grid', rows: [{ label: 'Ana', color: '#f00', nights: [true, true, true] }] }, options);
+    const z = (i: number, t: number) => {
+      const out = pose();
+      layout.pose(i, t, out);
+      return out.p.z;
+    };
+    expect([0, 1, 2].map((i) => z(i, 5))).toEqual([0, 0, 0]);
+    Object.assign(layout.sweep!, { at: 10, step: 1, loops: 2 });
+    expect(z(0, 10)).toBeGreaterThan(0.8);
+    expect(z(2, 10)).toBe(0);
+    expect(z(2, 12)).toBeGreaterThan(0.8);
+    // Second lap.
+    expect(z(0, 13)).toBeGreaterThan(0.8);
+  });
+});
+
+describe('qr', () => {
+  it('fits a full-length link in the chips a laptop has', () => {
+    const { dark, count } = qrModules(`https://poker-tracker-production.up.railway.app/w/cml04c5wl0000768dcul7s2jp?year=2026`);
+    expect(dark.length).toBeLessThan(900);
+    expect(count).toBeGreaterThan(20);
   });
 });
 

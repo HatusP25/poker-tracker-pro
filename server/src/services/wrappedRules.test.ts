@@ -31,12 +31,12 @@ const night = (
 const NO_BELT: BeltLineage = { current: null, history: [], totalTitleChanges: 0 };
 const period = { kind: 'year' as const, id: '2026', label: '2026' };
 const run = (sessions: WrappedSessionRow[], belt: BeltLineage = NO_BELT) =>
-  computeWrapped({ sessions, belt, period, nicknames: new Map() });
+  computeWrapped({ sessions, belt, period, nicknames: new Map(), take: 0 });
 
 describe('computeWrapped', () => {
   it('is empty, not broken, when nothing was played', () => {
     const w = run([]);
-    expect(w.totals).toEqual({ nights: 0, pot: 0, rebuys: 0, seats: 0, players: 0 });
+    expect(w.totals).toEqual({ nights: 0, pot: 0, rebuys: 0, seats: 0, players: 0, take: 0 });
     expect(w.months).toEqual([]);
     expect(w.players).toEqual([]);
     expect(w.championId).toBeNull();
@@ -48,7 +48,7 @@ describe('computeWrapped', () => {
       night('2026-01-01', { a: 10, b: -10 }, { rebuys: { b: 2 } }),
       night('2026-01-08', { a: 5, b: -10, c: 5 }, { rebuys: { a: 1 } }),
     ]);
-    expect(w.totals).toEqual({ nights: 2, pot: 100, rebuys: 3, seats: 5, players: 3 });
+    expect(w.totals).toEqual({ nights: 2, pot: 100, rebuys: 3, seats: 5, players: 3, take: 0 });
     expect(w.rebuyKing).toEqual({ playerId: 'b', value: 2 });
   });
 
@@ -86,6 +86,28 @@ describe('computeWrapped', () => {
       ['c', 3, -15],
     ]);
     expect(w.championId).toBe('b');
+  });
+
+  it('lets a tie be a tie, and skips the places it used up', () => {
+    const w = run([night('2026-01-01', { a: 20, b: 5, c: 5, d: -30 })]);
+    expect(w.players.map((p) => [p.playerId, p.rank])).toEqual([['a', 1], ['b', 2], ['c', 2], ['d', 4]]);
+    expect(w.championIds).toEqual(['a']);
+    expect(run([night('2026-01-01', { a: 10, b: 10, c: -20 })]).championIds).toEqual(['a', 'b']);
+    expect(run([]).championIds).toEqual([]);
+  });
+
+  it('says what it cost to have that night, and who else had one just as bad', () => {
+    const w = run([
+      night('2026-01-01', { a: 30, b: -30 }, { buyIn: 40, rebuys: { b: 3 } }),
+      night('2026-01-08', { a: -30, c: 30 }),
+    ]);
+    expect(w.worstNight).toMatchObject({ playerId: 'b', value: -30, buyIn: 40, rebuys: 3 });
+    expect(w.worstTies.map((t) => t.playerId)).toEqual(['a']);
+  });
+
+  it('carries the crew’s combined take, whatever it adds up to', () => {
+    const rows = [night('2026-01-01', { a: 10, b: -10 })];
+    expect(computeWrapped({ sessions: rows, belt: NO_BELT, period, nicknames: new Map(), take: -5 }).totals.take).toBe(-5);
   });
 
   it('runs the race in date order and counts changes at the top', () => {

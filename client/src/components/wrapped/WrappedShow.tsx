@@ -5,7 +5,9 @@ import { cn } from '@/lib/utils';
 import type { Slide } from '@/lib/wrapped/slides';
 import { ShowProvider, type ShowValue, type SlideProps } from './context';
 import { ChipStage, canUseWebGL } from './stage/ChipStage';
-import { clatter, fanfare, isMuted, riffle, setMuted, unlockSound } from './stage/sound';
+import { clearEffects, holdSound, isMuted, setMuted, unlockSound } from './stage/audio';
+import { enterMusic, leaveMusic, loadMusic, playMusic, resumeMusic } from './stage/music';
+import { clatter, count, lights, rewind, riffle, smash } from './stage/sound';
 
 /**
  * The player: one slide at a time over a stage that never unmounts.
@@ -17,11 +19,12 @@ import { clatter, fanfare, isMuted, riffle, setMuted, unlockSound } from './stag
 
 const HOLD_MS = 260;
 const EXIT_MS = 320;
+const REWIND_FOR = 2.4;
 
 interface WrappedShowProps {
   slides: Slide[];
   views: Record<string, ComponentType<SlideProps>>;
-  value: Omit<ShowValue, 'start' | 'replay' | 'still'>;
+  value: Omit<ShowValue, 'next' | 'replay' | 'still' | 'stage'>;
   onExit: () => void;
   label: string;
 }
@@ -41,6 +44,8 @@ const WrappedShow = ({ slides, views, value, onExit, label }: WrappedShowProps) 
   const [run, setRun] = useState(0);
   const [leaving, setLeaving] = useState<{ index: number; run: number } | null>(null);
   const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const [quiet, setQuiet] = useState(isMuted);
   const [full, setFull] = useState(() => !!document.fullscreenElement);
   const [idle, setIdle] = useState(false);
@@ -52,6 +57,7 @@ const WrappedShow = ({ slides, views, value, onExit, label }: WrappedShowProps) 
   const go = useCallback(
     (to: number) => {
       unlockSound();
+      resumeMusic();
       const next = Math.max(0, Math.min(slides.length - 1, to));
       if (next === index) return;
       setPaused(false);
@@ -98,14 +104,25 @@ const WrappedShow = ({ slides, views, value, onExit, label }: WrappedShowProps) 
       if (!live) return;
       if (cue.scene) {
         stage.current?.go(cue.scene);
+        // A whip-fast move has its own sound, and the dark should be silent.
         if (cue.scene.formation.kind === 'pour') clatter();
-        else riffle();
+        else if (cue.light !== 0 && (cue.scene.pace ?? 1) > 0.4) riffle();
       }
       if (cue.release) {
         stage.current?.release(cue.release);
+        if (!cue.release.hush) clatter();
+      }
+      if (cue.light !== undefined) stage.current?.setLight(cue.light, cue.light !== 0.35);
+      if (cue.freeze !== undefined) stage.current?.setFrozen(cue.freeze);
+      if (cue.orbit) stage.current?.orbitBy(cue.orbit.angle, cue.orbit.seconds);
+      if (cue.music) playMusic(cue.music);
+      if (cue.count) count(cue.count);
+      if (cue.sound === 'rewind') rewind(REWIND_FOR);
+      if (cue.sound === 'lights') lights();
+      if (cue.sound === 'crash') {
+        smash();
         clatter();
       }
-      if (cue.sound === 'fanfare') fanfare();
     };
     // The chips spell words in this face, so it has to be here first.
     const ready = document.fonts
@@ -114,11 +131,12 @@ const WrappedShow = ({ slides, views, value, onExit, label }: WrappedShowProps) 
           new Promise((r) => window.setTimeout(r, 1200)),
         ])
       : Promise.resolve();
+    clearEffects();
     void ready.then(() => {
       if (!live) return;
       if (still) {
         const last = [...slide.cues].reverse().find((c) => c.scene);
-        if (last) play(last);
+        if (last) play({ at: 0, scene: last.scene, light: last.light ? 1 : undefined, music: last.music });
         return;
       }
       slide.cues.forEach((cue) => {
@@ -154,8 +172,40 @@ const WrappedShow = ({ slides, views, value, onExit, label }: WrappedShowProps) 
   useEffect(() => {
     gsap.globalTimeline.paused(paused);
     stage.current?.setPaused(paused);
+    holdSound(paused);
   }, [paused]);
-  useEffect(() => () => void gsap.globalTimeline.paused(false), []);
+  useEffect(
+    () => () => {
+      gsap.globalTimeline.paused(false);
+      holdSound(false);
+    },
+    []
+  );
+
+  // ---- The band ----
+  useEffect(() => {
+    enterMusic();
+    void loadMusic();
+    // Any touch at all is permission to make noise.
+    const wake = () => {
+      unlockSound();
+      resumeMusic();
+    };
+    // A hidden tab stops drawing, so it should stop playing too.
+    const hide = () => {
+      if (document.hidden) holdSound(true);
+      else if (!pausedRef.current) holdSound(false);
+    };
+    window.addEventListener('pointerdown', wake);
+    window.addEventListener('keydown', wake);
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      window.removeEventListener('pointerdown', wake);
+      window.removeEventListener('keydown', wake);
+      document.removeEventListener('visibilitychange', hide);
+      leaveMusic();
+    };
+  }, []);
 
   useEffect(() => setMuted(quiet), [quiet]);
 
@@ -234,6 +284,7 @@ const WrappedShow = ({ slides, views, value, onExit, label }: WrappedShowProps) 
 
   // ---- Pointer: click the edges to move, hold anywhere to pause ----
   const onPointerDown = (e: React.PointerEvent) => {
+    if (slide.interactive) return;
     if ((e.target as HTMLElement).closest('a, button')) return;
     const state = { timer: 0, held: false };
     state.timer = window.setTimeout(() => {
@@ -262,7 +313,7 @@ const WrappedShow = ({ slides, views, value, onExit, label }: WrappedShowProps) 
   };
 
   const show = useMemo<ShowValue>(
-    () => ({ ...value, start: next, replay, still }),
+    () => ({ ...value, next, replay, still, stage: () => stage.current }),
     [value, next, replay, still]
   );
 

@@ -16,6 +16,9 @@ export interface WrappedNightFact {
   sessionId: string;
   date: string; // ISO string
   value: number;
+  /** What they put in that night, and how many times they went back for more. */
+  buyIn: number;
+  rebuys: number;
 }
 
 export interface WrappedStreak {
@@ -64,6 +67,7 @@ export interface WrappedPlayer {
   playerId: string;
   name: string;
   nickname: string | null;
+  /** Standard competition ranking: two tied for second, and nobody third. */
   rank: number;
   nights: number;
   wins: number;
@@ -101,7 +105,10 @@ export interface WrappedBelt {
 
 export interface WrappedData {
   period: WrappedPeriod;
-  totals: { nights: number; pot: number; rebuys: number; seats: number; players: number };
+  totals: { nights: number; pot: number; rebuys: number; seats: number; players: number;
+    /** What the whole table made, put together. Zero, if everyone can count. */
+    take: number;
+  };
   firstNight: string | null;
   lastNight: string | null;
   /** Every month from the first night to the last, quiet ones included. */
@@ -111,11 +118,15 @@ export interface WrappedData {
   race: WrappedRace;
   bestNight: WrappedNightFact | null;
   worstNight: WrappedNightFact | null;
+  /** Anyone else whose worst night was exactly as bad. */
+  worstTies: WrappedNightFact[];
   hotStreak: WrappedStreak | null;
   coldStreak: WrappedStreak | null;
   rivalry: WrappedRivalry | null;
   belt: WrappedBelt | null;
   championId: string | null;
+  /** More than one when the top is tied. */
+  championIds: string[];
   players: WrappedPlayer[]; // by rank
 }
 

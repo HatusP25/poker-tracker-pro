@@ -9,8 +9,16 @@ import { useGroupContext } from '@/context/GroupContext';
 import { useGroup } from '@/hooks/useGroups';
 import { useWrapped } from '@/hooks/useInsights';
 import { usePlayersByGroup } from '@/hooks/usePlayers';
+import { canUseWebGL } from '@/components/wrapped/stage/ChipStage';
 import { groupSlides, personalSlides, playerOf } from '@/lib/wrapped/slides';
 import { formatMoney, playerColor, setRosterColors } from '@/lib/viz';
+
+/** A laptop, in short: room to look at, and a pointer to throw with. */
+const isBig = () =>
+  window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+  Math.min(window.innerWidth, window.innerHeight) >= 600 &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+  canUseWebGL();
 
 /**
  * /wrapped/:groupId            the group's show
@@ -60,8 +68,19 @@ const Wrapped = () => {
 
     const money = (v: number, signed = false) =>
       formatMoney(v, { currency: data.group.currency, signed });
-    const ctx = { data, color: playerColor, money };
     const query = search.toString();
+    // The shorter the link, the fewer chips it takes to spell.
+    const latest = data.periods.find((p) => p.kind === 'year')?.id;
+    const current = data.period.kind === 'year' && data.period.id === latest;
+    const seatsUrl = `${window.location.origin}/w/${groupId}${current || !query ? '' : `?${query}`}`;
+    const ctx = {
+      data,
+      color: playerColor,
+      money,
+      seatsUrl,
+      big: isBig(),
+      thisYear: new Date().getFullYear(),
+    };
     return {
       slides: me ? personalSlides(ctx, me.playerId) : groupSlides(ctx),
       views: me ? PERSONAL_VIEWS : GROUP_VIEWS,
@@ -72,6 +91,7 @@ const Wrapped = () => {
         money,
         color: playerColor,
         player: (id: string) => playerOf(data, id),
+        seatsUrl,
         hrefFor: (id?: string) =>
           `/wrapped/${groupId}${id ? `/${id}` : ''}${query ? `?${query}` : ''}`,
       },

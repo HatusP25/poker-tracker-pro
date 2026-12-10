@@ -121,6 +121,12 @@ export class WrappedService {
         belt: computeBeltLineage(filterRowsToActive(beltRows, activeIds)),
         period: { kind: window.kind, id: window.id, label: window.label },
         nicknames: new Map(players.map((p) => [p.id, p.nickname])),
+        // The whole table's, so before the roster filter: dropping a departed
+        // loser would leave everyone else looking like they made money (D-010).
+        take: rows.reduce(
+          (sum, s) => sum + s.entries.reduce((t, e) => t + e.cashOut - e.buyIn, 0),
+          0
+        ),
       }),
     };
   }

@@ -32,9 +32,11 @@ const SHOTS: Record<CameraShot, { p: [number, number, number]; look: [number, nu
   front: { p: [0, 3.3, 15.5], look: [0, 2.35, 0] },
   table: { p: [0, 7.4, 13.5], look: [0, 0.7, 0] },
   low: { p: [0, 3, 15.5], look: [0, 2.05, 0] },
+  above: { p: [0, 13.2, 5.4], look: [0, 0, 0.2] },
 };
 
 const FOV = 32;
+const UP = new THREE.Vector3(0, 1, 0);
 const MORPH = 1.15;
 const STAGGER = 0.75;
 
@@ -53,7 +55,10 @@ export class ChipStage {
   private readonly host: HTMLElement;
   private readonly labelHost: HTMLElement;
   private readonly still: boolean;
-  private readonly n: number;
+  /** Chips in play. A QR code calls up reserves, so `cap` is the most there can be. */
+  private n: number;
+  private readonly base: number;
+  private readonly cap: number;
 
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -61,6 +66,9 @@ export class ChipStage {
   private readonly chips: THREE.InstancedMesh;
   private readonly felt: THREE.MeshStandardMaterial;
   private readonly lamp: THREE.SpotLight;
+  private readonly card: THREE.Mesh;
+  /** Every light with its full brightness, so they can all be dimmed together. */
+  private readonly lights: { light: THREE.Light; full: number }[];
   private readonly dust: ReturnType<typeof makeDust>;
   private readonly observer: ResizeObserver;
   private readonly disposables: { dispose(): void }[] = [];
@@ -96,6 +104,12 @@ export class ChipStage {
   private readonly camLook = new THREE.Vector3();
   private readonly camPosTarget = new THREE.Vector3();
   private readonly camLookTarget = new THREE.Vector3();
+  private bright = 1;
+  private brightTarget = 1;
+  /** How fast time runs for falling chips. */
+  private flow = 1;
+  private orbit = { now: 0, target: 0, speed: 1 };
+
   private readonly pointer = new THREE.Vector2();
   private readonly pointerNow = new THREE.Vector2();
 
@@ -104,6 +118,9 @@ export class ChipStage {
   private world: RAPIER_NS.World | null = null;
   private bodies: (RAPIER_NS.RigidBody | null)[] = [];
   private pour: { at: number } | null = null;
+  /** Falling without the physics engine: simpler, and all a phone gets. */
+  private readonly drop = new Map<number, { v: THREE.Vector3; w: THREE.Vector3; done: boolean }>();
+  private thrown = 0;
 
   constructor(host: HTMLElement, labelHost: HTMLElement, { still }: ChipStageOptions) {
     this.host = host;
@@ -118,7 +135,9 @@ export class ChipStage {
     host.appendChild(this.renderer.domElement);
 
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-    this.n = still ? 280 : small ? 360 : 480;
+    this.base = still ? 280 : small ? 360 : 480;
+    this.n = this.base;
+    this.cap = still || small ? this.base : 900;
 
     // ---- Table and light ----
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -149,6 +168,17 @@ export class ChipStage {
     const key = new THREE.DirectionalLight('#FFF4E0', 0.7);
     key.position.set(-3, 5, 12);
     this.scene.add(this.lamp, this.lamp.target, rim, key);
+    this.lights = [this.lamp, rim, key].map((light) => ({ light, full: light.intensity }));
+
+    this.card = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 0.06, 1),
+      new THREE.MeshStandardMaterial({ color: '#FFF6E4', roughness: 0.9, envMapIntensity: 0.5 })
+    );
+    this.card.receiveShadow = true;
+    this.card.castShadow = true;
+    this.card.visible = false;
+    this.scene.add(this.card);
+    this.disposables.push(this.card.geometry, this.card.material as THREE.Material);
 
     this.dust = makeDust(still ? 0 : 260);
     this.scene.add(this.dust);
@@ -157,26 +187,27 @@ export class ChipStage {
     // ---- Chips ----
     const geometry = chipGeometry(small ? 28 : 44);
     const material = chipMaterial();
-    this.chips = new THREE.InstancedMesh(geometry, material, this.n);
+    this.chips = new THREE.InstancedMesh(geometry, material, this.cap);
+    this.chips.count = this.n;
     this.chips.castShadow = true;
     this.chips.receiveShadow = true;
     this.chips.frustumCulled = false;
     this.scene.add(this.chips);
     this.disposables.push(pmrem, env, weave, this.felt, table.geometry, geometry, material, material.map!, this.chips);
 
-    const each = <T>(make: () => T) => Array.from({ length: this.n }, make);
+    const each = <T>(make: () => T) => Array.from({ length: this.cap }, make);
     this.pos = each(() => new THREE.Vector3(0, 24, 0));
     this.quat = each(() => new THREE.Quaternion());
     this.tint = each(() => new THREE.Color('#E9A820'));
     this.fromPos = each(() => new THREE.Vector3(0, 24, 0));
     this.fromQuat = each(() => new THREE.Quaternion());
     this.fromTint = each(() => new THREE.Color());
-    this.size = new Float32Array(this.n);
-    this.fromSize = new Float32Array(this.n);
-    this.delay = new Float32Array(this.n);
-    this.lift = new Float32Array(this.n);
-    this.slot = Uint16Array.from({ length: this.n }, (_, i) => i);
-    for (let i = 0; i < this.n; i++) this.chips.setColorAt(i, this.tint[i]);
+    this.size = new Float32Array(this.cap);
+    this.fromSize = new Float32Array(this.cap);
+    this.delay = new Float32Array(this.cap);
+    this.lift = new Float32Array(this.cap);
+    this.slot = Uint16Array.from({ length: this.cap }, (_, i) => i);
+    for (let i = 0; i < this.cap; i++) this.chips.setColorAt(i, this.tint[i]);
     this.layout = buildLayout({ kind: 'scatter' }, this.layoutOptions());
 
     this.setShot('table');
@@ -204,13 +235,18 @@ export class ChipStage {
     this.freePhysics();
     this.feltTarget.set(scene.felt);
     this.setShot(scene.camera);
+    this.setLight(1);
+    this.flow = 1;
+    this.orbitBy(0, 1);
+    this.muster(scene.formation.kind === 'qr' ? this.cap : this.base);
+    this.pace = scene.pace ?? 1;
 
     for (let i = 0; i < this.n; i++) {
       this.fromPos[i].copy(this.pos[i]);
       this.fromQuat[i].copy(this.quat[i]);
       this.fromSize[i] = this.size[i];
       this.fromTint[i].copy(this.tint[i]);
-      this.delay[i] = Math.random() * STAGGER;
+      this.delay[i] = Math.random() * STAGGER * this.pace;
       this.lift[i] = 0.8 + Math.random() * 2.6;
     }
     if (!scene.keep) this.shuffle();
@@ -222,6 +258,7 @@ export class ChipStage {
       if (this.scratch.p.distanceTo(this.pos[i]) < 0.3) this.lift[i] = 0;
     }
     this.showLabels();
+    this.showCard();
 
     if (scene.formation.kind === 'pour' && !this.still) this.pour = { at: this.clock };
     if (this.still) this.drawStill();
@@ -230,8 +267,12 @@ export class ChipStage {
   /** Hand every visible chip to gravity, with a kick. */
   release({ kick, camera }: NonNullable<Cue['release']>): void {
     if (camera) this.setShot(camera);
-    if (this.still || !this.rapier) return;
+    if (this.still) return;
     this.clearLabels();
+    if (!this.rapier) {
+      for (let i = 0; i < this.n; i++) if (this.pos[i].y >= 0.2) this.dropChip(i, kick);
+      return;
+    }
     this.openWorld();
     for (let i = 0; i < this.n; i++) {
       if (this.size[i] < 0.06) continue;
@@ -250,6 +291,75 @@ export class ChipStage {
         true
       );
     }
+  }
+
+  /** 0 is dark, 1 is the lamp full on. `now` skips the fade: lights slam. */
+  setLight(level: number, now = false): void {
+    this.brightTarget = level;
+    if (now || this.still) this.bright = level;
+  }
+
+  /** Stop time for anything falling. Not quite dead: a hair of drift reads as held breath. */
+  setFrozen(frozen: boolean): void {
+    this.flow = frozen ? 0.02 : 1;
+  }
+
+  orbitBy(angle: number, seconds: number): void {
+    this.orbit.target = angle;
+    this.orbit.speed = Math.max(0.05, Math.abs(angle - this.orbit.now) / Math.max(0.1, seconds));
+  }
+
+  /** Start the light across a grid, one column every `step` seconds. */
+  sweep(step: number, loops: number): void {
+    if (this.layout.sweep) Object.assign(this.layout.sweep, { at: this.clock - this.movedAt, step, loops });
+  }
+
+  /**
+   * Throw a chip from the viewer at a point on the screen. Whatever is spelled
+   * out up there becomes solid on the first throw, and stays put until hit.
+   */
+  throwAt(clientX: number, clientY: number): void {
+    if (this.still) return;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector3(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -(((clientY - rect.top) / rect.height) * 2 - 1),
+      0.5
+    ).unproject(this.camera);
+    const from = this.camera.position.clone();
+    const ray = ndc.sub(from).normalize();
+    const target = from.clone().addScaledVector(ray, -from.z / ray.z);
+
+    if (!this.rapier) {
+      for (let i = 0; i < this.n; i++) {
+        if (this.pos[i].y >= 0.2 && this.pos[i].distanceTo(target) < 1.7) this.dropChip(i, 3);
+      }
+      return;
+    }
+    if (!this.world) {
+      this.openWorld();
+      for (let i = 0; i < this.n; i++) {
+        if (this.size[i] >= 0.06 && this.pos[i].y >= 0.2) this.addBody(i).sleep();
+      }
+    }
+    // Take a chip off the felt to throw.
+    let i = this.thrown;
+    while (i < this.n && (this.bodies[i] || this.pos[i].y >= 0.2)) i += 1;
+    if (i >= this.n) return;
+    this.thrown = i + 1;
+    const start = from.clone().addScaledVector(ray, 2.2);
+    start.y -= 1.1;
+    start.x += (Math.random() - 0.5) * 1.2;
+    this.pos[i].copy(start);
+    this.size[i] = 0.52;
+    this.tint[i].set('#C8202F');
+    const body = this.addBody(i, 5);
+    const speed = 30;
+    const flight = start.distanceTo(target) / speed;
+    const v = target.clone().sub(start).divideScalar(flight);
+    // Aim a little high, because the table has gravity.
+    body.setLinvel({ x: v.x, y: v.y + 7.5 * flight, z: v.z }, true);
+    body.setAngvel({ x: (Math.random() - 0.5) * 26, y: (Math.random() - 0.5) * 26, z: 6 }, true);
   }
 
   setPaused(paused: boolean): void {
@@ -280,7 +390,8 @@ export class ChipStage {
     this.clock += dt;
 
     if (this.pour) this.stepPour();
-    if (this.world && dt > 0) this.stepPhysics(dt);
+    if (this.world && dt > 0) this.stepPhysics(dt * this.flow);
+    if (this.drop.size > 0 && dt > 0) this.stepDrop(dt * this.flow);
     if (!this.world) this.stepMorph();
     this.writeChips();
     this.dust.rotation.y = this.clock * 0.025;
@@ -296,11 +407,14 @@ export class ChipStage {
   private readonly spin = new THREE.Quaternion();
   private readonly spinAxis = new THREE.Vector3(1, 0.4, 0.2).normalize();
 
+  private pace = 1;
+
   private stepMorph(): void {
     const t = this.clock - this.movedAt;
     for (let i = 0; i < this.n; i++) {
+      if (this.drop.has(i)) continue;
       const slot = this.slot[i];
-      const k = Math.min(1, Math.max(0, (t - this.delay[i]) / MORPH));
+      const k = Math.min(1, Math.max(0, (t - this.delay[i]) / (MORPH * this.pace)));
       const to = this.scratch;
       this.layout.pose(slot, t, to);
       const target = this.layout.colors[slot];
@@ -343,11 +457,16 @@ export class ChipStage {
     this.camPos.lerp(this.camPosTarget, ease);
     this.camLook.lerp(this.camLookTarget, ease);
     this.pointerNow.lerp(this.pointer, 1 - Math.exp(-dt * 3.2));
+    // Looking straight down, a sideways step would spin the table. Barely move.
+    const sway = this.current?.camera === 'above' ? 0.06 : 1;
     this.applyCamera(
-      this.pointerNow.x * 0.75 + Math.sin(this.clock * 0.22) * 0.3,
-      this.pointerNow.y * 0.4
+      (this.pointerNow.x * 0.75 + Math.sin(this.clock * 0.22) * 0.3) * sway,
+      this.pointerNow.y * 0.4 * sway
     );
-    this.feltNow.lerp(this.feltTarget, 1 - Math.exp(-dt * 3));
+    this.feltNow.lerp(this.feltTarget, 1 - Math.exp((-dt * 3) / this.pace));
+    this.bright += (this.brightTarget - this.bright) * (1 - Math.exp(-dt * 6));
+    const swing = this.orbit.target - this.orbit.now;
+    this.orbit.now += Math.sign(swing) * Math.min(Math.abs(swing), this.orbit.speed * dt);
     this.applyFelt();
   }
 
@@ -355,6 +474,7 @@ export class ChipStage {
     // A slow push in while a scene holds, so nothing is ever quite at rest.
     const push = this.still ? 0 : 0.07 * Math.min(1, Math.max(0, this.clock - this.movedAt) / 9);
     this.camera.position.copy(this.camPos).lerp(this.camLook, push);
+    this.camera.position.sub(this.camLook).applyAxisAngle(UP, this.orbit.now).add(this.camLook);
     this.camera.position.x += dx;
     this.camera.position.y = Math.max(0.6, this.camera.position.y + dy);
     this.camera.lookAt(this.camLook);
@@ -364,7 +484,10 @@ export class ChipStage {
   private readonly dark = new THREE.Color();
   private applyFelt(): void {
     this.felt.color.copy(this.feltNow);
-    this.dark.copy(this.feltNow).multiplyScalar(0.3);
+    this.dark.copy(this.feltNow).multiplyScalar(0.3 * this.bright);
+    for (const { light, full } of this.lights) light.intensity = full * this.bright;
+    this.scene.environmentIntensity = 0.42 * this.bright;
+    this.dust.material.opacity = 0.5 * this.bright;
     this.scene.background = this.dark;
     (this.scene.fog as THREE.Fog).color.copy(this.dark);
   }
@@ -410,7 +533,7 @@ export class ChipStage {
     this.bodies = new Array(this.n).fill(null);
   }
 
-  private addBody(i: number): RAPIER_NS.RigidBody {
+  private addBody(i: number, density = 1): RAPIER_NS.RigidBody {
     const R = this.rapier!;
     const { x, y, z } = this.pos[i];
     const q = this.quat[i];
@@ -421,9 +544,13 @@ export class ChipStage {
         .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w })
         .setAngularDamping(0.9)
         .setLinearDamping(0.05)
+        .setCcdEnabled(density > 1)
     );
     this.world!.createCollider(
-      R.ColliderDesc.cylinder(CHIP_HALF * s, s).setFriction(0.45).setRestitution(0.3),
+      R.ColliderDesc.cylinder(CHIP_HALF * s, s)
+        .setFriction(0.45)
+        .setRestitution(0.3)
+        .setDensity(density),
       body
     );
     this.bodies[i] = body;
@@ -457,7 +584,8 @@ export class ChipStage {
 
   private stepPhysics(dt: number): void {
     const world = this.world!;
-    world.timestep = Math.min(1 / 50, Math.max(1 / 240, dt));
+    // Frozen, the step has to be allowed to go to almost nothing.
+    world.timestep = Math.min(1 / 50, Math.max(this.flow < 1 ? 1 / 4000 : 1 / 240, dt));
     world.step();
     for (let i = 0; i < this.n; i++) {
       const body = this.bodies[i];
@@ -471,9 +599,47 @@ export class ChipStage {
 
   private freePhysics(): void {
     this.pour = null;
+    this.drop.clear();
+    this.thrown = 0;
     this.world?.free();
     this.world = null;
     this.bodies = [];
+  }
+
+  private dropChip(i: number, kick: number): void {
+    const push = kick * (0.3 + Math.random() * 0.7);
+    const angle = Math.random() * Math.PI * 2;
+    this.drop.set(i, {
+      v: new THREE.Vector3(Math.cos(angle) * push, Math.random() * push * 0.8, Math.sin(angle) * push * 0.7 + push * 0.3),
+      w: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(12),
+      done: false,
+    });
+  }
+
+  private readonly turn = new THREE.Quaternion();
+  private readonly axis = new THREE.Vector3();
+  /** Gravity, a floor, and nothing else. Chips pass through each other; nobody has noticed. */
+  private stepDrop(dt: number): void {
+    for (const [i, d] of this.drop) {
+      if (d.done) continue;
+      d.v.y -= 15 * dt;
+      this.pos[i].addScaledVector(d.v, dt);
+      const spin = d.w.length();
+      if (spin > 0.01) {
+        this.turn.setFromAxisAngle(this.axis.copy(d.w).divideScalar(spin), spin * dt);
+        this.quat[i].premultiply(this.turn);
+      }
+      const floor = CHIP_HALF * this.size[i] * (1 + (i % 5));
+      if (this.pos[i].y > floor) continue;
+      this.pos[i].y = floor;
+      if (Math.abs(d.v.y) < 1.4) {
+        d.done = true;
+        this.quat[i].setFromAxisAngle(UP, i);
+        continue;
+      }
+      d.v.set(d.v.x * 0.55, -d.v.y * 0.32, d.v.z * 0.55);
+      d.w.multiplyScalar(0.5);
+    }
   }
 
   // ---- Labels ----
@@ -506,6 +672,27 @@ export class ChipStage {
       const y = (-this.projected.y * 0.5 + 0.5) * h;
       l.el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     }
+  }
+
+  // ---- Extras ----
+
+  /** Bring this many chips into play. Newcomers arrive from off the table. */
+  private muster(count: number): void {
+    for (let i = this.n; i < count; i++) {
+      this.pos[i].set(-22 - Math.random() * 6, 0.5, (Math.random() - 0.5) * 8);
+      this.size[i] = 0.3;
+    }
+    if (count !== this.n) for (let i = 0; i < this.cap; i++) this.slot[i] = i;
+    this.n = count;
+    this.chips.count = count;
+  }
+
+  private showCard(): void {
+    const { card } = this.layout;
+    this.card.visible = !!card;
+    if (!card) return;
+    this.card.position.set(card.x, 0.02, card.z);
+    this.card.scale.set(card.size, 1, card.size);
   }
 
   // ---- Framing ----
@@ -541,7 +728,11 @@ export class ChipStage {
     if (!this.current) return;
     this.setShot(this.current.camera);
     if (this.still) this.go(this.current);
-    else if (!this.world) this.layout = buildLayout(this.current.formation, this.layoutOptions());
+    else if (!this.world) {
+      const { sweep } = this.layout;
+      this.layout = buildLayout(this.current.formation, this.layoutOptions());
+      if (sweep && this.layout.sweep) Object.assign(this.layout.sweep, sweep);
+    }
   }
 
   private shuffle(): void {

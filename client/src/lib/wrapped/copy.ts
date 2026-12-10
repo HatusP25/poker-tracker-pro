@@ -109,3 +109,7 @@ export const personaCopy = (persona: WrappedPersona, money: Money): PersonaCopy 
   const { title, rank, suit, line } = PERSONAS[persona.id];
   return { title, rank, suit, line: line(persona, money) };
 };
+
+/** "2nd of 8", or "tied for 2nd of 8". */
+export const standing = (rank: number, players: { rank: number }[]): string =>
+  `${players.filter((p) => p.rank === rank).length > 1 ? 'tied for ' : ''}${ordinal(rank)} of ${players.length}`;

@@ -33,6 +33,8 @@ export interface WrappedInput {
   belt: BeltLineage;
   period: WrappedPeriod;
   nicknames: ReadonlyMap<string, string | null>;
+  /** Everything won minus everything lost, before anyone was filtered out. */
+  take: number;
 }
 
 interface PlayerNight {
@@ -278,7 +280,13 @@ const extreme = (
     null
   );
 
-export function computeWrapped({ sessions, belt, period, nicknames }: WrappedInput): WrappedData {
+export function computeWrapped({
+  sessions,
+  belt,
+  period,
+  nicknames,
+  take,
+}: WrappedInput): WrappedData {
   const ordered = inOrder(sessions);
 
   // ---- One row per player, nights in order ----
@@ -292,7 +300,14 @@ export function computeWrapped({ sessions, belt, period, nicknames }: WrappedInp
       const list = nightsBy.get(e.playerId) ?? [];
       list.push({ sessionId: s.id, date: s.date, profit, rebuys: e.rebuyCount });
       nightsBy.set(e.playerId, list);
-      facts.push({ playerId: e.playerId, sessionId: s.id, date: s.date, value: profit });
+      facts.push({
+        playerId: e.playerId,
+        sessionId: s.id,
+        date: s.date,
+        value: profit,
+        buyIn: e.buyIn,
+        rebuys: e.rebuyCount,
+      });
     }
   }
 
@@ -306,6 +321,8 @@ export function computeWrapped({ sessions, belt, period, nicknames }: WrappedInp
   totals.sort((a, b) => b.profit - a.profit || a.name.localeCompare(b.name));
 
   const order = totals.map((t) => t.playerId);
+  // First place among equals: everyone on the same money shares the better rank.
+  const rankOf = (i: number) => totals.findIndex((t) => t.profit === totals[i].profit) + 1;
   const matchups = computeMatchups(ordered);
 
   const best = (own: WrappedNightFact[]) =>
@@ -320,7 +337,7 @@ export function computeWrapped({ sessions, belt, period, nicknames }: WrappedInp
       const half = Math.floor(profits.length / 2);
       return {
         playerId: t.playerId,
-        rank: i + 1,
+        rank: rankOf(i),
         nights: profits.length,
         wins: profits.filter((p) => p > 0).length,
         losses: profits.filter((p) => p < 0).length,
@@ -343,7 +360,7 @@ export function computeWrapped({ sessions, belt, period, nicknames }: WrappedInp
       playerId: t.playerId,
       name: t.name,
       nickname: nicknames.get(t.playerId) ?? null,
-      rank: i + 1,
+      rank: rankOf(i),
       nights: t.nights.length,
       wins: t.nights.filter((n) => n.profit > 0).length,
       losses: t.nights.filter((n) => n.profit < 0).length,
@@ -374,6 +391,7 @@ export function computeWrapped({ sessions, belt, period, nicknames }: WrappedInp
     null
   );
 
+  const worstNight = worst(facts);
   const first = ordered[0]?.date ?? null;
   const last = ordered[ordered.length - 1]?.date ?? null;
 
@@ -397,6 +415,7 @@ export function computeWrapped({ sessions, belt, period, nicknames }: WrappedInp
       rebuys: sum(players.map((p) => p.rebuys)),
       seats: sum(ordered.map(seatsOf)),
       players: players.length,
+      take: round(take),
     },
     firstNight: first,
     lastNight: last,
@@ -415,12 +434,19 @@ export function computeWrapped({ sessions, belt, period, nicknames }: WrappedInp
         : null,
     race: computeRace(ordered, order),
     bestNight: best(facts),
-    worstNight: worst(facts),
+    worstNight,
+    worstTies: facts.filter(
+      (f, i) =>
+        f.value === worstNight?.value &&
+        f.playerId !== worstNight.playerId &&
+        facts.findIndex((o) => o.playerId === f.playerId && o.value === f.value) === i
+    ),
     hotStreak: streak((p) => p.longestWinStreak),
     coldStreak: streak((p) => p.longestLossStreak),
     rivalry: pickRivalry(matchups, order),
     belt: beltFact,
     championId: players[0]?.playerId ?? null,
+    championIds: players.filter((p) => p.rank === 1).map((p) => p.playerId),
     players,
   };
 }
