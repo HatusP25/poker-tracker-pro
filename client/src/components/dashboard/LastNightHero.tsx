@@ -34,6 +34,9 @@ interface LastNightHeroProps {
 const beltLine = (belt: BeltSummary | null, summary: SessionSummary | undefined) => {
   if (!belt || !summary) return null;
   if (belt.changedHandsOn(summary.session.date)) {
+    if (belt.wonByForfeit) {
+      return `${belt.holderName} claimed the belt — ${belt.takenFrom} missed three nights in a row.`;
+    }
     return belt.takenFrom
       ? `${belt.holderName} took the belt off ${belt.takenFrom}.`
       : `${belt.holderName} became the first champion.`;

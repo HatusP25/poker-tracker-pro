@@ -401,6 +401,8 @@ describe('beltSummary', () => {
       nightsHeld: 1,
       defenses: 0,
       takenFromPlayerName: 'Hatus',
+      wonByForfeit: false,
+      missedInARow: 0,
     },
     history: [
       {
@@ -411,6 +413,8 @@ describe('beltSummary', () => {
         nightsHeld: 3,
         defenses: 1,
         takenFromPlayerName: null,
+        wonByForfeit: false,
+        missedInARow: 0,
       },
       {
         playerId: 'm',
@@ -420,6 +424,8 @@ describe('beltSummary', () => {
         nightsHeld: 2,
         defenses: 0,
         takenFromPlayerName: 'Lucho',
+        wonByForfeit: false,
+        missedInARow: 0,
       },
     ],
     totalTitleChanges: 3,
@@ -432,6 +438,12 @@ describe('beltSummary', () => {
     expect(s.nightsHeld).toBe(1);
     expect(s.takenFrom).toBe('Hatus');
     expect(s.totalTitleChanges).toBe(3);
+  });
+
+  it('says when the belt was forfeited rather than won at the table', () => {
+    expect(beltSummary(lineage)!.wonByForfeit).toBe(false);
+    const forfeited = { ...lineage, current: { ...lineage.current!, wonByForfeit: true } };
+    expect(beltSummary(forfeited)!.wonByForfeit).toBe(true);
   });
 
   it('finds the longest reign on record for context', () => {
