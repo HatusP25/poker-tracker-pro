@@ -69,7 +69,7 @@ export interface Cue {
   scene?: Scene;
   /** Let go: hand every chip to the physics engine, with this much of a kick. */
   release?: { kick: number; camera?: CameraShot; hush?: boolean };
-  sound?: 'rewind' | 'crash' | 'lights';
+  sound?: 'rewind' | 'crash' | 'lights' | 'stamp';
   music?: MusicCue;
   /** How bright the lamp is, 0 to 1. Stays until changed or the slide ends. */
   light?: number;

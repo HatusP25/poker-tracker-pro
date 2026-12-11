@@ -41,18 +41,23 @@ function extremes(data: WrappedResponse, night: number): { top: string | null; b
   };
 }
 
-/** Somebody who tops the table a lot and props it up nearly as often. */
-export function heroOrZero(
-  data: WrappedResponse
-): { playerId: string; tops: number; bottoms: number } | null {
+/** How often each player finished a night alone at the top, and alone at the bottom. */
+export function nightTally(data: WrappedResponse): Map<string, { tops: number; bottoms: number }> {
   const count = new Map(data.players.map((p) => [p.playerId, { tops: 0, bottoms: 0 }]));
   for (let i = 0; i < data.totals.nights; i++) {
     const { top, bottom } = extremes(data, i);
     if (top) count.get(top)!.tops += 1;
     if (bottom) count.get(bottom)!.bottoms += 1;
   }
+  return count;
+}
+
+/** Somebody who tops the table a lot and props it up nearly as often. */
+export function heroOrZero(
+  data: WrappedResponse
+): { playerId: string; tops: number; bottoms: number } | null {
   let best: { playerId: string; tops: number; bottoms: number } | null = null;
-  for (const [playerId, c] of count) {
+  for (const [playerId, c] of nightTally(data)) {
     const low = Math.min(c.tops, c.bottoms);
     if (low < 2 || low * 2 < Math.max(c.tops, c.bottoms)) continue;
     const beats = !best || low > Math.min(best.tops, best.bottoms);

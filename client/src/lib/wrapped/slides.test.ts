@@ -28,6 +28,8 @@ const ctx = (d: WrappedResponse): ShowContext => ({
   big: true, seatsUrl: 'https://x.test/w/g', thisYear: 2026,
 });
 const ids = (d: WrappedResponse) => groupSlides(ctx(d)).map((s) => s.id);
+/** The running order with everybody's charges folded into one entry. */
+const order = (d: WrappedResponse) => ids(d).filter((id, i, all) => id !== all[i - 1]);
 
 describe('groupSlides', () => {
   it('opens on the intro, ends on the finale, and waits at both', () => {
@@ -37,15 +39,15 @@ describe('groupSlides', () => {
   });
 
   it('leaves out every slide it has nothing to say on', () => {
-    expect(ids(data())).toEqual([
-      'intro', 'nights', 'year', 'pot', 'champion', 'flashback', 'shot', 'take', 'deck', 'credits', 'finale',
+    expect(order(data())).toEqual([
+      'intro', 'nights', 'year', 'pot', 'champion', 'flashback', 'shot', 'charges', 'roast', 'take', 'deck', 'credits', 'finale',
     ]);
   });
 
   it('plays the full running order when everything happened', () => {
     const fact = { playerId: 'a', sessionId: 's', date: '2026-01-01', value: 5, buyIn: 20, rebuys: 0 };
     expect(
-      ids(
+      order(
         data({
           rebuyKing: { playerId: 'b', value: 6 }, totals: { ...data().totals, rebuys: 9 },
           bestNight: fact, worstNight: fact, hotStreak: { playerId: 'a', count: 3 },
@@ -54,8 +56,8 @@ describe('groupSlides', () => {
         })
       )
     ).toEqual([
-      'intro', 'nights', 'year', 'pot', 'rebuys', 'best', 'point', 'worst', 'streaks', 'rivalry', 'belt',
-      'champion', 'flashback', 'shot', 'take', 'deck', 'credits', 'finale',
+      'intro', 'nights', 'year', 'pot', 'rebuys', 'best', 'point', 'worst', 'rivalry', 'belt',
+      'champion', 'flashback', 'shot', 'charges', 'roast', 'take', 'deck', 'credits', 'finale',
     ]);
   });
 
@@ -73,6 +75,15 @@ describe('groupSlides', () => {
     expect(champion.cues[0]).toMatchObject({ light: 0, music: 'cut' });
     expect(last).toMatchObject({ light: 1, music: 'hit' });
     expect(JSON.stringify(last)).toContain('"A"');
+  });
+
+  it('reads everyone their charges, but only after the champion is out', () => {
+    const slides = groupSlides(ctx(data()));
+    const roasted = slides.filter((s) => s.id === 'roast');
+    expect(roasted.map((s) => s.playerId).sort()).toEqual(['a', 'b', 'c']);
+    const at = (id: string) => slides.findIndex((s) => s.id === id);
+    expect(at('charges')).toBeGreaterThan(at('champion'));
+    for (const s of roasted) expect(s.cues.some((c) => c.sound === 'stamp' && c.release)).toBe(true);
   });
 
   it('never claims a lone champion when the top is tied', () => {
@@ -112,7 +123,7 @@ describe('groupSlides', () => {
 describe('personalSlides', () => {
   it('is shorter than the group show and waits on the card', () => {
     const slides = personalSlides(ctx(data()), 'b');
-    expect(slides.map((s) => s.id)).toEqual(['you-intro', 'you-nights', 'you-money', 'you-card']);
+    expect(slides.map((s) => s.id)).toEqual(['you-intro', 'you-nights', 'you-money', 'you-roast', 'you-card']);
     expect(slides[slides.length - 1].seconds).toBeNull();
   });
 

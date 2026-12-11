@@ -225,3 +225,16 @@ allowed, **on the `/wrapped` routes only**. It is lazily loaded and watched once
 **Consequences:** The rest of the app keeps its budget: everyday screens still use CSS and the small
 hand-written helpers. Wrapped computes on read like every other surface (D-004), shows active
 players only (D-010), and leaves all copy to the client (D-007).
+
+---
+
+## D-013 — Wrapped's roast may swear (2026-12-10, accepted)
+
+**Context:** The owner asked for a properly funny section, "banter between friends", with cursing.
+
+**Decision:** The charges section (`client/src/lib/wrapped/roast.ts`) swears freely. Two limits: every
+charge must be true, quoting the numbers that earned it, and it goes after how somebody plays poker
+and nothing else. Everyone is charged, the champion included, so nobody is singled out.
+
+**Consequences:** Anyone who opens a group's Wrapped link sees the language; there is no clean mode.
+Copy elsewhere in the app stays as it was.

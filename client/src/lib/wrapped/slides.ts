@@ -1,6 +1,7 @@
 import type { WrappedPlayer, WrappedResponse } from '@/types';
 import { firstName, type Money } from './copy';
-import { credits, heroOrZero, missedWinners, places } from './facts';
+import { credits, missedWinners, places } from './facts';
+import { roasts } from './roast';
 import {
   BAR, FELT, GOLD, IVORY, ROSE, SMOKE,
   type Cue, type Formation, type MusicCue, type RowCell, type Scene,
@@ -12,11 +13,11 @@ import {
  */
 
 export type GroupSlideId =
-  | 'intro' | 'nights' | 'year' | 'pot' | 'rebuys' | 'best' | 'point' | 'worst' | 'hero' | 'streaks'
-  | 'rivalry' | 'belt' | 'champion' | 'flashback' | 'shot' | 'take' | 'deck' | 'credits' | 'finale';
+  | 'intro' | 'nights' | 'year' | 'pot' | 'rebuys' | 'best' | 'point' | 'worst'
+  | 'rivalry' | 'belt' | 'champion' | 'flashback' | 'shot' | 'charges' | 'roast' | 'take' | 'deck' | 'credits' | 'finale';
 
 export type PersonalSlideId =
-  | 'you-intro' | 'you-nights' | 'you-money' | 'you-extremes' | 'you-rivals' | 'you-card';
+  | 'you-intro' | 'you-nights' | 'you-money' | 'you-extremes' | 'you-rivals' | 'you-roast' | 'you-card';
 
 export interface Slide {
   id: GroupSlideId | PersonalSlideId;
@@ -25,6 +26,8 @@ export interface Slide {
   cues: Cue[];
   /** The slide wants clicks for itself, so they don't turn the page. */
   interactive?: boolean;
+  /** Who it's about, for a slide that plays once per person. */
+  playerId?: string;
 }
 
 export interface ShowContext {
@@ -119,6 +122,26 @@ export function podiumBeats(data: WrappedResponse): PodiumBeat[] {
 export const LAST_ONES = ['Last one.', 'Okay, last one.', 'LAST one.', 'This is the last one.', 'One more.'];
 const LAST_ONE_EVERY = BAR / 2;
 export const lastOneTime = (i: number): number => 0.6 + i * LAST_ONE_EVERY;
+
+/** The most people read their charges in one sitting. */
+export const MAX_ROASTS = 8;
+/** When the stamp comes down. The last one is made to wait. */
+export const stampAt = (last: boolean): number => (last ? 3.6 : 2.7);
+
+/** Somebody's name in chips, just long enough to be smashed. */
+const roastCues = (name: string, hex: string, felt: string, last: boolean): Cue[] => [
+  {
+    at: 0,
+    music: last ? 'tension' : 'groove',
+    scene: { ...scene(felt, 'front', { kind: 'text', text: name, color: hex }), pace: 0.5 },
+  },
+  {
+    at: stampAt(last),
+    sound: 'stamp',
+    release: { kick: last ? 7 : 4, hush: true },
+    ...(last && { music: 'hit' as const }),
+  },
+];
 
 export const REWIND_AT = 1.5;
 const REWIND_EVERY = 0.36;
@@ -235,34 +258,6 @@ export function groupSlides(ctx: ShowContext): Slide[] {
     ]);
   }
 
-  const hero = heroOrZero(data);
-  if (hero) {
-    add('hero', 8.5, [
-      at(
-        0,
-        scene(FELT.teal, 'front', {
-          kind: 'rows',
-          rows: [Array(hero.tops).fill(GOLD), Array(hero.bottoms).fill(SMOKE)],
-        }),
-        'groove'
-      ),
-    ]);
-  } else if (data.hotStreak || data.coldStreak) {
-    add('streaks', 8.5, [
-      at(
-        0,
-        scene(FELT.teal, 'front', {
-          kind: 'rows',
-          rows: [
-            ...(data.hotStreak ? [Array(data.hotStreak.count).fill(GOLD)] : []),
-            ...(data.coldStreak ? [Array(data.coldStreak.count).fill(SMOKE)] : []),
-          ],
-        }),
-        'groove'
-      ),
-    ]);
-  }
-
   if (data.rivalry) {
     const { aId, bId, aAhead, bAhead } = data.rivalry;
     const heights = stackHeights([aAhead, bAhead]);
@@ -331,6 +326,22 @@ export function groupSlides(ctx: ShowContext): Slide[] {
     if (big && solo && data.players.length >= 3) {
       add('shot', null, [at(0, goldName(false), 'groove')], { interactive: true });
     }
+  }
+
+  // ---- The charges ----
+  if (data.players.length >= 2) {
+    const guilty = roasts(data, money).slice(-MAX_ROASTS);
+    const felts = [FELT.oxblood, FELT.ink, FELT.plum, FELT.teal];
+    add('charges', 4.2, [at(0, scene(FELT.ash, 'table', { kind: 'swept' }), 'sneak')]);
+    guilty.forEach((c, i) => {
+      const last = i === guilty.length - 1;
+      add(
+        'roast',
+        last ? 8 : 5,
+        roastCues(name(c.playerId).toUpperCase(), color(c.playerId), last ? FELT.ash : felts[i % felts.length], last),
+        { playerId: c.playerId }
+      );
+    });
   }
 
   // ---- And what it all came to ----
@@ -452,6 +463,8 @@ export function personalSlides({ data, color }: ShowContext, playerId: string): 
       ),
     ]);
   }
+
+  add('you-roast', 8, roastCues(firstName(me.name).toUpperCase(), mine, FELT.ash, true));
 
   add('you-card', null, [at(0, scene(FELT.green, 'table', { kind: 'swept' }), 'groove')]);
   return slides;

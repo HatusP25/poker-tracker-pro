@@ -18,6 +18,9 @@ year in review.
 - **The group's show first.** About three minutes, built out of 480 3D poker chips: they pour onto
   the felt with real physics, spell out the year's numbers, stack into charts, and turn gold to spell
   the champion's name.
+- **Now, the charges.** After the champion, every player is charged with something true and
+  unflattering (nineteen possible offences, worst saved for last) and stamped GUILTY, which smashes
+  their name to pieces. It swears, because the group asked it to.
 - **Then everyone's own.** The last slide is the roster. Picking a name opens that player's shorter
   show: nights, money, best and worst, nemesis, and a persona card ("The ATM", "The Ghost") to
   share. Each has its own link, and player pages have a Wrapped button.

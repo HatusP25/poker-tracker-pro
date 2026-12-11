@@ -5,7 +5,7 @@ import { useGSAP } from '@gsap/react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { dayOf, firstName, ordinal, plural } from '@/lib/wrapped/copy';
-import { credits, heroOrZero, leadSince, listOf, whatIf } from '@/lib/wrapped/facts';
+import { credits, leadSince, listOf, whatIf } from '@/lib/wrapped/facts';
 import { BAR } from '@/lib/wrapped/scenes';
 import {
   LAST_ONES, REWIND_AT, band, creditsRoll, gridTiming, lastOneTime, podiumBeats, type GroupSlideId,
@@ -19,6 +19,7 @@ import { playMusic, untilBar } from '../stage/music';
 import { VOICES, countTimes, playGrid, smash } from '../stage/sound';
 import PersonaCard from '../PersonaCard';
 import RaceLines from '../RaceLines';
+import Roast from './Roast';
 
 const useName = () => {
   const { player } = useShow();
@@ -230,47 +231,6 @@ const Worst = () => {
   );
 };
 
-const Hero = () => {
-  const { data } = useShow();
-  const name = useName();
-  const { playerId, tops, bottoms } = heroOrZero(data)!;
-  return (
-    <div className="wr-foot">
-      <Shout at={0.6}>{`${name(playerId)} won ${plural(tops, 'night')}`}</Shout>
-      <Shout at={2.6}>{`and finished dead last on ${bottoms}`}</Shout>
-      <Rise at={4} className="wr-say">There is no middle setting</Rise>
-    </div>
-  );
-};
-
-const Streaks = () => {
-  const { data } = useShow();
-  const name = useName();
-  const { hotStreak, coldStreak } = data;
-  return (
-    <div className="wr-foot wr-pair">
-      {hotStreak && (
-        <div>
-          <Shout at={0.6}>{`${name(hotStreak.playerId)} could not lose`}</Shout>
-          <Rise at={1.3} className="wr-say">{`${plural(hotStreak.count, 'win')} in a row`}</Rise>
-        </div>
-      )}
-      {coldStreak && (
-        <div>
-          <Shout at={hotStreak ? 2.4 : 0.6}>
-            {coldStreak.playerId === hotStreak?.playerId
-              ? `${name(coldStreak.playerId)} also could not win`
-              : `${name(coldStreak.playerId)} could not win`}
-          </Shout>
-          <Rise at={hotStreak ? 3.1 : 1.3} className="wr-say">
-            {`${coldStreak.count} losses in a row`}
-          </Rise>
-        </div>
-      )}
-    </div>
-  );
-};
-
 const Rivalry = () => {
   const { data } = useShow();
   const name = useName();
@@ -438,6 +398,13 @@ const Flashback = ({ slide }: SlideProps) => {
     </div>
   );
 };
+
+const Charges = () => (
+  <div className="wr-centre">
+    <Shout at={0.4}>Now, the charges</Shout>
+    <Rise at={1.4} className="wr-say">Nobody in this room is fucking innocent</Rise>
+  </div>
+);
 
 const SHOTS = 10;
 
@@ -728,13 +695,13 @@ export const GROUP_VIEWS: Record<GroupSlideId, ComponentType<SlideProps>> = {
   best: Best,
   point: Point,
   worst: Worst,
-  hero: Hero,
-  streaks: Streaks,
   rivalry: Rivalry,
   belt: Belt,
   champion: Champion,
   flashback: Flashback,
   shot: Shot,
+  charges: Charges,
+  roast: Roast,
   take: Take,
   deck: Deck,
   credits: Credits,

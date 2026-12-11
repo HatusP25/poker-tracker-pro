@@ -136,6 +136,20 @@ export function rewind(seconds: number): void {
   for (let i = 0; i < seconds * 22; i++) click(k, i / 22, 0.1);
 }
 
+/** A very large rubber stamp, coming down on somebody. */
+export function stamp(): void {
+  const k = kit();
+  if (!k) return;
+  const t = k.ctx.currentTime;
+  tone(k, t, { from: 130, to: 36, gain: 1, length: 0.35 });
+  burst(k, t, { type: 'lowpass', hz: 900, gain: 0.9, length: 0.16 });
+  burst(k, t, { type: 'highpass', hz: 3000, gain: 0.25, length: 0.05 });
+  for (let i = 0; i < 26; i++) {
+    const r = Math.random();
+    click(k, 0.05 + r * r * 1.3, 0.22 * (1 - r * 0.6));
+  }
+}
+
 /** The breaker being thrown. */
 export function lights(): void {
   const k = kit();

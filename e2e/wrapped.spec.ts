@@ -46,7 +46,7 @@ test.describe('Poker Wrapped', () => {
     await page.getByRole('button', { name: 'Deal me in' }).click();
 
     const seen: string[] = [];
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 40; i++) {
       const id = await page.locator('.wr-slide:not(.is-leaving)').last().getAttribute('data-slide');
       if (id && id !== seen[seen.length - 1]) seen.push(id);
       if (id === 'finale') break;
@@ -54,8 +54,8 @@ test.describe('Poker Wrapped', () => {
       await page.waitForTimeout(60);
     }
     expect(seen).toEqual([
-      'nights', 'year', 'pot', 'best', 'point', 'worst', 'streaks', 'rivalry', 'belt', 'champion',
-      'flashback', 'take', 'deck', 'credits', 'finale',
+      'nights', 'year', 'pot', 'best', 'point', 'worst', 'rivalry', 'belt', 'champion',
+      'flashback', 'charges', 'roast', 'take', 'deck', 'credits', 'finale',
     ]);
 
     // The standings, and then everyone's own door.

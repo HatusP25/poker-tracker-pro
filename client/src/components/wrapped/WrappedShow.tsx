@@ -7,7 +7,7 @@ import { ShowProvider, type ShowValue, type SlideProps } from './context';
 import { ChipStage, canUseWebGL } from './stage/ChipStage';
 import { clearEffects, holdSound, isMuted, setMuted, unlockSound } from './stage/audio';
 import { enterMusic, leaveMusic, loadMusic, playMusic, resumeMusic } from './stage/music';
-import { clatter, count, lights, rewind, riffle, smash } from './stage/sound';
+import { clatter, count, lights, rewind, riffle, smash, stamp } from './stage/sound';
 
 /**
  * The player: one slide at a time over a stage that never unmounts.
@@ -119,6 +119,7 @@ const WrappedShow = ({ slides, views, value, onExit, label }: WrappedShowProps) 
       if (cue.count) count(cue.count);
       if (cue.sound === 'rewind') rewind(REWIND_FOR);
       if (cue.sound === 'lights') lights();
+      if (cue.sound === 'stamp') stamp();
       if (cue.sound === 'crash') {
         smash();
         clatter();
@@ -343,7 +344,7 @@ const WrappedShow = ({ slides, views, value, onExit, label }: WrappedShowProps) 
           const isLeaving = m === leaving;
           return (
             <section
-              key={`${m.run}:${s.id}`}
+              key={`${m.run}:${m.index}`}
               className={cn('wr-slide', isLeaving && 'is-leaving')}
               data-slide={s.id}
               aria-hidden={isLeaving || undefined}
@@ -355,7 +356,7 @@ const WrappedShow = ({ slides, views, value, onExit, label }: WrappedShowProps) 
 
         <div className="wr-progress" aria-hidden>
           {slides.map((s, i) => (
-            <span key={s.id} className="wr-tick">
+            <span key={`${s.id}:${i}`} className="wr-tick">
               {i < index && <span className="wr-fill" />}
               {i === index && <span key={`${run}:${i}`} ref={bar} className="wr-fill" />}
             </span>

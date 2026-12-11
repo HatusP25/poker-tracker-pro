@@ -14,6 +14,7 @@ import { Count, Rise, Shout } from '../motion';
 import PersonaCard from '../PersonaCard';
 import RaceLines from '../RaceLines';
 import { CopyLink, Roster } from './group';
+import Roast from './Roast';
 
 /** The shorter show: one player, spoken to directly. */
 
@@ -203,5 +204,6 @@ export const PERSONAL_VIEWS: Record<PersonalSlideId, ComponentType<SlideProps>> 
   'you-money': Year,
   'you-extremes': Extremes,
   'you-rivals': Rivals,
+  'you-roast': Roast,
   'you-card': Card,
 };
