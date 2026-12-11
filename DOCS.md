@@ -196,7 +196,8 @@ A narrative-first area (`/insights`, shortcut `G + I`) separate from the `/stats
 - **Season Recap ("Poker Wrapped")**: champion, biggest mover, attendance king, best
   single night, and most rebuys for a chosen year.
 - **Poker Wrapped, the show** (`/wrapped/:groupId`, `/wrapped/:groupId/:playerId`): full-screen animated
-  year in review for the group, then a shorter one per player. Playable from a link.
+  year in review for the group, then a shorter one per player. Playable from a link. `/w/:groupId` is the
+  page the show's closing QR code opens: it asks whose phone it is.
 - **Signature visuals**: a rank-over-time "Race for #1" bump chart and momentum sparklines,
   on a shared upgraded chart theme.
 

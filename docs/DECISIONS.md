@@ -218,8 +218,8 @@ Full design: [docs/superpowers/specs/2026-12-10-belt-forfeit-design.md](superpow
 **Context:** The app has kept a tight dependency budget (no animation library, Recharts kept off the
 home route). Wrapped was asked to look amazing on a MacBook Pro, with dependencies allowed.
 
-**Decision:** GSAP, three.js and the Rapier physics engine are allowed, **on the `/wrapped` route
-only**. It is lazily loaded and watched once or twice a year. Nothing outside
+**Decision:** GSAP, three.js, the Rapier physics engine, a QR encoder and about 1.4 MB of music are
+allowed, **on the `/wrapped` routes only**. It is lazily loaded and watched once or twice a year. Nothing outside
 `client/src/components/wrapped/` and `pages/Wrapped.tsx` may import them.
 
 **Consequences:** The rest of the app keeps its budget: everyday screens still use CSS and the small

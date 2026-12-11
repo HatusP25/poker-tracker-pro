@@ -18,10 +18,21 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
   `components/wrapped/stage/` (three.js stage, chip formations, Rapier physics, synthesised sound);
   `lib/wrapped/` (running order, scenes and copy, all pure and unit-tested).
 - **Dependencies:** `gsap`, `@gsap/react`, `three`, `@dimforge/rapier3d-compat`,
-  `@fontsource-variable/anybody`. All load only on `/wrapped`. Rapier is pinned to 0.15.0: 0.21
+  `@fontsource-variable/anybody`, `qrcode-generator`. All load only on `/wrapped`. Rapier is pinned to 0.15.0: 0.21
   doubles the download (772 kB to 1.6 MB gzipped). Small screens never load it.
 - **Gotcha:** Rapier's `init()` must run once per page. A second call (React StrictMode mounts
   twice) corrupts any running world, hence the module-level `loadRapier`.
+- **Sound:** `stage/audio.ts` owns the one AudioContext, so pausing the show suspends it and every
+  scheduled note waits. `stage/music.ts` loops four mixes in lockstep and fades between them on the
+  half bar. The running order in `lib/wrapped/slides.ts` is timed to the same 116 bpm.
+- **Music licence:** mixed from GarageBand's loops by `client/scripts/mix-wrapped-music.py`. Apple
+  allows distributing finished soundtracks but not the loops, and this repository is public, so commit
+  mixes only.
+- **Demo data:** `server/scripts/seed-wrapped-demo.ts` adds a "Full House (demo)" group to a local
+  `*_dev` database and touches nothing else. Do not use `prisma/seed.ts` for this: it empties the
+  database first.
+- **Verification:** server unit, integration, client unit and e2e all green; chip QR code decoded from
+  screenshots at three screen sizes. Not checked: scanning with a real phone, and how the music sounds.
 
 ---
 

@@ -271,7 +271,7 @@
 @media (max-aspect-ratio: 4 / 5) {
   .wr-pair { flex-direction: column; gap: 1.25rem; }
   .wr-foot.wr-pair { align-items: stretch; }
-  .wr-race { top: 22vh; bottom: 12vh; right: 0; }
+  .wr-race { top: 29vh; bottom: 10vh; right: 0; }
   .wr-race-head { font-size: 0.95rem; flex-direction: column; gap: 0; }
   .wr-finale, .wr-finale.is-card { grid-template-columns: 1fr; overflow-y: auto; gap: 1.5rem; align-content: start; justify-items: start; }
   .wr-solo { --w: min(50vw, 30vh); justify-self: center; }

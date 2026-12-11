@@ -18,6 +18,14 @@ export function sampleText(text: string, max: number, width: number, height: num
   ctx.font = FONT;
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(text, SIZE * 0.2, SIZE * 1.15);
+  // In chips a dollar sign's bar is thinner than one chip and vanishes, which
+  // turns $5 into S5. Draw it a bar that survives.
+  [...text].forEach((char, i) => {
+    if (char !== '$') return;
+    const before = ctx.measureText(text.slice(0, i)).width;
+    const x = SIZE * 0.2 + before + ctx.measureText(char).width / 2;
+    ctx.fillRect(x - SIZE * 0.06, SIZE * 0.35, SIZE * 0.12, SIZE * 0.89);
+  });
 
   const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const ink = (x: number, y: number) =>

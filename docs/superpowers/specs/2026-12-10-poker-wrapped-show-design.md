@@ -21,7 +21,7 @@ animated, one reveal at a time. Primary screen is the owner's 14" MacBook Pro (M
 ## Non-goals
 
 - No persisted state, no schema change (D-004). No $/hour or variance metrics (D-002), no debts
-  (D-001). No music files.
+  (D-001). 
 
 ## Approaches considered
 
@@ -41,10 +41,12 @@ matching how session dates are stored.
 
 ## Slides
 
-**Group** (`/wrapped/:groupId`): intro → nights → pot → rebuys → best night → worst night →
-streaks → rivalry → belt → race → champion → the deck (a persona card per player) → finale, where
-you pick a player. The race stops short of the last nights and the deck waits until after the
-champion, because either one would give the ending away.
+**Group** (`/wrapped/:groupId`): intro → nights → the year as a drum solo → pot → rebuys ("last one")
+→ best night → everybody point → worst night (the tower freezes mid-fall) → hero or zero, or streaks →
+rivalry → belt → champion, counted out in the dark → flashback (the race, rewound) → last place's ten
+chips (big screens only) → total take → the deck → credits → your seat, with a QR code made of chips.
+
+The champion is kept back until the lights come on, so nothing before it may give the ending away.
 
 **Personal** (`/wrapped/:groupId/:playerId`): your name in chips → nights → your year in money →
 best and worst night → nemesis and favourite opponent → your card, with a share image.
@@ -53,8 +55,8 @@ A slide whose data is missing is left out rather than shown empty.
 
 ## Controls
 
-← → / space / click edges, `P` or hold to pause, `F` full screen, `M` mute, `Esc` exit. Sounds are
-synthesised chip clicks. Under `prefers-reduced-motion`, physics and auto-advance are off and every
+← → / space / click edges, `P` or hold to pause, `F` full screen, `M` mute, `Esc` exit. Chip sounds
+are synthesised; the soundtrack is four mixes of one eight-bar loop. Under `prefers-reduced-motion`, physics and auto-advance are off and every
 slide lands on its final frame. Without WebGL the slides still play over a plain felt.
 
 ## Entry points

@@ -15,10 +15,9 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 Poker Wrapped stops being a card at the bottom of Insights and becomes a full-screen, animated
 year in review.
 
-- **The group's show first.** Thirteen slides built out of 480 3D poker chips: they pour onto the
-  felt with real physics, spell out the year's numbers, stack into charts, topple for the worst
-  night, and turn gold to spell the champion's name. The race for first stops a few nights short so
-  it doesn't spoil the ending.
+- **The group's show first.** About three minutes, built out of 480 3D poker chips: they pour onto
+  the felt with real physics, spell out the year's numbers, stack into charts, and turn gold to spell
+  the champion's name.
 - **Then everyone's own.** The last slide is the roster. Picking a name opens that player's shorter
   show: nights, money, best and worst, nemesis, and a persona card ("The ATM", "The Ghost") to
   share. Each has its own link, and player pages have a Wrapped button.
