@@ -27,7 +27,8 @@ A symbolic championship belt with retroactively computed lineage over the group'
 - In each later session: if the current holder has an entry, the belt is at stake.
   Challengers are players with `profit > holder's profit` that night. If any exist, the
   new holder is the challenger with the highest profit; otherwise the holder records a
-  **defense**. If the holder did not play, the belt is not at stake.
+  **defense**. If the holder did not play, the belt is not at stake. *(Amended 2026-12-10: forfeited
+  after three missed nights in a row — see [2026-12-10-belt-forfeit-design.md](2026-12-10-belt-forfeit-design.md).)*
 - All profit ties / tie-breaks: highest profit → fewest rebuys that night → player name asc.
 - Because it recomputes from source, lineage self-heals when history is corrected.
 

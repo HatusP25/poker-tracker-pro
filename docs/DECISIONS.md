@@ -191,7 +191,29 @@ Full design: [docs/superpowers/specs/2026-08-24-deactivated-player-visibility-de
 
 ---
 
-## D-011 — Poker Wrapped may spend bytes the rest of the app may not (2026-12-10, accepted)
+## D-011 — The Belt is forfeited after three missed nights (2026-12-10, accepted)
+
+**Context:** The belt was only at stake when its holder played. A guest who won one night and never
+returned held it indefinitely.
+
+**Decision:** Head-to-head succession stays. In addition, a holder who misses three nights in a row
+loses the belt to that third night's biggest winner. If nobody finished in profit, it stays up for
+grabs on the next missed night. "Nights held" counts only nights the holder played. The rule applies
+to the whole history.
+
+**Alternatives rejected:** a minimum number of nights before a player can hold it (a newcomer who
+beats the champ gets nothing, and a regular who quits still freezes it); putting it at stake every
+night (duplicates Shark of the Night).
+
+**Consequences:** Past reigns recompute; no stored data changes (D-004). D-010's reason for dropping
+emptied nights from the belt changes: such a night would now count as missed, rather than inflate
+`nightsHeld`.
+
+Full design: [docs/superpowers/specs/2026-12-10-belt-forfeit-design.md](superpowers/specs/2026-12-10-belt-forfeit-design.md).
+
+---
+
+## D-012 — Poker Wrapped may spend bytes the rest of the app may not (2026-12-10, accepted)
 
 **Context:** The app has kept a tight dependency budget (no animation library, Recharts kept off the
 home route). Wrapped was asked to look amazing on a MacBook Pro, with dependencies allowed.

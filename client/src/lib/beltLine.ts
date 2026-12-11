@@ -35,6 +35,9 @@ export function deriveBeltLine({ sessionDate, sessionPlayerIds, belt }: BeltLine
   const { current } = belt;
 
   if (sameDay(current.fromDate, sessionDate)) {
+    if (current.wonByForfeit) {
+      return `${current.playerName} claims The Belt after ${current.takenFromPlayerName} missed three nights in a row`;
+    }
     return current.takenFromPlayerName
       ? `${current.playerName} takes The Belt from ${current.takenFromPlayerName}`
       : `${current.playerName} becomes the first champion`;
@@ -45,4 +48,15 @@ export function deriveBeltLine({ sessionDate, sessionPlayerIds, belt }: BeltLine
   }
 
   return undefined;
+}
+
+/** What it would take for the belt to move next, given how many nights the holder has missed. */
+export function beltStakes(holderName: string, missedInARow: number): string {
+  if (missedInARow === 0) {
+    return `The belt is at stake every time ${holderName} plays. Three missed nights in a row and it goes to that night's biggest winner.`;
+  }
+  if (missedInARow === 1) {
+    return `${holderName} missed the last night. Miss the next two as well and the belt goes to that night's biggest winner.`;
+  }
+  return `${holderName} missed the last ${missedInARow} nights. Miss the next one too and the belt goes to that night's biggest winner.`;
 }

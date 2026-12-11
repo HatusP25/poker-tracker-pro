@@ -358,7 +358,7 @@ only path that computes settlements and enforces zero-sum.
 | GET | `/stats/groups/:groupId/form` | Get form & momentum board |
 | GET | `/stats/groups/:groupId/season` | Get season recap (optional `year`) |
 | GET | `/stats/groups/:groupId/wrapped` | Poker Wrapped show data (optional `year` or `seasonId`; defaults to the latest year played) |
-| GET | `/stats/groups/:groupId/belt` | Get The Belt lineage (derived, head-to-head succession rule) |
+| GET | `/stats/groups/:groupId/belt` | Get The Belt lineage (derived; head-to-head succession, forfeited after three missed nights in a row) |
 | GET | `/stats/groups/:groupId/achievements` | Get per-player achievements + catalog + recent unlocks (derived) |
 | GET | `/stats/groups/:groupId/angles` | Get the whole angles matrix: day/venue/table-size splits, attendance, droughts, rebuy dollars, early departures, night ranks, co-attendance, rivalries and each player's scored story angles (derived, one full-history pass; active players only) |
 

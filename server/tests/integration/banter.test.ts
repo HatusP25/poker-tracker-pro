@@ -85,6 +85,34 @@ describe('GET /api/stats/groups/:groupId/belt', () => {
     expect(res.body.totalTitleChanges).toBe(1);
   });
 
+  it('takes the belt off a one-night guest who misses three nights in a row', async () => {
+    const { group, players } = await seedGroupWithPlayers(['Guest', 'Alice', 'Bob']);
+    const [guest, alice, bob] = players;
+
+    await createSession(group.id, new Date('2026-01-01T00:00:00.000Z'), [
+      { playerId: guest.id, buyIn: 10, cashOut: 25 },
+      { playerId: alice.id, buyIn: 10, cashOut: 0 },
+      { playerId: bob.id, buyIn: 10, cashOut: 5 },
+    ]);
+    for (const day of ['08', '15', '22']) {
+      await createSession(group.id, new Date(`2026-01-${day}T00:00:00.000Z`), [
+        { playerId: alice.id, buyIn: 10, cashOut: 18 },
+        { playerId: bob.id, buyIn: 10, cashOut: 2 },
+      ]);
+    }
+
+    const res = await request(app).get(`/api/stats/groups/${group.id}/belt`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.current).toMatchObject({
+      playerId: alice.id,
+      takenFromPlayerName: 'Guest',
+      wonByForfeit: true,
+      missedInARow: 0,
+    });
+    expect(res.body.current.fromDate.slice(0, 10)).toBe('2026-01-22');
+  });
+
   it('excludes soft-deleted sessions from the lineage', async () => {
     const { group, players } = await seedGroupWithPlayers(['Alice', 'Bob']);
     const [alice, bob] = players;

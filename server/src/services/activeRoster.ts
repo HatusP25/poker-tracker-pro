@@ -32,9 +32,8 @@ export interface FilterOptions {
   /**
    * Drop sessions the filter empties out. Default true.
    *
-   * True for the belt and the records/recap surfaces: `computeBeltLineage`
-   * increments `nightsHeld` before checking whether anyone played, so an empty
-   * night would hand the current champion a free reign defence.
+   * True for the belt and the records/recap surfaces: a night nobody active
+   * played must not count as one the belt's holder missed.
    *
    * False for the angles engine, where `ordered.length` is the denominator for
    * every attendance rate. A night only departed players attended still happened,

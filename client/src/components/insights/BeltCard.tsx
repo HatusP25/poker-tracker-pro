@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Award, ChevronDown, ChevronUp } from 'lucide-react';
 import { useBelt } from '@/hooks/useInsights';
 import { usePlayersByGroup } from '@/hooks/usePlayers';
+import { beltStakes } from '@/lib/beltLine';
 import { displayName } from '@/lib/displayName';
 import { formatLocalDate } from '@/lib/dateUtils';
 import { playerColor } from '@/lib/viz';
@@ -64,7 +65,10 @@ const ReignRow = ({
         {formatLocalDate(reign.fromDate, 'MMM dd, yyyy')}
         {' – '}
         {isCurrent || !reign.toDate ? 'present' : formatLocalDate(reign.toDate, 'MMM dd, yyyy')}
-        {reign.takenFromPlayerName && ` · took it from ${reign.takenFromPlayerName}`}
+        {reign.takenFromPlayerName &&
+          (reign.wonByForfeit
+            ? ` · claimed it after ${reign.takenFromPlayerName} missed three nights`
+            : ` · took it from ${reign.takenFromPlayerName}`)}
       </p>
     </div>
     <div className="shrink-0 text-right text-label-sm text-muted-foreground">
@@ -128,6 +132,7 @@ const BeltCard = ({ groupId, kicker }: BeltCardProps) => {
               buildBeltCardScene({
                 holderName: championName ?? current.playerName,
                 takenFromName: current.takenFromPlayerName,
+                wonByForfeit: current.wonByForfeit,
                 nightsHeld: current.nightsHeld,
                 defenses: current.defenses,
               })
@@ -181,8 +186,11 @@ const BeltCard = ({ groupId, kicker }: BeltCardProps) => {
 
               <p className="mt-5 max-w-prose text-label text-muted-foreground">
                 Holding since {formatLocalDate(current.fromDate, 'MMM dd, yyyy')}
-                {current.takenFromPlayerName && `, taken from ${current.takenFromPlayerName}`}. The
-                belt is at stake every time {championName} plays.
+                {current.takenFromPlayerName &&
+                  (current.wonByForfeit
+                    ? `, claimed after ${current.takenFromPlayerName} missed three nights in a row`
+                    : `, taken from ${current.takenFromPlayerName}`)}
+                . {beltStakes(championName ?? current.playerName, current.missedInARow)}
               </p>
             </div>
           </div>

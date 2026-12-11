@@ -134,14 +134,26 @@ function beltCompare(a: PlayerNightRow, b: PlayerNightRow): number {
   return b.profit - a.profit || a.rebuyCount - b.rebuyCount || a.playerName.localeCompare(b.playerName);
 }
 
-interface ReignAcc {
-  playerId: string;
-  playerName: string;
-  fromDate: string;
-  nightsHeld: number;
-  defenses: number;
-  takenFromPlayerName: string | null;
-}
+/** Miss this many nights in a row and the belt goes to that night's biggest winner. */
+const BELT_FORFEIT_AFTER = 3;
+
+type ReignAcc = Omit<BeltReign, 'toDate'>;
+
+const newReign = (
+  holder: PlayerNightRow,
+  fromDate: string,
+  takenFromPlayerName: string | null,
+  wonByForfeit: boolean
+): ReignAcc => ({
+  playerId: holder.playerId,
+  playerName: holder.playerName,
+  fromDate,
+  nightsHeld: 1,
+  defenses: 0,
+  takenFromPlayerName,
+  wonByForfeit,
+  missedInARow: 0,
+});
 
 export function computeBeltLineage(sessions: BanterSessionRow[]): BeltLineage {
   const ordered = sessions
@@ -157,64 +169,39 @@ export function computeBeltLineage(sessions: BanterSessionRow[]): BeltLineage {
 
   for (const s of ordered) {
     const rows = buildPlayerNightRows(s.entries, s.rebuyEvents);
+    if (rows.length === 0) continue;
 
     if (!current) {
-      if (rows.length === 0) continue;
-      const champion = pickBest(rows, beltCompare);
-      current = {
-        playerId: champion.playerId,
-        playerName: champion.playerName,
-        fromDate: s.date,
-        nightsHeld: 1,
-        defenses: 0,
-        takenFromPlayerName: null,
-      };
+      current = newReign(pickBest(rows, beltCompare), s.date, null, false);
       continue;
     }
 
-    current.nightsHeld += 1;
+    const holder: ReignAcc = current;
+    const holderRow = rows.find((r) => r.playerId === holder.playerId);
+    let claimants: PlayerNightRow[];
 
-    const holderRow = rows.find((r) => r.playerId === current!.playerId);
-    if (!holderRow) continue; // belt not at stake when the holder is absent
-
-    const challengers = rows.filter((r) => r.playerId !== current!.playerId && r.profit > holderRow.profit);
-    if (challengers.length === 0) {
-      current.defenses += 1;
-      continue;
+    if (holderRow) {
+      holder.nightsHeld += 1;
+      holder.missedInARow = 0;
+      claimants = rows.filter(
+        (r) => r.playerId !== holder.playerId && r.profit > holderRow.profit
+      );
+      if (claimants.length === 0) holder.defenses += 1;
+    } else {
+      holder.missedInARow += 1;
+      // A forfeited belt still has to be won: someone must finish up that night.
+      claimants =
+        holder.missedInARow >= BELT_FORFEIT_AFTER ? rows.filter((r) => r.profit > 0) : [];
     }
 
-    const winner = pickBest(challengers, beltCompare);
-    history.push({
-      playerId: current.playerId,
-      playerName: current.playerName,
-      fromDate: current.fromDate,
-      toDate: s.date,
-      nightsHeld: current.nightsHeld,
-      defenses: current.defenses,
-      takenFromPlayerName: current.takenFromPlayerName,
-    });
-    current = {
-      playerId: winner.playerId,
-      playerName: winner.playerName,
-      fromDate: s.date,
-      nightsHeld: 1,
-      defenses: 0,
-      takenFromPlayerName: current.playerName,
-    };
+    if (claimants.length === 0) continue;
+
+    history.push({ ...holder, toDate: s.date });
+    current = newReign(pickBest(claimants, beltCompare), s.date, holder.playerName, !holderRow);
   }
 
   return {
-    current: current
-      ? {
-          playerId: current.playerId,
-          playerName: current.playerName,
-          fromDate: current.fromDate,
-          toDate: null,
-          nightsHeld: current.nightsHeld,
-          defenses: current.defenses,
-          takenFromPlayerName: current.takenFromPlayerName,
-        }
-      : null,
+    current: current ? { ...current, toDate: null } : null,
     history,
     totalTitleChanges: history.length,
   };

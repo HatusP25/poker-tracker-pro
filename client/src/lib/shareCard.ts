@@ -181,15 +181,21 @@ export function buildNightCardScene(input: NightCardInput): Scene {
 export interface BeltCardInput {
   holderName: string;
   takenFromName?: string | null;
+  wonByForfeit?: boolean;
   nightsHeld: number;
   defenses: number;
 }
 
 /** A belt change — the single most forwardable moment in the group's story. */
 export function buildBeltCardScene(input: BeltCardInput): Scene {
-  const { holderName, takenFromName, nightsHeld, defenses } = input;
+  const { holderName, takenFromName, wonByForfeit, nightsHeld, defenses } = input;
 
-  const b = start('🥇 The Belt', takenFromName ? `Taken from ${takenFromName}` : 'Reigning champion');
+  const subtitle = !takenFromName
+    ? 'Reigning champion'
+    : wonByForfeit
+      ? `Claimed after ${takenFromName} missed three nights`
+      : `Taken from ${takenFromName}`;
+  const b = start('🥇 The Belt', subtitle);
 
   // A hero layout rather than a list: this card has one subject, and centring the
   // whole block keeps the name from floating above left-aligned rows.

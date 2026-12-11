@@ -426,6 +426,8 @@ export interface BeltSummary {
   defenses: number;
   /** Null only for the very first champion. */
   takenFrom: string | null;
+  /** The previous holder stopped showing up, rather than being beaten. */
+  wonByForfeit: boolean;
   totalTitleChanges: number;
   /** The longest reign on record, current one included — the bar to beat. */
   longestReign: { playerName: string; nightsHeld: number } | null;
@@ -450,6 +452,7 @@ export function beltSummary(lineage: BeltLineage | null | undefined): BeltSummar
     nightsHeld: current.nightsHeld,
     defenses: current.defenses,
     takenFrom: current.takenFromPlayerName,
+    wonByForfeit: current.wonByForfeit,
     totalTitleChanges: lineage.totalTitleChanges,
     longestReign: longest
       ? { playerName: longest.playerName, nightsHeld: longest.nightsHeld }

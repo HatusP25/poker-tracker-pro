@@ -117,7 +117,7 @@ export class WrappedService {
       ...computeWrapped({
         // D-B: a night only departed players attended still counts as a night.
         sessions: filterRowsToActive(rows, activeIds, { dropEmpty: false }),
-        // ...but must not hand the champion a free title defence.
+        // ...but the belt only counts nights somebody still here could have won.
         belt: computeBeltLineage(filterRowsToActive(beltRows, activeIds)),
         period: { kind: window.kind, id: window.id, label: window.label },
         nicknames: new Map(players.map((p) => [p.id, p.nickname])),
