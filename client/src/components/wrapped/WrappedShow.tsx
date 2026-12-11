@@ -187,6 +187,11 @@ const WrappedShow = ({ slides, views, value, onExit, label }: WrappedShowProps) 
   useEffect(() => {
     enterMusic();
     void loadMusic();
+    // Already been clicking about in the app? Then there's music from the first frame.
+    if (navigator.userActivation?.hasBeenActive) {
+      unlockSound();
+      resumeMusic();
+    }
     // Any touch at all is permission to make noise.
     const wake = () => {
       unlockSound();

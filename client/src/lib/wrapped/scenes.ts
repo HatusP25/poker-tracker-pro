@@ -50,8 +50,11 @@ export type Formation =
 
 export type CameraShot = 'front' | 'table' | 'low' | 'above';
 
-/** What the band is doing. The last two are events: stop dead, or land on one. */
-export type MusicCue = 'sneak' | 'tension' | 'groove' | 'full' | 'cut' | 'hit';
+/**
+ * What the band is doing. `hush` shuts the door on it for a quiet moment, and
+ * `hit` throws the door open and lands on one. Nothing ever stops it.
+ */
+export type MusicCue = 'sneak' | 'tension' | 'groove' | 'full' | 'hush' | 'hit';
 
 export interface Scene {
   felt: string;

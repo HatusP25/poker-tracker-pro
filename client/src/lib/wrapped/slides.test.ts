@@ -72,7 +72,7 @@ describe('groupSlides', () => {
     const early = JSON.stringify(champion.cues.slice(0, -1));
     expect(early).not.toContain('"A"');
     expect(early).not.toContain('color-a');
-    expect(champion.cues[0]).toMatchObject({ light: 0, music: 'cut' });
+    expect(champion.cues[0]).toMatchObject({ light: 0, music: 'hush' });
     expect(last).toMatchObject({ light: 1, music: 'hit' });
     expect(JSON.stringify(last)).toContain('"A"');
   });

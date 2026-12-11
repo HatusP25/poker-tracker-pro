@@ -94,7 +94,7 @@ SECTIONS = {
     # They got away with it.
     "full": bass * db(-5) + beat * db(-2.5) + pan(wah, -0.5) * db(-4) + pan(lick, 0.5) * db(-5) + brass * db(-1.5) + pan(hats, 0.3) * db(-9),
 }
-LOUDNESS = {"sneak": -20, "tension": -23, "groove": -17, "full": -15.5}
+LOUDNESS = {"sneak": -18, "tension": -19, "groove": -17, "full": -15.5}
 
 
 def save(path, audio):

@@ -155,7 +155,7 @@ export function groupSlides(ctx: ShowContext): Slide[] {
 
   // ---- The job ----
   add('intro', null, [
-    at(0, scene(FELT.green, 'table', { kind: 'pour' })),
+    at(0, scene(FELT.green, 'table', { kind: 'pour' }), 'sneak'),
     at(3.6, scene(FELT.green, 'front', { kind: 'text', text: chipLabel(data.period.label), color: GOLD })),
   ]);
 
@@ -211,7 +211,7 @@ export function groupSlides(ctx: ShowContext): Slide[] {
       const quiet = lastOneTime(LAST_ONES.length);
       add('rebuys', quiet + 7.6, [
         ...LAST_ONES.map((_, i) => at(i === 0 ? 0 : lastOneTime(i) - 0.3, tower(i), i === 0 ? 'groove' : undefined)),
-        { at: quiet, music: 'cut' },
+        { at: quiet, music: 'hush' },
         at(quiet + 3.2, everyone, 'groove'),
       ]);
     } else {
@@ -240,7 +240,7 @@ export function groupSlides(ctx: ShowContext): Slide[] {
         at(3.5, digit('3')),
         at(4.6, digit('2')),
         at(5.7, digit('1')),
-        { at: 6.8, music: 'cut' },
+        { at: 6.8, music: 'hush' },
       ]);
     }
     add('worst', 12.2, [
@@ -250,7 +250,7 @@ export function groupSlides(ctx: ShowContext): Slide[] {
           kind: 'stacks',
           stacks: [{ chips: 44, unit: 4, color: color(data.worstNight.playerId) }],
         }),
-        'cut'
+        'hush'
       ),
       { at: 3, release: { kick: 4.5, hush: true } },
       { at: 3.42, freeze: true, orbit: { angle: 1.15, seconds: 4 } },
@@ -301,7 +301,7 @@ export function groupSlides(ctx: ShowContext): Slide[] {
       .slice(0, 6);
 
     add('champion', reveal + 8, [
-      { ...at(0, scene('#05060E', 'front', { kind: 'swept' }), 'cut'), light: 0 },
+      { ...at(0, scene('#05060E', 'front', { kind: 'swept' }), 'hush'), light: 0 },
       ...beats.map((b): Cue => ({
         at: b.countAt,
         count: { chips: b.chips, seconds: b.countFor, endless: b.place === 1 },
@@ -312,7 +312,7 @@ export function groupSlides(ctx: ShowContext): Slide[] {
     if (solo && data.totals.nights >= 4 && data.players.length >= 2) {
       const race = REWIND_AT + tape.length * REWIND_EVERY + 0.5;
       add('flashback', race + 12.5, [
-        { at: 0, music: 'cut' },
+        { at: 0, music: 'hush' },
         ...tape.map((s, i): Cue => ({
           at: REWIND_AT + i * REWIND_EVERY,
           scene: { ...s, keep: false, pace: 0.3 },
@@ -354,10 +354,10 @@ export function groupSlides(ctx: ShowContext): Slide[] {
           kind: 'text',
           text: whole ? 'ZERO' : money(data.totals.take, true),
           color: IVORY,
-        }), 'cut'),
+        }), 'hush'),
         sound: 'crash',
       },
-      { at: 5.6, music: 'sneak' },
+      { at: 4.2, music: 'groove' },
     ]);
     add('deck', 9.5, [at(0, scene(FELT.green, 'table', { kind: 'swept' }), 'groove')]);
 

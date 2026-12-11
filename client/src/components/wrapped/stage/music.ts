@@ -11,11 +11,16 @@ import { getDesk } from './audio';
  *
  * Four mixes of the same eight bars, all playing all the time in lockstep with
  * at most one turned up. Changing the mood is a fade on the next beat that
- * makes musical sense, so it always lands in time. See
+ * makes musical sense, so it always lands in time. It never stops: for a quiet
+ * moment it carries on behind a closed door, so the silence is never mistaken for
+ * something having broken. See
  * client/scripts/mix-wrapped-music.py for where they come from.
  */
 
 const BARS = 8;
+const OPEN_HZ = 20_000;
+/** Dull enough to sound like the next room, bright enough to carry on laptop speakers. */
+const SHUT_HZ = 620;
 
 type Mood = 'sneak' | 'tension' | 'groove' | 'full';
 
@@ -26,6 +31,8 @@ interface Band {
   /** When bar one was, on the audio clock. */
   downbeat: number;
   out: GainNode;
+  /** The door between the band and the room. */
+  door: BiquadFilterNode;
   faders: Record<Mood, GainNode>;
   sources: AudioBufferSourceNode[];
 }
@@ -72,7 +79,10 @@ function begin(first: Mood): void {
   const { ctx, music } = desk;
   const downbeat = ctx.currentTime + 0.02;
   const out = ctx.createGain();
-  out.connect(music);
+  const door = ctx.createBiquadFilter();
+  door.type = 'lowpass';
+  door.frequency.value = OPEN_HZ;
+  out.connect(door).connect(music);
   const faders = {} as Record<Mood, GainNode>;
   const sources = MOODS.map((name) => {
     const fader = ctx.createGain();
@@ -89,7 +99,7 @@ function begin(first: Mood): void {
     src.start(downbeat, BAR);
     return src;
   });
-  band = { downbeat, out, faders, sources };
+  band = { downbeat, out, door, faders, sources };
   mood = first;
 }
 
@@ -99,6 +109,17 @@ export function untilBar(after = 0): number {
   if (!desk || !band) return after;
   const at = desk.ctx.currentTime + after - band.downbeat;
   return after + (Math.ceil(at / BAR - 1e-4) * BAR - at);
+}
+
+/** Shut the door on the band, or let it back in. */
+function setDoor(shut: boolean): void {
+  const desk = getDesk();
+  if (!desk || !band) return;
+  const now = desk.ctx.currentTime;
+  const { frequency } = band.door;
+  frequency.cancelScheduledValues(now);
+  frequency.setTargetAtTime(shut ? SHUT_HZ : OPEN_HZ, now, shut ? 0.12 : 0.05);
+  band.out.gain.setTargetAtTime(shut ? 0.6 : 1, now, shut ? 0.12 : 0.05);
 }
 
 function fadeTo(next: Mood): void {
@@ -128,9 +149,10 @@ export function playMusic(cue: MusicCue): void {
     });
     return;
   }
-  if (cue === 'cut') {
-    stop(0.06);
-    mood = null;
+  if (cue === 'hush') {
+    if (!band) begin('groove');
+    else if (mood !== 'groove') fadeTo('groove');
+    setDoor(true);
     return;
   }
   if (cue === 'hit') {
@@ -145,11 +167,12 @@ export function playMusic(cue: MusicCue): void {
   }
   if (!band) begin(cue);
   else if (cue !== mood) fadeTo(cue);
+  setDoor(false);
 }
 
 /** Say what the band should be playing now that it's allowed to. */
 export const resumeMusic = (): void => {
-  if (wanted && !band && wanted !== 'cut') playMusic(wanted === 'hit' ? 'full' : wanted);
+  if (wanted && !band) playMusic(wanted === 'hit' ? 'full' : wanted);
 };
 
 /** A show is on. Cancels a goodbye, so going from one show to another doesn't drop out. */
