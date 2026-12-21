@@ -10,6 +10,15 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-21 — Night summary ranks by the standings board's rules
+
+- **Cause:** `computeRankings` (`sessionSummaryRules.ts`) ranked every player; `buildStandings`
+  ranks only those meeting `qualifyingThreshold`. Contradicted D-010 (D-D).
+- **Fix:** same floor (counted over all nights, per D-B) and balance-then-name tie-break; no
+  movement reported into or out of the board; `RankingChangesSection` shows "new" / "—".
+- **Also affects:** the "Made it to top 3" milestone, which reads the same ranks.
+- **Caveat:** the floor is now written twice (client and server); each points at the other.
+
 ## 2026-12-10 — The Belt: forfeit after three missed nights
 
 **Why** The belt was only at stake when the holder played, so a one-night guest could hold it

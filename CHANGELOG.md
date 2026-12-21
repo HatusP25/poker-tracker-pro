@@ -10,6 +10,12 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-21 — Night standings match the Standings board
+
+- **Fixed:** "Standings after this night" ranked everyone, including players under the nights floor,
+  so it could call a player 6th while the Standings board had them 3rd. It now uses the same floor
+  and tie-break. Players under the floor read "unranked", and "new" the night they qualify.
+
 ### 2026-12-10 — The Belt: show up or lose it
 
 - **Miss three nights in a row and you lose the belt.** It goes to the biggest winner of that third

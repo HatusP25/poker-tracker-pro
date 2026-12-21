@@ -191,6 +191,9 @@ export const TIMEFRAMES = Object.entries(TIMEFRAME_LABEL) as Array<
  * above a regular of forty nights — which reads as a broken table rather than
  * a standing. A fifth of the group's history, capped at five, is enough to
  * mean something without excluding anyone who actually shows up.
+ *
+ * The night summary ranks by the same floor
+ * (`server/src/services/sessionSummaryRules.ts`) — change both together.
  */
 export function qualifyingThreshold(sessionCount: number): number {
   if (!Number.isFinite(sessionCount) || sessionCount < 5) return 1;
