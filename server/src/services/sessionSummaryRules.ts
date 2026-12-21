@@ -69,24 +69,44 @@ const chronological = (sessions: SummarySessionRow[]): SummarySessionRow[] =>
   );
 
 /**
- * Leaderboard position per player across the given sessions.
- * Ranked by total balance, then by games played.
+ * Nights needed to hold a rank. Mirrors `qualifyingThreshold` in
+ * `client/src/components/standings/standingsRules.ts` — change both together.
  */
-export function computeRankings(sessions: SummarySessionRow[]): Map<string, number> {
-  const totals = new Map<string, { balance: number; games: number }>();
+export function qualifyingThreshold(sessionCount: number): number {
+  if (!Number.isFinite(sessionCount) || sessionCount < 5) return 1;
+  return Math.min(5, Math.max(1, Math.round(sessionCount * 0.2)));
+}
+
+/**
+ * Leaderboard position per player across the given sessions, matching the
+ * standings board: players under the nights floor are left out, and the rest are
+ * ranked by total balance, then by name.
+ *
+ * `nightCount` is how many nights the group played in this window. It can exceed
+ * `sessions.length`, because nights only deactivated players attended are
+ * dropped from the rows but still count towards the floor.
+ */
+export function computeRankings(
+  sessions: SummarySessionRow[],
+  nightCount: number = sessions.length
+): Map<string, number> {
+  const totals = new Map<string, { name: string; balance: number; games: number }>();
 
   for (const session of sessions) {
     for (const entry of session.entries) {
-      const t = totals.get(entry.playerId) ?? { balance: 0, games: 0 };
+      const t = totals.get(entry.playerId) ?? { name: entry.playerName, balance: 0, games: 0 };
       t.balance += profitOf(entry);
       t.games += 1;
       totals.set(entry.playerId, t);
     }
   }
 
-  const ranked = [...totals.entries()].sort(
-    (a, b) => b[1].balance - a[1].balance || b[1].games - a[1].games
-  );
+  const minGames = qualifyingThreshold(nightCount);
+  const ranked = [...totals.entries()]
+    .filter(([, t]) => t.games >= minGames)
+    .sort(
+      (a, b) => round(b[1].balance) - round(a[1].balance) || a[1].name.localeCompare(b[1].name)
+    );
 
   return new Map(ranked.map(([playerId], i) => [playerId, i + 1]));
 }
@@ -110,15 +130,15 @@ export function computeRankingChanges(
   after: Map<string, number>
 ): RankingChange[] {
   const changes = entries.map((entry) => {
-    const oldRank = before.get(entry.playerId) ?? 0; // 0 = didn't exist yet
+    const oldRank = before.get(entry.playerId) ?? 0; // 0 = unranked
     const newRank = after.get(entry.playerId) ?? 0;
     return {
       playerId: entry.playerId,
       playerName: entry.playerName,
       oldRank,
       newRank,
-      // Positive = moved up. A brand-new player hasn't moved.
-      change: oldRank === 0 ? 0 : oldRank - newRank,
+      // Positive = moved up. Entering or leaving the board isn't a move.
+      change: oldRank === 0 || newRank === 0 ? 0 : oldRank - newRank,
       profit: round(profitOf(entry)),
     };
   });

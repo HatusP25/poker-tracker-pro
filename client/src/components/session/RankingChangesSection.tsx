@@ -53,7 +53,9 @@ const RankingChangesSection = ({ changes, className }: RankingChangesSectionProp
             </span>
             <span className="w-16 shrink-0 text-right">
               {change.change === 0 ? (
-                <span className="text-label-sm text-muted-foreground">held</span>
+                <span className="text-label-sm text-muted-foreground">
+                  {change.newRank === 0 ? '—' : change.oldRank === 0 ? 'new' : 'held'}
+                </span>
               ) : (
                 <DeltaChip
                   value={change.change}

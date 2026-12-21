@@ -98,8 +98,15 @@ export class SessionSummaryService {
     const activeEntries = entries.filter((e) => activeIds.has(e.playerId));
 
     const cutoff = session.date.toISOString();
-    const rankingsBefore = computeRankings(sessionsUpTo(activeRows, cutoff, true));
-    const rankingsAfter = computeRankings(sessionsUpTo(activeRows, cutoff, false));
+    // The nights floor counts every night the group played (D-B), so it is taken
+    // from the unfiltered history, as the standings board does.
+    const rankingsAsOf = (exclusive: boolean) =>
+      computeRankings(
+        sessionsUpTo(activeRows, cutoff, exclusive),
+        sessionsUpTo(rows, cutoff, exclusive).length
+      );
+    const rankingsBefore = rankingsAsOf(true);
+    const rankingsAfter = rankingsAsOf(false);
 
     // Recorded rebuys win; nights that never recorded any derive from the totals.
     const rebuyEvents = withDerivedRebuyEvents(
