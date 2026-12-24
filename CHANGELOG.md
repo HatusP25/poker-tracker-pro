@@ -10,6 +10,14 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-24 — Hand odds on the live screen
+
+- **All in? Tap Hand odds on the live session screen.** Pick who is in, enter everyone's cards, and
+  each player shows their exact chance of winning. It updates on the flop, turn and river.
+- Shows each player's current hand, the cards that would put them ahead, and how the hand swung
+  street by street. One line on top roasts whoever got unlucky.
+- Works only with every hand face up, so nobody can use it to cheat mid-hand. Nothing is saved.
+
 ### 2026-12-21 — Night standings match the Standings board
 
 - **Fixed:** "Standings after this night" ranked everyone, including players under the nights floor,

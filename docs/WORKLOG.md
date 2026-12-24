@@ -10,6 +10,25 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-24 — Hand odds on the live screen
+
+**Why** User request: settle who is winning a big all-in hand, from the live view. See DECISIONS D-012.
+
+**What** (client only: no API, schema or dependency changes)
+- `client/src/lib/odds/`: `evaluator` (7-card strength from suit bitmasks), `equity` (exact
+  enumeration, outs), `handState` (card-entry reducer with undo), `verdict` (the roast line),
+  `odds.worker` (Web Worker, caches pre-flop). `useHandOdds` drops answers for a hand no longer shown.
+- `client/src/components/live/odds/`: the panel, mounted in `LiveSessionView`.
+- `ui/dialog`: the close button's hit area is now 44px in every dialog; it looks the same.
+
+**Review** Two independent passes. The maths matched a separately written naive calculator on 11,300
+random hands. Fixed from the reviews: verdict wording around ties and seat order, a failure message
+that outlived the failure, a board left behind when every player was removed, no undo on New hand, no
+cue for whose card is next, keyboard focus lost after each card.
+
+**Verification** Server unit 374 ✓, integration 178 ✓, client 486 ✓, e2e 23 ✓ (four new), both
+typechecks ✓.
+
 ## 2026-12-21 — Night summary ranks by the standings board's rules
 
 - **Cause:** `computeRankings` (`sessionSummaryRules.ts`) ranked every player; `buildStandings`
