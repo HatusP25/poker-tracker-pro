@@ -210,3 +210,19 @@ emptied nights from the belt changes: such a night would now count as missed, ra
 `nightsHeld`.
 
 Full design: [docs/superpowers/specs/2026-12-10-belt-forfeit-design.md](superpowers/specs/2026-12-10-belt-forfeit-design.md).
+
+---
+
+## D-012 — Hand odds are cards-up only and never saved (2026-12-24, accepted)
+
+**Context:** The live screen gained an odds calculator for big all-in hands. Most calculators also
+offer "my hand against unknown opponents".
+
+**Decision:** Odds appear only once every player in the hand has two known cards. There is no
+unknown-hands mode, because during a real-money hand that is help the rest of the table doesn't have.
+The maths is an exact count in the browser, not a simulation, and nothing is stored or sent.
+
+**Consequences:** It is a spectator toy for showdowns, in line with D-002, not a study tool. Saving
+a hand to the night would be a new decision (see BACKLOG F-13). Texas Hold'em only.
+
+Full design: [docs/superpowers/specs/2026-12-24-hand-odds-design.md](superpowers/specs/2026-12-24-hand-odds-design.md).
