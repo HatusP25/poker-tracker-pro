@@ -21,6 +21,7 @@ import AddPlayerDialog from '@/components/live/AddPlayerDialog';
 import EndSessionDialog from '@/components/live/EndSessionDialog';
 import CashOutDialog from '@/components/live/CashOutDialog';
 import PlayerStandingCard from '@/components/live/PlayerStandingCard';
+import HandOdds from '@/components/live/odds/HandOdds';
 import RebuyItinerary from '@/components/live/RebuyItinerary';
 import { parseLocalDate } from '@/lib/dateUtils';
 import type { SessionEntry } from '@/types';
@@ -185,6 +186,8 @@ const LiveSessionView = () => {
           </div>
         </CardHeader>
       </Card>
+
+      <HandOdds entries={session.entries} />
 
       {/* Current Standings */}
       <Card>
