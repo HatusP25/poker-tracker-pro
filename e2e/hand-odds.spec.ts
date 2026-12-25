@@ -143,3 +143,57 @@ test.describe('hand odds on a phone', () => {
     expect(overflow).toEqual([]);
   });
 });
+
+test.describe('hand odds page', () => {
+  const people = (n: number) => Array.from({ length: n }, (_, i) => `Player ${String.fromCharCode(65 + i)}`);
+
+  test('works on a phone with no live night, group players and guests', async ({ page, request }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    const seed = await seedGroup(request, `E2E Odds page ${Date.now()}`, people(14), 100);
+    await selectGroupInBrowser(page, { id: seed.groupId, name: 'E2E Odds page', defaultBuyIn: 100 });
+    const writes: string[] = [];
+    page.on('request', (r) => r.method() !== 'GET' && writes.push(r.url()));
+
+    await page.goto('/');
+    await page.getByRole('button', { name: 'More destinations' }).click();
+    await page.getByRole('dialog').getByRole('link', { name: 'Odds' }).click();
+    await expect(page.getByRole('heading', { name: 'Hand odds' })).toBeVisible();
+
+    // A big group is folded, but everybody is reachable.
+    await expect(page.getByRole('button', { name: /^Player /, exact: false })).toHaveCount(10);
+    await page.getByRole('button', { name: '+4 more' }).click();
+    await page.getByRole('button', { name: 'Player N', exact: true }).click();
+    await page.getByRole('button', { name: 'Guest', exact: true }).click();
+    await page.getByRole('button', { name: 'Guest', exact: true }).click();
+    await page.getByRole('button', { name: 'Guest', exact: true }).click();
+
+    // The slot being filled stays visible between the header and the pinned pad.
+    await deal(page, 'As Ah Kd Kc 7s 2d Td');
+    const slot = (await page.getByRole('button', { name: /^Guest 3, card 2/ }).boundingBox())!;
+    const pad = (await page.getByRole('group', { name: 'Card pad' }).boundingBox())!;
+    const header = (await page.getByRole('banner').boundingBox())!;
+    expect(slot.y).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(slot.y + slot.height).toBeLessThanOrEqual(pad.y);
+    const nav = (await page.getByRole('navigation', { name: 'Main' }).last().boundingBox())!;
+    expect(pad.y + pad.height).toBeLessThanOrEqual(nav.y);
+
+    // Drop two guests: aces against kings, the same number as on the live screen.
+    await page.getByRole('button', { name: 'Guest 2', exact: true }).click();
+    await page.getByRole('button', { name: 'Guest 3', exact: true }).click();
+    await expect(page.getByTestId('share-Player N')).toHaveText('81.3%');
+    await expect(page.getByTestId('share-Guest 1')).toHaveText('18.7%');
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    expect(writes).toEqual([]);
+  });
+
+  test('every destination still fits in the desktop header', async ({ page, request }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const seed = await seedGroup(request, `E2E Odds nav ${Date.now()}`, ['Alice'], 100);
+    await selectGroupInBrowser(page, { id: seed.groupId, name: 'Los Jueves de Poker', defaultBuyIn: 100 });
+    await page.goto('/odds');
+    const list = page.getByRole('navigation', { name: 'Main' }).first().getByRole('list');
+    await expect(list.getByRole('link', { name: 'Settings' })).toBeVisible();
+    expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  });
+});

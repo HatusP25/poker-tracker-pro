@@ -33,6 +33,8 @@ export default defineConfig({
       NODE_ENV: 'production',
       PORT,
       DATABASE_URL: E2E_DATABASE_URL,
+      // The whole suite is one client to the server, and passes 300 requests a minute.
+      RATE_LIMIT_MAX: '10000',
     },
   },
 });

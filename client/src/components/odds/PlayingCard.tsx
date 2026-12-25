@@ -30,7 +30,7 @@ const PlayingCard = ({ card, label, active, onSelect }: PlayingCardProps) => {
       aria-pressed={active}
       onClick={onSelect}
       className={cn(
-        'grid h-14 w-10 shrink-0 scroll-m-4 place-items-center rounded-md font-display font-bold leading-none transition-shadow',
+        'grid h-14 w-10 shrink-0 scroll-mb-[var(--card-scroll-bottom,1rem)] scroll-mt-[var(--card-scroll-top,1rem)] place-items-center rounded-md font-display font-bold leading-none transition-shadow',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         card === null
           ? 'border border-dashed border-border-strong bg-surface-2'

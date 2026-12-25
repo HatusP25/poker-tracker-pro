@@ -10,6 +10,12 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-25 — Hand odds has its own page
+
+- **Odds is now in the menu** (under More on a phone, `G` then `O` on a keyboard), so you can use the
+  calculator any time, with no live night.
+- Pick players from the group or add guests. Guests exist only on that page, and nothing is saved.
+
 ### 2026-12-25 — One error no longer takes down the whole app
 
 - **Fixed:** any drawing error used to leave a blank screen. Now only the part that failed shows a

@@ -225,4 +225,8 @@ The maths is an exact count in the browser, not a simulation, and nothing is sto
 **Consequences:** It is a spectator toy for showdowns, in line with D-002, not a study tool. Saving
 a hand to the night would be a new decision (see BACKLOG F-13). Texas Hold'em only.
 
+**Amended 2026-12-25:** the calculator also has its own page, `/odds`, at the user's request. It is a
+tool rather than a statistic, so it is a top-level route and not a Stats tab (D-008). The cards-up and
+never-saved rules apply there too.
+
 Full design: [docs/superpowers/specs/2026-12-24-hand-odds-design.md](superpowers/specs/2026-12-24-hand-odds-design.md).

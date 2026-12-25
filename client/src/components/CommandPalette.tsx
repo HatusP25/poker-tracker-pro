@@ -127,6 +127,17 @@ const CommandPalette = () => {
                   <div className="command-shortcut">G I</div>
                 </div>
               </Command.Item>
+
+              <Command.Item
+                onSelect={() => handleNavigate('/odds')}
+                className="command-item"
+              >
+                <span className="command-icon">♠️</span>
+                <div className="command-content">
+                  <div className="command-title">Hand Odds</div>
+                  <div className="command-shortcut">G O</div>
+                </div>
+              </Command.Item>
             </Command.Group>
 
             {selectedGroup && (
