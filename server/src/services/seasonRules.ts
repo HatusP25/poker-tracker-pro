@@ -80,7 +80,7 @@ export function findOverlap(existing: SeasonRow[], candidate: SeasonRow): Season
 
 /**
  * The dates of the season a night belongs to: the group's own season if one
- * covers it, otherwise its calendar year (D-012). In UTC, like session dates.
+ * covers it, otherwise its calendar year (D-013). In UTC, like session dates.
  */
 export function seasonRangeFor(
   seasons: Array<Pick<SeasonRow, 'startDate' | 'endDate'>>,

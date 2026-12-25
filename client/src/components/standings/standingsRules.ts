@@ -411,7 +411,7 @@ export function buildStandings({
   const counted = (sessions ?? []).filter((s) => counts(s, window));
 
   // Everything up to the window's end, for the streak alone: a run that started
-  // in December is still running in January, whatever the balance did (D-012).
+  // in December is still running in January, whatever the balance did (D-013).
   const upToEnd = (sessions ?? []).filter((s) => counts(s, { start: null, end: window.end }));
 
   const byPlayer = new Map<

@@ -14,7 +14,7 @@ import type { SeasonPeriod } from '@/lib/season';
 /**
  * Which stretch of play a page is showing: a season, or a plain range. One
  * control for both, because they answer the same question. Seasons lead — the
- * current one is every page's default (D-012).
+ * current one is every page's default (D-013).
  */
 
 export interface PeriodRange {

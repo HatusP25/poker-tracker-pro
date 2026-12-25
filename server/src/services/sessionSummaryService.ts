@@ -101,7 +101,7 @@ export class SessionSummaryService {
     const cutoff = session.date.toISOString();
     // The nights floor counts every night the group played (D-B), so it is taken
     // from the unfiltered history, as the standings board does.
-    // Ranks are the season's (D-012); streaks and milestones stay career-long.
+    // Ranks are the season's (D-013); streaks and milestones stay career-long.
     const seasons = await prisma.season.findMany({ where: { groupId } });
     const { start: seasonStart } = seasonRangeFor(seasons, session.date);
     const thisSeason = (all: SummarySessionRow[]) =>

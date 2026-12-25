@@ -12,7 +12,7 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ## 2026-12-25 — Automatic seasons
 
-**Why** Surfaces defaulted to all-time, so 2027 would have stacked on 2026. See DECISIONS D-012.
+**Why** Surfaces defaulted to all-time, so 2027 would have stacked on 2026. See DECISIONS D-013.
 
 **What**
 - `client/src/lib/season.ts` — which season it is, which are offered, date windows. `useSeasonScope` and
@@ -23,8 +23,46 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 - The e2e server raises `RATE_LIMIT_MAX`; the suite had reached the 300/min default. Production keeps it.
 - No schema change; still computed on read.
 
-**Verification** Server unit 377 ✓, integration 182 ✓, client 446 ✓, e2e 22 ✓ (three new, with a faked
+**Verification** (merged with hand odds) Server unit 377 ✓, integration 182 ✓, client 503 ✓, e2e 29 ✓ (three new, with a faked
 clock across New Year), both typechecks ✓.
+
+## 2026-12-25 — Error containment, and hand odds under stress
+
+- **Found:** the app had no error boundary, so any render error blanked it. Reproduced by blocking
+  `Worker`, whose constructor threw inside `useHandOdds`.
+- **What:** `components/ErrorBoundary` around the app, the routed page (resets on navigation) and
+  `HandOdds`. New `lib/odds/oddsRunner`: one count at a time, only the latest hand waits, 10s timeout,
+  never throws.
+- **Measured** (built app, Chromium on a Mac; slow = macOS background mode), pre-flop worst case:
+  2 players 61ms / 401ms slow, 4 players 68 / 545, 9 players 40 / 254. More players leave fewer
+  boards, so four is the most work. 60 fast edits with nine players: no errors.
+- No physical phone was tested.
+
+## 2026-12-25 — Live quick actions pinned above the mobile tab bar
+
+- **Cause:** the action bar in `LiveSessionView` is `sticky bottom-0`, and the fixed tab bar added later
+  (`MobileNav`, 56px) covers that spot. The e2e check used `toBeInViewport`, which ignores overlap.
+- **Fix:** offset by the tab bar's height plus the safe area. A new e2e test compares the two boxes, so
+  it fails if the tab bar grows.
+
+## 2026-12-24 — Hand odds on the live screen
+
+**Why** User request: settle who is winning a big all-in hand, from the live view. See DECISIONS D-012.
+
+**What** (client only: no API, schema or dependency changes)
+- `client/src/lib/odds/`: `evaluator` (7-card strength from suit bitmasks), `equity` (exact
+  enumeration, outs), `handState` (card-entry reducer with undo), `verdict` (the roast line),
+  `odds.worker` (Web Worker, caches pre-flop). `useHandOdds` drops answers for a hand no longer shown.
+- `client/src/components/live/odds/`: the panel, mounted in `LiveSessionView`.
+- `ui/dialog`: the close button's hit area is now 44px in every dialog; it looks the same.
+
+**Review** Two independent passes. The maths matched a separately written naive calculator on 11,300
+random hands. Fixed from the reviews: verdict wording around ties and seat order, a failure message
+that outlived the failure, a board left behind when every player was removed, no undo on New hand, no
+cue for whose card is next, keyboard focus lost after each card.
+
+**Verification** Server unit 374 ✓, integration 178 ✓, client 486 ✓, e2e 23 ✓ (four new), both
+typechecks ✓.
 
 ## 2026-12-21 — Night summary ranks by the standings board's rules
 

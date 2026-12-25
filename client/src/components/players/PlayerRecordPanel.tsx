@@ -24,7 +24,7 @@ import type { DepartureSummary, AttendanceSummary, DroughtSummary, PlayerStats }
 
 interface PlayerRecordPanelProps {
   stats: PlayerStats;
-  /** Career-long: a run does not stop at New Year (D-012). */
+  /** Career-long: a run does not stop at New Year (D-013). */
   currentStreak: PlayerStats['currentStreak'];
   /** The season `stats` covers, or null for the whole career. */
   seasonLabel: string | null;

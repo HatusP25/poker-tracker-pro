@@ -4,7 +4,7 @@ import type { Season } from '@/types';
 /**
  * Which season is it?
  *
- * The answer is derived, never stored (D-012): the group's own season if one
+ * The answer is derived, never stored (D-013): the group's own season if one
  * covers today, otherwise the calendar year. On 1 January every competitive
  * surface therefore starts over by itself, and the old year is one pick away.
  *

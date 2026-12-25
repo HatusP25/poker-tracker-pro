@@ -14,7 +14,7 @@ interface SeasonManagerProps {
 
 /**
  * Define the stretches of play a group thinks in. Every season picker reads from
- * these; days outside all of them fall back to their calendar year (D-012).
+ * these; days outside all of them fall back to their calendar year (D-013).
  */
 const SeasonManager = ({ groupId, canEdit }: SeasonManagerProps) => {
   const { data: seasons = [], isLoading } = useSeasons(groupId);

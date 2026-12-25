@@ -106,6 +106,17 @@ test.describe('on a phone', () => {
   // work in a hand. iPhone-ish viewport.
   test.use({ viewport: { width: 390, height: 844 } });
 
+  test('the quick actions sit above the tab bar, not under it', async ({ page, request }) => {
+    // Enough players that the page scrolls, so the actions are pinned.
+    await startLiveNight(page, request, ['Alice', 'Bob', 'Cara', 'Dan', 'Eve', 'Fay']);
+
+    const nav = (await page.getByRole('navigation', { name: 'Main' }).last().boundingBox())!;
+    for (const name of ['Rebuy', 'Add Player', 'End Session']) {
+      const box = (await page.getByRole('button', { name, exact: true }).boundingBox())!;
+      expect(box.y + box.height, name).toBeLessThanOrEqual(nav.y);
+    }
+  });
+
   test('the whole live flow is usable at phone width', async ({ page, request }) => {
     await startLiveNight(page, request, ['Alice', 'Bob', 'Cara']);
 
