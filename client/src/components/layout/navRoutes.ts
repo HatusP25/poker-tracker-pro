@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   PlusCircle,
   Settings as SettingsIcon,
+  Spade,
   Sparkles,
   Users,
   type LucideIcon,
@@ -36,6 +37,7 @@ export const NAV_ROUTES: NavRoute[] = [
   { path: '/players', label: 'Players', icon: Users },
   { path: '/stats', label: 'Stats', icon: BarChart3, primary: true },
   { path: '/insights', label: 'Insights', icon: Sparkles, primary: true },
+  { path: '/odds', label: 'Odds', icon: Spade },
   { path: '/settings', label: 'Settings', icon: SettingsIcon },
 ];
 

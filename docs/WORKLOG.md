@@ -10,6 +10,18 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-25 — Hand odds page
+
+**Why** User request: use the calculator outside a live night.
+
+**What** `pages/Odds.tsx` at `/odds`, in the nav, the command palette and the shortcuts. The panel was
+split into `useHand` + `HandHeadline` / `HandTable` / `HandInput`, shared by the page and the live
+dialog, and moved from `components/live/odds/` to `components/odds/`. Rosters over ten fold behind
+"+N more". No API or schema changes.
+
+**Verification** Two new e2e tests: a 375px run with guests that also asserts no writes are sent, and
+the desktop header still fitting at 1440px.
+
 ## 2026-12-25 — Error containment, and hand odds under stress
 
 - **Found:** the app had no error boundary, so any render error blanked it. Reproduced by blocking

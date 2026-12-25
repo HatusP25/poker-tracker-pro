@@ -24,6 +24,7 @@ const StandingsTab = lazy(() => import('@/pages/Stats/StandingsTab'));
 const TrendsTab = lazy(() => import('@/pages/Stats/TrendsTab'));
 const RivalsTab = lazy(() => import('@/pages/Stats/RivalsTab'));
 const PlayerTab = lazy(() => import('@/pages/Stats/PlayerTab'));
+const Odds = lazy(() => import('@/pages/Odds'));
 const Settings = lazy(() => import('@/pages/Settings'));
 const LiveSessionStart = lazy(() => import('@/pages/LiveSessionStart'));
 const LiveSessionView = lazy(() => import('@/pages/LiveSessionView'));
@@ -130,6 +131,14 @@ const App = () => {
                     element={
                       <Suspense fallback={<RouteLoader />}>
                         <Insights />
+                      </Suspense>
+                    }
+                  />
+                  <Route
+                    path="/odds"
+                    element={
+                      <Suspense fallback={<RouteLoader />}>
+                        <Odds />
                       </Suspense>
                     }
                   />

@@ -47,7 +47,7 @@ tells the story and roasts the loser.
 |---|---|
 | **Panel opened from the live screen (chosen)** | One tap away; the standings stay uncluttered |
 | Always-open card on the live screen | Card entry needs the whole phone; pushes the standings down |
-| Its own page | One more nav entry (D-008), and leaves the live night |
+| Its own page | One more nav entry (D-008), and leaves the live night. Added as well on 2026-12-25, as `/odds` |
 
 ## Card entry
 

@@ -22,7 +22,7 @@ import EndSessionDialog from '@/components/live/EndSessionDialog';
 import CashOutDialog from '@/components/live/CashOutDialog';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import PlayerStandingCard from '@/components/live/PlayerStandingCard';
-import HandOdds from '@/components/live/odds/HandOdds';
+import HandOdds from '@/components/odds/HandOdds';
 import RebuyItinerary from '@/components/live/RebuyItinerary';
 import { parseLocalDate } from '@/lib/dateUtils';
 import type { SessionEntry } from '@/types';
