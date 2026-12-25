@@ -53,6 +53,7 @@ Poker Tracker Pro is a full-stack web application for tracking poker sessions, m
 ### Recent Features (Latest Session)
 
 - **Hand Odds** - Exact Texas Hold'em all-in odds on the live session screen, cards up only
+  - Also its own page, `/odds`, with the group's players and unnamed guests
   - Runs in the browser (`client/src/lib/odds/`, in a Web Worker); no API, nothing stored
 - **Session Summary Analytics** - Shows ranking changes, highlights, streaks, and milestones
   - Displayed on Settlement page after live sessions
@@ -221,6 +222,7 @@ A narrative-first area (`/insights`, shortcut `G + I`) separate from the `/stats
 | G + R | Go to Standings (`/stats/standings`) |
 | G + A | Go to Trends (`/stats/trends`) |
 | G + I | Go to Insights |
+| G + O | Go to Hand Odds (`/odds`) |
 | N + S | New Session |
 | N + P | New Player |
 
