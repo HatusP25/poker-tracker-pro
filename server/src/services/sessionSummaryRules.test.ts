@@ -371,4 +371,15 @@ describe('computeMilestones', () => {
     );
     expect(found.map((m) => m.type)).not.toContain('top_3');
   });
+
+  it('does not hand everyone a top 3 on a season’s opening night', () => {
+    const found = computeMilestones(
+      [session('2027-01-08', [result('ana', 10)])],
+      [result('ana', 10)],
+      '2027-01-08',
+      new Map(),
+      new Map([['ana', 1]])
+    );
+    expect(found.map((m) => m.type)).not.toContain('top_3');
+  });
 });

@@ -94,7 +94,9 @@ export const sessionsApi = {
 
 // Stats
 export const statsApi = {
-  getPlayerStats: (playerId: string) => api.get<PlayerStats>(`/stats/players/${playerId}/stats`),
+  /** `range` is inclusive `YYYY-MM-DD` days; omit it for the whole career. */
+  getPlayerStats: (playerId: string, range?: { from?: string; to?: string }) =>
+    api.get<PlayerStats>(`/stats/players/${playerId}/stats`, { params: range }),
   getLeaderboard: (groupId: string, minGames?: number, timeframe?: LeaderboardTimeframe) =>
     api.get<LeaderboardEntry[]>(`/stats/groups/${groupId}/leaderboard`, {
       params: { minGames, timeframe },

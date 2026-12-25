@@ -1,4 +1,5 @@
 import { parseLocalDate } from '@/lib/dateUtils';
+import { inWindow, seasonWindow, yearLabel, yearWindow, type DateWindow } from '@/lib/season';
 import type {
   LeaderboardEntry,
   LeaderboardTimeframe,
@@ -80,12 +81,8 @@ export interface StandingsRow {
 
 export type StandingsScope =
   | { kind: 'timeframe'; timeframe: LeaderboardTimeframe }
+  | { kind: 'year'; year: number }
   | { kind: 'season'; season: Season };
-
-export interface DateWindow {
-  start: Date | null;
-  end: Date | null;
-}
 
 /**
  * The date bracket a scope selects.
@@ -96,12 +93,8 @@ export interface DateWindow {
  * closing date belongs to the season that closes on it.
  */
 export function scopeWindow(scope: StandingsScope, now: Date = new Date()): DateWindow {
-  if (scope.kind === 'season') {
-    const start = parseLocalDate(scope.season.startDate);
-    const end = parseLocalDate(scope.season.endDate);
-    end.setHours(23, 59, 59, 999);
-    return { start, end };
-  }
+  if (scope.kind === 'season') return seasonWindow(scope.season);
+  if (scope.kind === 'year') return yearWindow(scope.year);
 
   switch (scope.timeframe) {
     case 'year':
@@ -132,8 +125,11 @@ const TIMEFRAME_LABEL: Record<LeaderboardTimeframe, string> = {
  * the group has defined — can be a single `<Select>` rather than two controls
  * that have to agree with each other.
  */
-export const scopeValue = (scope: StandingsScope): string =>
-  scope.kind === 'season' ? `season:${scope.season.id}` : `range:${scope.timeframe}`;
+export const scopeValue = (scope: StandingsScope): string => {
+  if (scope.kind === 'season') return `season:${scope.season.id}`;
+  if (scope.kind === 'year') return `year:${scope.year}`;
+  return `range:${scope.timeframe}`;
+};
 
 /** Falls back to all-time for a season that has since been deleted. */
 export function parseScopeValue(
@@ -145,6 +141,9 @@ export function parseScopeValue(
     if (season) return { kind: 'season', season };
     return { kind: 'timeframe', timeframe: 'all' };
   }
+  if (/^year:\d{4}$/.test(value)) {
+    return { kind: 'year', year: Number(value.slice('year:'.length)) };
+  }
   const timeframe = value.slice('range:'.length) as LeaderboardTimeframe;
   return {
     kind: 'timeframe',
@@ -152,8 +151,11 @@ export function parseScopeValue(
   };
 }
 
-export const scopeLabel = (scope: StandingsScope): string =>
-  scope.kind === 'season' ? scope.season.name : TIMEFRAME_LABEL[scope.timeframe];
+export const scopeLabel = (scope: StandingsScope): string => {
+  if (scope.kind === 'season') return scope.season.name;
+  if (scope.kind === 'year') return yearLabel(scope.year);
+  return TIMEFRAME_LABEL[scope.timeframe];
+};
 
 /**
  * The tail of "No nights …": `this week`, `in Winter 25/26`.
@@ -164,6 +166,7 @@ export const scopeLabel = (scope: StandingsScope): string =>
  */
 export function scopePhrase(scope: StandingsScope): string {
   if (scope.kind === 'season') return `in ${scope.season.name}`;
+  if (scope.kind === 'year') return `in the ${yearLabel(scope.year)}`;
   if (scope.timeframe === 'all') return 'ever';
   return TIMEFRAME_LABEL[scope.timeframe].toLowerCase();
 }
@@ -176,11 +179,13 @@ export const absentDescription = (scope: StandingsScope): string =>
 
 /** True when the board is showing less than the group's whole history. */
 export const isScoped = (scope: StandingsScope): boolean =>
-  scope.kind === 'season' || scope.timeframe !== 'all';
+  scope.kind !== 'timeframe' || scope.timeframe !== 'all';
 
-export const TIMEFRAMES = Object.entries(TIMEFRAME_LABEL) as Array<
-  [LeaderboardTimeframe, string]
->;
+/** The picker's plain ranges. "This year" is not one: the season list covers it. */
+export const STANDINGS_RANGES = (['all', 'month', 'week'] as const).map((timeframe) => ({
+  value: scopeValue({ kind: 'timeframe', timeframe }),
+  label: TIMEFRAME_LABEL[timeframe],
+}));
 
 // ---- Qualification ----------------------------------------------------------
 
@@ -353,14 +358,8 @@ const round2 = (value: number): number =>
   Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
 
 /** D-006, applied to the raw session list the endpoint hands back. */
-const counts = (session: Session, window: DateWindow): boolean => {
-  if (session.deletedAt) return false;
-  if (session.status !== 'COMPLETED') return false;
-  const at = parseLocalDate(session.date).getTime();
-  if (window.start && at < window.start.getTime()) return false;
-  if (window.end && at > window.end.getTime()) return false;
-  return true;
-};
+const counts = (session: Session, window: DateWindow): boolean =>
+  !session.deletedAt && session.status === 'COMPLETED' && inWindow(session.date, window);
 
 /**
  * Nights that count in this window.
@@ -411,11 +410,15 @@ export function buildStandings({
 
   const counted = (sessions ?? []).filter((s) => counts(s, window));
 
+  // Everything up to the window's end, for the streak alone: a run that started
+  // in December is still running in January, whatever the balance did (D-012).
+  const upToEnd = (sessions ?? []).filter((s) => counts(s, { start: null, end: window.end }));
+
   const byPlayer = new Map<
     string,
     Array<StandingsNight & { buyIn: number; cashOut: number }>
   >();
-  for (const session of counted) {
+  for (const session of upToEnd) {
     for (const entry of session.entries ?? []) {
       const list = byPlayer.get(entry.playerId) ?? [];
       list.push({
@@ -430,7 +433,8 @@ export function buildStandings({
   }
 
   const rows: StandingsRow[] = (players ?? []).map((player) => {
-    const nights = chronological(byPlayer.get(player.id) ?? []);
+    const history = chronological(byPlayer.get(player.id) ?? []);
+    const nights = history.filter((n) => inWindow(n.date, window));
     const totalGames = nights.length;
     const totalBuyIn = nights.reduce((sum, n) => sum + n.buyIn, 0);
     const totalCashOut = nights.reduce((sum, n) => sum + n.cashOut, 0);
@@ -458,7 +462,7 @@ export function buildStandings({
         recent.length > 0
           ? round2((recent.filter((p) => p > 0).length / recent.length) * 100)
           : 0,
-      currentStreak: streakOf(profits),
+      currentStreak: streakOf(history.map((n) => n.profit)),
       nights: nights.map(({ sessionId, date, profit }) => ({
         sessionId,
         date,

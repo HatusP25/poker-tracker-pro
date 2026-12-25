@@ -13,8 +13,8 @@ interface SeasonManagerProps {
 }
 
 /**
- * Define the stretches of play a group thinks in. Poker Wrapped and the season
- * picker read from these; a group with none keeps falling back to calendar years.
+ * Define the stretches of play a group thinks in. Every season picker reads from
+ * these; days outside all of them fall back to their calendar year (D-012).
  */
 const SeasonManager = ({ groupId, canEdit }: SeasonManagerProps) => {
   const { data: seasons = [], isLoading } = useSeasons(groupId);
@@ -49,8 +49,8 @@ const SeasonManager = ({ groupId, canEdit }: SeasonManagerProps) => {
           Seasons
         </CardTitle>
         <CardDescription>
-          Group your nights into seasons. Poker Wrapped can then recap a season instead of a
-          calendar year. With no seasons defined, nothing changes.
+          Every calendar year is its own season and starts by itself on 1 January. Add one here only
+          if you want different dates or a name of your own.
         </CardDescription>
       </CardHeader>
 
@@ -60,7 +60,7 @@ const SeasonManager = ({ groupId, canEdit }: SeasonManagerProps) => {
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : seasons.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No seasons yet — Poker Wrapped is showing calendar years.
+              No seasons yet — using calendar years.
             </p>
           ) : (
             seasons.map((season) => (

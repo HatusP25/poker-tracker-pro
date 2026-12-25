@@ -4,6 +4,7 @@ import { NightTitle } from '../types/banter';
 import { withDerivedRebuyEvents } from '../utils/rebuys';
 import { filterRowsToActive, fetchActivePlayerIds } from './activeRoster';
 import { COMPLETED_SESSION_FILTER } from './statsRules';
+import { seasonRangeFor } from './seasonRules';
 import {
   computeRankings,
   sessionsUpTo,
@@ -100,10 +101,15 @@ export class SessionSummaryService {
     const cutoff = session.date.toISOString();
     // The nights floor counts every night the group played (D-B), so it is taken
     // from the unfiltered history, as the standings board does.
+    // Ranks are the season's (D-012); streaks and milestones stay career-long.
+    const seasons = await prisma.season.findMany({ where: { groupId } });
+    const { start: seasonStart } = seasonRangeFor(seasons, session.date);
+    const thisSeason = (all: SummarySessionRow[]) =>
+      all.filter((s) => new Date(s.date) >= seasonStart);
     const rankingsAsOf = (exclusive: boolean) =>
       computeRankings(
-        sessionsUpTo(activeRows, cutoff, exclusive),
-        sessionsUpTo(rows, cutoff, exclusive).length
+        sessionsUpTo(thisSeason(activeRows), cutoff, exclusive),
+        sessionsUpTo(thisSeason(rows), cutoff, exclusive).length
       );
     const rankingsBefore = rankingsAsOf(true);
     const rankingsAfter = rankingsAsOf(false);

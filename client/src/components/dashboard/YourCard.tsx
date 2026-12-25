@@ -10,6 +10,8 @@ import { displayName } from '@/lib/displayName';
 import { usePlayerAngles } from '@/hooks/useAngles';
 import AngleCard from './AngleCard';
 import { stagger } from './stagger';
+import type { SeasonPeriod } from '@/lib/season';
+import type { StandingsRow } from '@/components/standings/standingsRules';
 import type { Player } from '@/types';
 
 /**
@@ -31,6 +33,9 @@ interface YourCardProps {
   currency?: string | null;
   players: Player[];
   viewerId: string | null;
+  season: SeasonPeriod;
+  /** The viewer on the current season's board; undefined while it loads. */
+  row: StandingsRow | undefined;
   onPick: (playerId: string | null) => void;
 }
 
@@ -69,7 +74,7 @@ const SeatPicker = ({
   </Card>
 );
 
-const YourCard = ({ groupId, currency, players, viewerId, onPick }: YourCardProps) => {
+const YourCard = ({ groupId, currency, players, viewerId, season, row, onPick }: YourCardProps) => {
   const { data: me, isLoading } = usePlayerAngles(groupId, viewerId);
   const viewer = players.find((p) => p.id === viewerId) ?? null;
 
@@ -78,7 +83,7 @@ const YourCard = ({ groupId, currency, players, viewerId, onPick }: YourCardProp
     return <SeatPicker players={players} onPick={onPick} />;
   }
 
-  if (isLoading || !me) {
+  if (isLoading || !me || !row) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-12 w-64" />
@@ -92,7 +97,7 @@ const YourCard = ({ groupId, currency, players, viewerId, onPick }: YourCardProp
   }
 
   const angles = me.angles.slice(0, 3);
-  const nightWord = me.games === 1 ? 'night' : 'nights';
+  const nightWord = row.totalGames === 1 ? 'night' : 'nights';
 
   return (
     <section className="animate-rise space-y-4">
@@ -112,13 +117,13 @@ const YourCard = ({ groupId, currency, players, viewerId, onPick }: YourCardProp
             </span>
             <span
               className={`font-display text-stat leading-none tnum ${
-                SIGN_TEXT_CLASS[moneySign(me.balance)]
+                SIGN_TEXT_CLASS[moneySign(row.balance)]
               }`}
             >
-              {formatMoney(me.balance, { currency, signed: true })}
+              {formatMoney(row.balance, { currency, signed: true })}
             </span>
             <span className="text-label-sm text-muted-foreground">
-              across {me.games} {nightWord}
+              across {row.totalGames} {nightWord} · {season.label}
             </span>
           </div>
         </div>

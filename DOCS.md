@@ -347,7 +347,7 @@ only path that computes settlements and enforces zero-sum.
 #### Statistics
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/stats/players/:id/stats` | Get player statistics |
+| GET | `/stats/players/:id/stats` | Get player statistics (optional `from` and `to`, inclusive `YYYY-MM-DD`, for one season) |
 | GET | `/stats/groups/:groupId/leaderboard` | Get leaderboard (active players only) |
 | GET | `/stats/groups/:groupId/dashboard` | Get dashboard stats |
 | GET | `/stats/sessions/:sessionId/summary` | Get session summary analytics |

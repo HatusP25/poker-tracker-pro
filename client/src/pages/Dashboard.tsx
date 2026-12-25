@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
@@ -6,6 +7,8 @@ import { useDashboardStats } from '@/hooks/useStats';
 import { useBelt, useForm } from '@/hooks/useInsights';
 import { useGroupAngles } from '@/hooks/useAngles';
 import { usePlayersByGroup } from '@/hooks/usePlayers';
+import { useSessionsByGroup } from '@/hooks/useSessions';
+import { useSeasonPeriods } from '@/hooks/useSeasonScope';
 import { useActiveSessions } from '@/hooks/useLiveSessions';
 import { useViewerPlayer } from '@/hooks/useViewerPlayer';
 import { formatLocalDate } from '@/lib/dateUtils';
@@ -16,7 +19,16 @@ import YourCard from '@/components/dashboard/YourCard';
 import AroundTheTable from '@/components/dashboard/AroundTheTable';
 import FormStrip from '@/components/dashboard/FormStrip';
 import WhereNext from '@/components/dashboard/WhereNext';
+import {
+  buildStandings,
+  countSessionsInWindow,
+  qualifyingThreshold,
+} from '@/components/standings/standingsRules';
 import { beltSummary } from '@/components/dashboard/pulseCopy';
+import type { Player } from '@/types';
+
+/** Stable while the roster loads, so the board is not rebuilt every render. */
+const NO_PLAYERS: Player[] = [];
 
 /**
  * The Pulse — the home screen.
@@ -54,9 +66,26 @@ const Dashboard = () => {
   const { data: lineage, isLoading: beltLoading } = useBelt(groupId);
   const { data: form, isLoading: formLoading } = useForm(groupId);
   const { data: angles, isLoading: anglesLoading } = useGroupAngles(groupId);
-  const { data: players = [] } = usePlayersByGroup(groupId, true);
+  const { data: players = NO_PLAYERS, isLoading: playersLoading } = usePlayersByGroup(groupId, true);
+  const { data: sessions } = useSessionsByGroup(groupId);
+  const { current: season, lastPlayed, isLoading: seasonLoading } = useSeasonPeriods(groupId);
   const { data: liveSessions } = useActiveSessions(groupId);
   const { playerId: viewerId, setPlayerId } = useViewerPlayer(groupId);
+
+  // The same board the Standings tab opens on, so the two cannot disagree.
+  const board = useMemo(
+    () =>
+      buildStandings({
+        sessions,
+        players,
+        window: season.window,
+        minGames: qualifyingThreshold(countSessionsInWindow(sessions, season.window)),
+      }),
+    [sessions, players, season]
+  );
+  const viewerRow = [...board.rows, ...board.unranked, ...board.absent].find(
+    (row) => row.playerId === viewerId
+  );
 
   if (!selectedGroup) {
     return (
@@ -117,6 +146,8 @@ const Dashboard = () => {
         currency={currency}
         players={players}
         viewerId={viewerId}
+        season={season}
+        row={seasonLoading ? undefined : viewerRow}
         onPick={setPlayerId}
       />
 
@@ -133,7 +164,14 @@ const Dashboard = () => {
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <FormStrip form={form} players={players} currency={currency} loading={formLoading} />
         <div className="lg:col-span-2">
-          <WhereNext stats={stats} players={players} currency={currency} loading={statsLoading} />
+          <WhereNext
+            groupId={groupId}
+            rows={board.rows}
+            season={season}
+            lastPlayed={lastPlayed}
+            currency={currency}
+            loading={seasonLoading || playersLoading}
+          />
         </div>
       </div>
     </div>

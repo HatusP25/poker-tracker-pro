@@ -24,6 +24,10 @@ import type { DepartureSummary, AttendanceSummary, DroughtSummary, PlayerStats }
 
 interface PlayerRecordPanelProps {
   stats: PlayerStats;
+  /** Career-long: a run does not stop at New Year (D-012). */
+  currentStreak: PlayerStats['currentStreak'];
+  /** The season `stats` covers, or null for the whole career. */
+  seasonLabel: string | null;
   attendance: AttendanceSummary | null;
   drought: DroughtSummary | null;
   departures: DepartureSummary | null;
@@ -43,6 +47,8 @@ const streakLine = (streak: PlayerStats['currentStreak']): { value: string; hint
 
 const PlayerRecordPanel = ({
   stats,
+  currentStreak,
+  seasonLabel,
   attendance,
   drought,
   departures,
@@ -53,7 +59,7 @@ const PlayerRecordPanel = ({
     losses: stats.losingSessionsCount,
     draws: stats.breakEvenSessionsCount,
   });
-  const streak = streakLine(stats.currentStreak);
+  const streak = streakLine(currentStreak);
 
   const segments = [
     { key: 'wins', label: 'Won', count: stats.winningSessionsCount, share: shares.wins, fill: 'bg-profit', text: 'text-profit' },
@@ -67,7 +73,7 @@ const PlayerRecordPanel = ({
         <h3 className="font-display text-lg font-semibold tracking-tight">The record</h3>
         <p className="text-label-sm text-muted-foreground">
           {shares.total === 0
-            ? 'No completed nights yet'
+            ? `No completed nights ${seasonLabel ? 'this season' : 'yet'}`
             : `${stats.winningSessionsCount}W · ${stats.losingSessionsCount}L · ${stats.breakEvenSessionsCount}E`}
         </p>
       </div>
@@ -105,9 +111,10 @@ const PlayerRecordPanel = ({
           label="Nights played"
           value={stats.totalGames}
           hint={
-            attendance?.firstPlayedDate
+            seasonLabel ??
+            (attendance?.firstPlayedDate
               ? `Since ${storyDate(attendance.firstPlayedDate)}`
-              : 'No nights on the board'
+              : 'No nights on the board')
           }
         />
         <StatTile
@@ -136,9 +143,9 @@ const PlayerRecordPanel = ({
           label="Current run"
           value={streak.value}
           sign={
-            stats.currentStreak.type === 'none'
+            currentStreak.type === 'none'
               ? 'neutral'
-              : stats.currentStreak.type === 'win'
+              : currentStreak.type === 'win'
                 ? 'profit'
                 : 'loss'
           }
@@ -151,7 +158,7 @@ const PlayerRecordPanel = ({
           <Meter
             value={attendance.played}
             max={attendance.eligible}
-            label="Attendance"
+            label={seasonLabel ? 'Career attendance' : 'Attendance'}
             valueLabel={`${attendance.played} of ${attendance.eligible} nights`}
             animate
           />

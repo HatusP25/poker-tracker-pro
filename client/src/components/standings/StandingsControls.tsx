@@ -3,21 +3,20 @@ import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { SORTS, TIMEFRAMES, scopeValue, type SortDirection, type StandingsSortKey } from './standingsRules';
-import type { Season } from '@/types';
+import PeriodSelect from '@/components/filters/PeriodSelect';
+import type { SeasonPeriod } from '@/lib/season';
+import { SORTS, STANDINGS_RANGES, type SortDirection, type StandingsSortKey } from './standingsRules';
 
 /**
  * What the board is showing, and how it is sorted.
  *
- * Scope is one control rather than two: the four built-in ranges and every
- * season the group has defined go in a single picker, because "this year" and
+ * Scope is one control rather than two: the plain ranges and every season go
+ * in a single picker, because "this year" and
  * "Winter 2025/26" answer the same question and asking the user which *kind*
  * of window they want first would be a menu about the implementation.
  *
@@ -31,7 +30,7 @@ import type { Season } from '@/types';
 export interface StandingsControlsProps {
   scope: string;
   onScopeChange: (value: string) => void;
-  seasons: Season[] | undefined;
+  periods: readonly SeasonPeriod[];
 
   sort: StandingsSortKey;
   onSortChange: (value: StandingsSortKey) => void;
@@ -55,7 +54,7 @@ const toggleVariant = (active: boolean) => (active ? 'secondary' : 'outline');
 const StandingsControls = ({
   scope,
   onScopeChange,
-  seasons,
+  periods,
   sort,
   onSortChange,
   direction,
@@ -73,31 +72,12 @@ const StandingsControls = ({
 
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
-      <Select value={scope} onValueChange={onScopeChange}>
-        <SelectTrigger className="h-9 w-[9.5rem] shrink-0">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectLabel>Range</SelectLabel>
-            {TIMEFRAMES.map(([timeframe, label]) => (
-              <SelectItem key={timeframe} value={scopeValue({ kind: 'timeframe', timeframe })}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-          {seasons && seasons.length > 0 && (
-            <SelectGroup>
-              <SelectLabel>Seasons</SelectLabel>
-              {seasons.map((season) => (
-                <SelectItem key={season.id} value={scopeValue({ kind: 'season', season })}>
-                  {season.name}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          )}
-        </SelectContent>
-      </Select>
+      <PeriodSelect
+        value={scope}
+        onChange={onScopeChange}
+        periods={periods}
+        ranges={STANDINGS_RANGES}
+      />
 
       <div className="flex shrink-0 items-center gap-1">
         <Select value={sort} onValueChange={(v) => onSortChange(v as StandingsSortKey)}>

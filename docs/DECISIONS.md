@@ -210,3 +210,24 @@ emptied nights from the belt changes: such a night would now count as missed, ra
 `nightsHeld`.
 
 Full design: [docs/superpowers/specs/2026-12-10-belt-forfeit-design.md](superpowers/specs/2026-12-10-belt-forfeit-design.md).
+
+---
+
+## D-012 — The current season is derived, and competitive surfaces default to it (2026-12-25, accepted)
+
+**Context:** The group plays yearly seasons, but almost every surface defaulted to all-time, so 2027
+would have been added on top of 2026.
+
+**Decision:** The current season is the group-defined season covering today, else the calendar year.
+Standings, Trends over time, the Race for #1, Home balances, player balance/record/arc and the night's
+standings default to it. Records, achievements, rivalries, stories, streaks and **The Belt** span
+seasons; the group's champion carries the belt into the new year.
+
+**Alternatives rejected:** creating each season by hand (someone has to remember); archiving the old
+year (endangers the history).
+
+**Consequences:** No stored state (D-004): the turn of the year needs no job or deploy. "Today" is the
+viewer's clock; a night's season comes from its stored date. Any new competitive surface should use
+`useSeasonScope`.
+
+Full design: [docs/superpowers/specs/2026-12-25-automatic-seasons-design.md](superpowers/specs/2026-12-25-automatic-seasons-design.md).

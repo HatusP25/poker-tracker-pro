@@ -35,7 +35,7 @@ const RankingChangesSection = ({ changes, className }: RankingChangesSectionProp
 
   return (
     <section className={cn('space-y-3', className)}>
-      <h3 className="eyebrow">Standings after this night</h3>
+      <h3 className="eyebrow">Season standings after this night</h3>
       <ul className="divide-y divide-border/70 overflow-hidden rounded-lg border border-border bg-surface-2">
         {ordered.map((change) => (
           <li key={change.playerId} className="flex items-center gap-3 px-4 py-2.5">
