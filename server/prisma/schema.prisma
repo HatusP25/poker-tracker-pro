@@ -10,13 +10,15 @@ datasource db {
 
 // Poker Group - represents a poker group (e.g., "Friday Night Poker")
 model Group {
-  id           String   @id @default(cuid())
-  name         String
-  defaultBuyIn Float    @default(5.0)
-  currency     String   @default("USD")
-  userRole     String   @default("EDITOR") // "VIEWER" | "EDITOR"
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id             String   @id @default(cuid())
+  name           String
+  defaultBuyIn   Float    @default(5.0)
+  currency       String   @default("USD")
+  userRole       String   @default("EDITOR") // "VIEWER" | "EDITOR"
+  // Poker Wrapped stays hidden until someone releases it from Settings (D-016).
+  wrappedEnabled Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   players   Player[]
   sessions  Session[]

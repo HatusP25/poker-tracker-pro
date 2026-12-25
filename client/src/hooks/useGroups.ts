@@ -23,6 +23,28 @@ export const useGroup = (id: string) => {
   });
 };
 
+/** Has this group's Poker Wrapped been released? False until the server says so. */
+export const useWrappedEnabled = (groupId: string) =>
+  useGroup(groupId).data?.wrappedEnabled === true;
+
+/**
+ * The same question for the Wrapped pages themselves, which people reach by link.
+ * While the answer is no it keeps asking, so a phone that arrived early opens by
+ * itself the moment the show is released. `preview` is the host's look beforehand.
+ */
+export const useWrappedGate = (groupId: string, preview: boolean) => {
+  const { data: group, isError } = useQuery({
+    queryKey: ['groups', groupId],
+    queryFn: async () => (await groupsApi.getById(groupId)).data,
+    enabled: !!groupId,
+    refetchOnMount: 'always',
+    refetchInterval: (query) =>
+      preview || !query.state.data || query.state.data.wrappedEnabled ? false : 10_000,
+  });
+  const open = !!group && (group.wrappedEnabled || preview);
+  return { group, isError, open, locked: !!group && !open };
+};
+
 export const useCreateGroup = () => {
   const queryClient = useQueryClient();
 
@@ -48,7 +70,7 @@ export const useUpdateGroup = () => {
       data,
     }: {
       id: string;
-      data: { name?: string; defaultBuyIn?: number; currency?: string };
+      data: { name?: string; defaultBuyIn?: number; currency?: string; wrappedEnabled?: boolean };
     }) => groupsApi.update(id, data),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['groups'] });

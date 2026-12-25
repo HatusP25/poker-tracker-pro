@@ -29,6 +29,8 @@ const Settings = lazy(() => import('@/pages/Settings'));
 const LiveSessionStart = lazy(() => import('@/pages/LiveSessionStart'));
 const LiveSessionView = lazy(() => import('@/pages/LiveSessionView'));
 const SettlementView = lazy(() => import('@/pages/SettlementView'));
+const Wrapped = lazy(() => import('@/pages/Wrapped'));
+const WrappedSeats = lazy(() => import('@/pages/WrappedSeats'));
 
 // Create a client
 const queryClient = new QueryClient({
@@ -57,6 +59,29 @@ const App = () => {
               <Routes>
                 {/* Group selection (no layout) */}
                 <Route path="/groups" element={<GroupSelection />} />
+
+                {/* Poker Wrapped: full-bleed, and playable from a shared link. */}
+                {['/wrapped/:groupId', '/wrapped/:groupId/:playerId'].map((path) => (
+                  <Route
+                    key={path}
+                    path={path}
+                    element={
+                      <Suspense fallback={<RouteLoader />}>
+                        <Wrapped />
+                      </Suspense>
+                    }
+                  />
+                ))}
+
+                {/* Short on purpose: this one gets spelled out in poker chips as a QR code. */}
+                <Route
+                  path="/w/:groupId"
+                  element={
+                    <Suspense fallback={<RouteLoader />}>
+                      <WrappedSeats />
+                    </Suspense>
+                  }
+                />
 
                 {/* Main app with layout */}
                 <Route element={<AppLayout />}>

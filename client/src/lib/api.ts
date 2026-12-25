@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Season, Group, Player, PlayerNote, Session, PlayerStats, LeaderboardEntry, LeaderboardTimeframe, DashboardStats, GroupRecords, HeadToHeadResponse, PlayerForm, SeasonRecap, BeltLineage, AchievementsResponse, GroupAnglesResponse } from '@/types';
+import type { Season, Group, Player, PlayerNote, Session, PlayerStats, LeaderboardEntry, LeaderboardTimeframe, DashboardStats, GroupRecords, HeadToHeadResponse, PlayerForm, SeasonRecap, BeltLineage, AchievementsResponse, GroupAnglesResponse, WrappedResponse } from '@/types';
 
 // Shared secret for mutating requests. Only present when the deployment sets one
 // (see server/src/middleware/requireApiKey.ts); local dev leaves it undefined and
@@ -21,8 +21,10 @@ export const groupsApi = {
   getById: (id: string) => api.get<Group>(`/groups/${id}`),
   create: (data: { name: string; defaultBuyIn?: number; currency?: string }) =>
     api.post<Group>('/groups', data),
-  update: (id: string, data: { name?: string; defaultBuyIn?: number; currency?: string }) =>
-    api.patch<Group>(`/groups/${id}`, data),
+  update: (
+    id: string,
+    data: { name?: string; defaultBuyIn?: number; currency?: string; wrappedEnabled?: boolean }
+  ) => api.patch<Group>(`/groups/${id}`, data),
   delete: (id: string) => api.delete(`/groups/${id}`),
 };
 
@@ -139,6 +141,9 @@ export const insightsApi = {
     api.get<SeasonRecap>(`/stats/groups/${groupId}/season`, { params: { year } }),
   getSeasonRecapForSeason: (groupId: string, seasonId: string) =>
     api.get<SeasonRecap>(`/stats/groups/${groupId}/season`, { params: { seasonId } }),
+  /** The Poker Wrapped show. With neither param, the latest year that has nights. */
+  getWrapped: (groupId: string, params: { year?: string; seasonId?: string } = {}) =>
+    api.get<WrappedResponse>(`/stats/groups/${groupId}/wrapped`, { params }),
   getBelt: (groupId: string) =>
     api.get<BeltLineage>(`/stats/groups/${groupId}/belt`),
   getAchievements: (groupId: string) =>

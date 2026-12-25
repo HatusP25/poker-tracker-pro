@@ -39,6 +39,14 @@ export const useSeasonRecapForSeason = (groupId: string, seasonId: string | null
     enabled: !!groupId && !!seasonId,
   });
 
+/** The Poker Wrapped show for a year or a season. */
+export const useWrapped = (groupId: string, period: { year?: string; seasonId?: string } = {}) =>
+  useQuery({
+    queryKey: ['insights', 'wrapped', groupId, period.year ?? null, period.seasonId ?? null],
+    queryFn: async () => (await insightsApi.getWrapped(groupId, period)).data,
+    enabled: !!groupId,
+  });
+
 /** Whichever of the two a season is. Undefined asks for nothing. */
 export const usePeriodRecap = (groupId: string, period: SeasonPeriod | undefined) => {
   const byYear = useSeasonRecap(groupId, period?.year ?? null);

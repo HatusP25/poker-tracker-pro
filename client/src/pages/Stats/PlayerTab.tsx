@@ -1,7 +1,7 @@
 import { Suspense, lazy, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Download, UserSearch, Users } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Download, Play, UserSearch, Users } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useGroupContext } from '@/context/GroupContext';
 import { useRole } from '@/context/RoleContext';
 import { useGroupAngles, usePlayerAngles } from '@/hooks/useAngles';
+import { useWrappedEnabled } from '@/hooks/useGroups';
 import { usePlayer, usePlayersByGroup } from '@/hooks/usePlayers';
 import { usePlayerPerformanceTrend, usePlayerStats } from '@/hooks/useStats';
 import { useSeasonScope } from '@/hooks/useSeasonScope';
@@ -90,6 +91,7 @@ const PlayerTab = () => {
   const currency = selectedGroup?.currency;
 
   const { data: roster, isLoading: rosterLoading } = usePlayersByGroup(groupId, true);
+  const released = useWrappedEnabled(groupId);
   const { data: groupAngles, isLoading: groupAnglesLoading } = useGroupAngles(groupId);
   const { data: angles, isLoading: anglesLoading } = usePlayerAngles(groupId, id);
   const season = useSeasonScope(groupId);
@@ -221,7 +223,14 @@ const PlayerTab = () => {
     <div className="space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PlayerSwitcher players={players} activeId={id} className="min-w-0 sm:flex-1" />
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {/* Active players only, the same cast the show has (D-010). */}
+          {released && player?.isActive && !!stats?.totalGames && (
+            <Link to={`/wrapped/${groupId}/${id}`} className={buttonVariants({ size: 'sm' })}>
+              <Play className="mr-2 h-4 w-4 fill-current" aria-hidden />
+              Wrapped
+            </Link>
+          )}
           <PeriodSelect
             value={season.value}
             onChange={season.setValue}

@@ -250,3 +250,28 @@ export function buildSeasonCardScene(input: SeasonCardInput): Scene {
 
   return footer(b);
 }
+
+export interface PersonalCardInput {
+  name: string;
+  period: string;
+  groupName: string;
+  currency: string;
+  persona: string;
+  rank: string;
+  nights: string;
+  profit: number;
+  bestNight?: number | null;
+  nemesis?: string | null;
+}
+
+/** One player's Wrapped, for the group chat. */
+export function buildPersonalCardScene(input: PersonalCardInput): Scene {
+  const b = start(`${input.name}'s ${input.period}`, input.groupName);
+  row(b, 'Card dealt', input.persona, ACCENT);
+  row(b, 'Finished', input.rank, FG);
+  row(b, 'The damage', signed(input.profit, input.currency), profitColor(input.profit));
+  row(b, 'Showed up', input.nights, FG);
+  if (input.bestNight) row(b, 'Best night', signed(input.bestNight, input.currency), FG);
+  if (input.nemesis) row(b, 'Nemesis', input.nemesis, FG);
+  return footer(b);
+}

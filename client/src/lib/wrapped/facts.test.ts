@@ -1,0 +1,86 @@
+import { describe, it, expect } from 'vitest';
+import type { WrappedPlayer, WrappedResponse } from '@/types';
+import { absence, credits, heroOrZero, leadSince, missedWinners, places, whatIf } from './facts';
+
+const p = (playerId: string, rank: number, results: (number | null)[]): WrappedPlayer => ({
+  playerId, name: playerId.toUpperCase(), nickname: null, rank,
+  nights: results.filter((r) => r !== null).length, wins: 0, losses: 0,
+  profit: results.reduce((t: number, r) => t + (r ?? 0), 0), rebuys: 0,
+  longestWinStreak: 0, longestLossStreak: 0, results, bestNight: null, worstNight: null,
+  nemesis: null, favourite: null, persona: { id: 'regular', value: 1 },
+});
+
+const of = (players: WrappedPlayer[], over: Partial<WrappedResponse> = {}): WrappedResponse => {
+  const n = players[0]?.results.length ?? 0;
+  const dates = Array.from({ length: n }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}-01T00:00:00.000Z`);
+  return {
+    group: { id: 'g', name: 'G', currency: 'USD' }, periods: [],
+    period: { kind: 'year', id: '2026', label: '2026' },
+    totals: { nights: n, pot: 100, rebuys: 0, seats: 0, players: players.length, take: 0 },
+    firstNight: null, lastNight: null, months: [], biggestPot: null, rebuyKing: null,
+    race: { dates, series: [], leaders: dates.map(() => 'a'), leadChanges: 0 },
+    bestNight: null, worstNight: null, worstTies: [], hotStreak: null, coldStreak: null,
+    rivalry: null, belt: null, championId: 'a', championIds: ['a'], players, ...over,
+  };
+};
+
+describe('places', () => {
+  it('groups ties and stops at third', () => {
+    const d = of([p('a', 1, [1]), p('b', 2, [0]), p('c', 2, [0]), p('d', 4, [-1])]);
+    expect(places(d.players)).toEqual([{ place: 1, ids: ['a'] }, { place: 2, ids: ['b', 'c'] }]);
+  });
+});
+
+describe('heroOrZero', () => {
+  it('finds whoever keeps finishing first and last', () => {
+    const d = of([p('a', 1, [10, 10, -20, -20, 10]), p('b', 2, [0, -2, 10, 10, 0]), p('c', 3, [-10, -8, 10, 10, -10])]);
+    expect(heroOrZero(d)).toEqual({ playerId: 'a', tops: 3, bottoms: 2 });
+  });
+  it('stays quiet about a champion who is simply good', () => {
+    expect(heroOrZero(of([p('a', 1, [10, 10, 10]), p('b', 2, [-10, -10, -10])]))).toBeNull();
+  });
+});
+
+describe('whatIf', () => {
+  it('finds the night that made the champion', () => {
+    const d = of([p('a', 1, [40, -5, -5]), p('b', 2, [-40, 35, 5])]);
+    // Without the first night b is +40 to a's -10.
+    expect(whatIf(d)).toEqual({ date: d.race.dates[0], championId: 'b' });
+  });
+  it('is null when nothing would have changed it, or the top is tied', () => {
+    expect(whatIf(of([p('a', 1, [40, 40]), p('b', 2, [-40, -40])]))).toBeNull();
+    expect(whatIf(of([p('a', 1, [4, 0]), p('b', 1, [0, 4])], { championIds: ['a', 'b'] }))).toBeNull();
+  });
+});
+
+describe('leadSince', () => {
+  it('dates the last time the lead was taken', () => {
+    const d = of([p('a', 1, [0, 0, 0, 0])]);
+    d.race.leaders = ['b', 'a', 'b', 'a'];
+    expect(leadSince(d)).toEqual({ index: 3, date: d.race.dates[3] });
+    d.race.leaders = ['a', 'a', 'a', 'a'];
+    expect(leadSince(d)).toEqual({ index: 0, date: d.race.dates[0] });
+  });
+});
+
+describe('absence and missed nights', () => {
+  it('measures the longest gap somebody came back from', () => {
+    const d = of([p('a', 1, [1, 1, 1, 1]), p('b', 2, [1, null, null, 1])]);
+    expect(absence(d)).toMatchObject({ playerId: 'b' });
+    expect(absence(d)!.days).toBe(90);
+  });
+  it('counts who won while you were out', () => {
+    const d = of([p('a', 1, [10, 10, -5]), p('b', 2, [-10, -10, 5]), p('c', 3, [null, null, 0])]);
+    expect(missedWinners(d, 'c')).toEqual({ byNight: ['a', 'a', null], top: { playerId: 'a', nights: 2 } });
+    expect(missedWinners(d, 'a').top).toBeNull();
+  });
+});
+
+describe('credits', () => {
+  it('only credits what happened', () => {
+    const roles = credits(of([p('a', 1, [1, 1]), p('b', 2, [-1, -1])])).map((c) => c.role);
+    expect(roles).toContain('Produced by');
+    expect(roles).not.toContain('Financing');
+    expect(roles).not.toContain('Special appearance by');
+  });
+});

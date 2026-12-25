@@ -10,6 +10,13 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-25 — Poker Wrapped waits for its release
+
+- **The show ships hidden.** Until someone presses "Release it" on the Poker Wrapped card in Settings,
+  it has no banner or buttons, and its links only say "Not yet". It can be hidden again at any time.
+- **Preview it first** from the same dialog, without anyone else seeing it.
+- A phone already waiting on a Wrapped link opens by itself within about ten seconds of the release.
+
 ### 2026-12-25 — Hand odds has its own page
 
 - **Odds is now in the menu** (under More on a phone, `G` then `O` on a keyboard), so you can use the
@@ -52,6 +59,31 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 - **Fixed:** "Standings after this night" ranked everyone, including players under the nights floor,
   so it could call a player 6th while the Standings board had them 3rd. It now uses the same floor
   and tie-break. Players under the floor read "unranked", and "new" the night they qualify.
+
+### 2026-12-10 — Poker Wrapped, the show
+
+Poker Wrapped stops being a card at the bottom of Insights and becomes a full-screen, animated
+year in review.
+
+- **The group's show first.** About three minutes, built out of 480 3D poker chips: they pour onto
+  the felt with real physics, spell out the year's numbers, stack into charts, and turn gold to spell
+  the champion's name.
+- **Now, the charges.** After the champion, every player is charged with something true and
+  unflattering (nineteen possible offences, worst saved for last) and stamped GUILTY, which smashes
+  their name to pieces. It swears, because the group asked it to.
+- **Then everyone's own.** The last slide is the roster. Picking a name opens that player's shorter
+  show: nights, money, best and worst, nemesis, and a persona card ("The ATM", "The Ghost") to
+  share. Each has its own link, and player pages have a Wrapped button.
+- **Links just play.** `/wrapped/…` opens the show for someone who has never used the app.
+- **Where to find it:** "Play the show" on Insights, and a Dashboard banner in December and January.
+- **A heist-funk soundtrack** that reacts: it goes muffled for the quiet moments, and bursts back in
+  on the champion's name. Mixed from GarageBand loops (`client/scripts/mix-wrapped-music.py`; mixes only are committed).
+- **Seven big moments:** the year as a drum solo, Everybody Point and the tower frozen mid-fall, a
+  podium counted out in the dark, the race rewound, last place throwing chips at the champion's name,
+  the crew's combined take of zero, and a QR code made of chips (`/w/:groupId`).
+- Podium ties share a place, and the worst-night tower now falls on phones too.
+- Arrow keys or click to move, hold or `P` to pause, `F` for full screen, `M` to mute. Honours
+  reduced motion, and falls back to plain felt without WebGL.
 
 ### 2026-12-10 — The Belt: show up or lose it
 

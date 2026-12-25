@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Crown, RefreshCw, Star, TrendingUp, Users, type LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Crown, Play, RefreshCw, Star, TrendingUp, Users, type LucideIcon } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useSeasonRecap, useSeasonRecapForSeason } from '@/hooks/useInsights';
+import { useWrappedEnabled } from '@/hooks/useGroups';
 import { useSeasonPeriods } from '@/hooks/useSeasonScope';
 import { usePlayersByGroup } from '@/hooks/usePlayers';
 import { useGroupContext } from '@/context/GroupContext';
@@ -98,6 +101,7 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
   const { seasons = [], current, lastPlayed, isLoading: seasonsLoading } = useSeasonPeriods(groupId);
   const { data: roster = [] } = usePlayersByGroup(groupId, true);
   const { selectedGroup } = useGroupContext();
+  const released = useWrappedEnabled(groupId);
   const currency = selectedGroup?.currency;
 
   // One picker for both kinds of period: a group-defined season, or a calendar
@@ -127,7 +131,16 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
       description="Your season in review"
       icon={Crown}
       action={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {released && data && data.totalSessions > 0 && (
+            <Link
+              to={`/wrapped/${groupId}?${seasonId ? `season=${seasonId}` : `year=${year}`}`}
+              className={buttonVariants({ size: 'sm' })}
+            >
+              <Play className="mr-2 h-4 w-4 fill-current" aria-hidden />
+              Play the show
+            </Link>
+          )}
           {data && data.totalSessions > 0 && (
             <ShareCardButton
               size="sm"

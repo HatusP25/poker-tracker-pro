@@ -4,6 +4,8 @@ export interface Group {
   name: string;
   defaultBuyIn: number;
   currency: string;
+  /** Whether Poker Wrapped has been released to the group (D-016). */
+  wrappedEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   _count?: {
@@ -556,3 +558,5 @@ export interface GroupAnglesResponse {
   coAttendance: CoAttendancePair[]; // every pair with >= 1 shared night, most first
   thresholds: AngleThresholds;
 }
+
+export * from './wrapped';

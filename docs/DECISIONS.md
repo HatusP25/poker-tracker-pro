@@ -251,3 +251,43 @@ viewer's clock; a night's season comes from its stored date. Any new competitive
 `useSeasonScope`.
 
 Full design: [docs/superpowers/specs/2026-12-25-automatic-seasons-design.md](superpowers/specs/2026-12-25-automatic-seasons-design.md).
+
+---
+
+## D-014 — Poker Wrapped may spend bytes the rest of the app may not (2026-12-10, accepted)
+
+**Context:** The app has kept a tight dependency budget (no animation library, Recharts kept off the
+home route). Wrapped was asked to look amazing on a MacBook Pro, with dependencies allowed.
+
+**Decision:** GSAP, three.js, the Rapier physics engine, a QR encoder and about 1.4 MB of music are
+allowed, **on the `/wrapped` routes only**. It is lazily loaded and watched once or twice a year. Nothing outside
+`client/src/components/wrapped/` and `pages/Wrapped.tsx` may import them.
+
+**Consequences:** The rest of the app keeps its budget: everyday screens still use CSS and the small
+hand-written helpers. Wrapped computes on read like every other surface (D-004), shows active
+players only (D-010), and leaves all copy to the client (D-007).
+
+---
+
+## D-015 — Wrapped's roast may swear (2026-12-10, accepted)
+
+**Context:** The owner asked for a properly funny section, "banter between friends", with cursing.
+
+**Decision:** The charges section (`client/src/lib/wrapped/roast.ts`) swears freely. Two limits: every
+charge must be true, quoting the numbers that earned it, and it goes after how somebody plays poker
+and nothing else. Everyone is charged, the champion included, so nobody is singled out.
+
+**Consequences:** Anyone who opens a group's Wrapped link sees the language; there is no clean mode.
+Copy elsewhere in the app stays as it was.
+
+---
+
+## D-016 — Poker Wrapped is released by hand, per group (2026-12-25, accepted)
+
+**Context:** The owner wants Wrapped live in production but unseen until they show it to the group.
+
+**Decision:** A per-group switch in Settings, off by default. It is one additive column holding
+something a person decided, so it fits D-004. The show's own numbers are still computed on read.
+
+**Consequences:** This hides a surprise; it is not access control. The app has no logins, so anyone in
+Editor mode can press the switch or preview the show. The older recap card on Insights stays visible.
