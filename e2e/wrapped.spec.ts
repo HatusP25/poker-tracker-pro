@@ -85,6 +85,8 @@ test.describe('Poker Wrapped', () => {
   });
 
   test('opens from Insights and runs with motion on', async ({ page, request }) => {
+    // CI draws the 3D stage without a GPU, at a frame a second or less.
+    test.slow();
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const seed = await seedYear(request);
@@ -96,7 +98,7 @@ test.describe('Poker Wrapped', () => {
     await page.keyboard.press('ArrowRight');
     await expect(slide(page, 'nights')).toBeVisible();
     // Left alone, it moves on by itself.
-    await expect(slide(page, 'year')).toBeVisible({ timeout: 20_000 });
+    await expect(slide(page, 'year')).toBeVisible({ timeout: 60_000 });
     await page.keyboard.press('ArrowLeft');
     await expect(slide(page, 'nights')).toBeVisible();
 
