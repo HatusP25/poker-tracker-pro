@@ -4,6 +4,8 @@ export interface Group {
   name: string;
   defaultBuyIn: number;
   currency: string;
+  /** Whether Poker Wrapped has been released to the group (D-015). */
+  wrappedEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   _count?: {

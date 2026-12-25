@@ -254,3 +254,15 @@ and nothing else. Everyone is charged, the champion included, so nobody is singl
 
 **Consequences:** Anyone who opens a group's Wrapped link sees the language; there is no clean mode.
 Copy elsewhere in the app stays as it was.
+
+---
+
+## D-015 — Poker Wrapped is released by hand, per group (2026-12-25, accepted)
+
+**Context:** The owner wants Wrapped live in production but unseen until they show it to the group.
+
+**Decision:** A per-group switch in Settings, off by default. It is one additive column holding
+something a person decided, so it fits D-004. The show's own numbers are still computed on read.
+
+**Consequences:** This hides a surprise; it is not access control. The app has no logins, so anyone in
+Editor mode can press the switch or preview the show. The older recap card on Insights stays visible.

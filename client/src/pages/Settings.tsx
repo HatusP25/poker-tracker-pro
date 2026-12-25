@@ -12,6 +12,7 @@ import { useUpdateGroup, useDeleteGroup } from '@/hooks/useGroups';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { describeReplaceScope, isReplaceConfirmed, type ReplaceScope } from '@/lib/backupScope';
+import WrappedRelease from '@/components/wrapped/WrappedRelease';
 import SeasonManager from '@/components/seasons/SeasonManager';
 
 const Settings = () => {
@@ -421,6 +422,8 @@ const Settings = () => {
       )}
 
       {selectedGroup && <SeasonManager groupId={selectedGroup.id} canEdit={canEdit} />}
+
+      {selectedGroup && canEdit && <WrappedRelease groupId={selectedGroup.id} />}
 
       {/* Backup & Restore */}
       <Card>

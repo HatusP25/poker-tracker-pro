@@ -197,7 +197,7 @@ A narrative-first area (`/insights`, shortcut `G + I`) separate from the `/stats
   per-player momentum sparklines.
 - **Season Recap ("Poker Wrapped")**: champion, biggest mover, attendance king, best
   single night, and most rebuys for a chosen year.
-- **Poker Wrapped, the show** (`/wrapped/:groupId`, `/wrapped/:groupId/:playerId`): full-screen animated
+- **Poker Wrapped, the show** (`/wrapped/:groupId`, `/wrapped/:groupId/:playerId`; hidden until released from Settings): full-screen animated
   year in review for the group, then a shorter one per player. Playable from a link. `/w/:groupId` is the
   page the show's closing QR code opens: it asks whose phone it is.
 - **Signature visuals**: a rank-over-time "Race for #1" bump chart and momentum sparklines,
@@ -295,7 +295,7 @@ User Action → React Component → TanStack Query Mutation
 | GET | `/groups` | Get all groups |
 | GET | `/groups/:id` | Get group by ID |
 | POST | `/groups` | Create group |
-| PATCH | `/groups/:id` | Update group |
+| PATCH | `/groups/:id` | Update group (`name`, `defaultBuyIn`, `currency`, `wrappedEnabled`) |
 | DELETE | `/groups/:id` | Delete group |
 
 #### Players

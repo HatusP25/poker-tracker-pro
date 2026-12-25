@@ -21,8 +21,10 @@ export const groupsApi = {
   getById: (id: string) => api.get<Group>(`/groups/${id}`),
   create: (data: { name: string; defaultBuyIn?: number; currency?: string }) =>
     api.post<Group>('/groups', data),
-  update: (id: string, data: { name?: string; defaultBuyIn?: number; currency?: string }) =>
-    api.patch<Group>(`/groups/${id}`, data),
+  update: (
+    id: string,
+    data: { name?: string; defaultBuyIn?: number; currency?: string; wrappedEnabled?: boolean }
+  ) => api.patch<Group>(`/groups/${id}`, data),
   delete: (id: string) => api.delete(`/groups/${id}`),
 };
 

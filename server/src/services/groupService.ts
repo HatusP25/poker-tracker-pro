@@ -70,7 +70,7 @@ export class GroupService {
    */
   async updateGroup(
     id: string,
-    data: { name?: string; defaultBuyIn?: number; currency?: string }
+    data: { name?: string; defaultBuyIn?: number; currency?: string; wrappedEnabled?: boolean }
   ) {
     if (data.name !== undefined && !isValidGroupName(data.name)) {
       throw new ValidationError('Group name must be between 3 and 50 characters');
@@ -80,12 +80,17 @@ export class GroupService {
       throw new ValidationError('Default buy-in must be positive');
     }
 
+    if (data.wrappedEnabled !== undefined && typeof data.wrappedEnabled !== 'boolean') {
+      throw new ValidationError('wrappedEnabled must be true or false');
+    }
+
     return prisma.group.update({
       where: { id },
       data: {
         ...(data.name && { name: data.name.trim() }),
         ...(data.defaultBuyIn && { defaultBuyIn: data.defaultBuyIn }),
         ...(data.currency && { currency: data.currency }),
+        ...(data.wrappedEnabled !== undefined && { wrappedEnabled: data.wrappedEnabled }),
       },
     });
   }

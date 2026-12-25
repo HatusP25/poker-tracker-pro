@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom';
 import { Play } from 'lucide-react';
+import { useWrappedEnabled } from '@/hooks/useGroups';
 import { useSeasonRecap } from '@/hooks/useInsights';
 import { wrappedYear } from '@/lib/wrapped/season';
 
 /**
- * Poker Wrapped is out. December and January only, and only if anyone played:
+ * Poker Wrapped is out. Once released, December and January only, and only if anyone played:
  * the rest of the year it lives at the bottom of Insights.
  */
 const WrappedBanner = ({ groupId }: { groupId: string }) => {
-  const year = wrappedYear(new Date());
+  const released = useWrappedEnabled(groupId);
+  const year = released ? wrappedYear(new Date()) : null;
   const { data } = useSeasonRecap(year === null ? '' : groupId, year ?? 0);
   if (year === null || !data?.totalSessions) return null;
 

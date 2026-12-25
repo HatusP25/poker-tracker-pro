@@ -9,8 +9,16 @@ import { seedGroup, selectGroupInBrowser } from './helpers';
 
 const year = new Date().getFullYear();
 
+type Api = Parameters<typeof seedGroup>[0];
+
+/** What the switch in Settings does. The show is hidden until then (D-015). */
+async function release(request: Api, groupId: string) {
+  const res = await request.patch(`/api/groups/${groupId}`, { data: { wrappedEnabled: true } });
+  expect(res.ok()).toBeTruthy();
+}
+
 /** Four nights: Ana wins the year, Beto is worst hit, Cami turns up once. */
-async function seedYear(request: Parameters<typeof seedGroup>[0]) {
+async function seedYear(request: Api, { released = true } = {}) {
   const seed = await seedGroup(request, `Wrapped ${Date.now()}`, ['Ana', 'Beto', 'Cami'], 20);
   const [ana, beto, cami] = seed.players;
   const nights: [string, [string, number][]][] = [
@@ -29,6 +37,7 @@ async function seedYear(request: Parameters<typeof seedGroup>[0]) {
     });
     expect(res.ok()).toBeTruthy();
   }
+  if (released) await release(request, seed.groupId);
   return { ...seed, ana, beto, cami };
 }
 
@@ -106,10 +115,71 @@ test.describe('Poker Wrapped', () => {
 
   test('says so when there is nothing to play', async ({ page, request }) => {
     const seed = await seedGroup(request, `Quiet ${Date.now()}`, ['Ana', 'Beto'], 20);
+    await release(request, seed.groupId);
     await page.goto(`/wrapped/${seed.groupId}?year=${year}`);
     await expect(headline(page, `Nobody played in ${year}`)).toBeVisible();
 
     await page.goto('/wrapped/not-a-group');
     await expect(headline(page, 'This Wrapped won’t load')).toBeVisible();
+  });
+
+  test('stays hidden until it is released from Settings', async ({ page, request }) => {
+    // The Dashboard banner only runs in December and January; hold the date there.
+    await page.clock.setFixedTime(new Date(`${year}-12-27T20:00:00`));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const seed = await seedYear(request, { released: false });
+    await selectGroupInBrowser(page, { id: seed.groupId, name: 'Wrapped', defaultBuyIn: 20 });
+    const banner = page.getByRole('link', { name: `Your ${year} Wrapped is here` });
+    const play = page.getByRole('link', { name: 'Play the show' });
+
+    // No way in from the app...
+    await page.goto('/');
+    await expect(page.locator('h1').first()).toBeVisible();
+    await expect(banner).toHaveCount(0);
+    await page.goto('/insights');
+    await expect(page.getByRole('heading', { name: 'Poker Wrapped' })).toBeVisible();
+    await expect(play).toHaveCount(0);
+    await page.goto(`/stats/player/${seed.ana.id}`);
+    await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Wrapped', exact: true })).toHaveCount(0);
+
+    // ...nor by link, and the page never asks for the year's numbers.
+    const asked: string[] = [];
+    page.on('request', (r) => r.url().includes('/wrapped?') && asked.push(r.url()));
+    for (const path of [`/wrapped/${seed.groupId}`, `/wrapped/${seed.groupId}/${seed.ana.id}`, `/w/${seed.groupId}`]) {
+      await page.goto(path);
+      await expect(headline(page, 'Not yet')).toBeVisible();
+    }
+    expect(asked).toEqual([]);
+
+    // The host can look first, without releasing it.
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Release it' }).click();
+    await page.getByRole('link', { name: 'Preview it first' }).click();
+    await expect(page.getByRole('button', { name: 'Deal me in' })).toBeVisible();
+    await page.goto(`/wrapped/${seed.groupId}`);
+    await expect(headline(page, 'Not yet')).toBeVisible();
+
+    // Released: a phone already waiting on the link opens by itself.
+    const phone = await page.context().newPage();
+    await phone.goto(`/w/${seed.groupId}`);
+    await expect(headline(phone, 'Not yet')).toBeVisible();
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Release it' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Release it' }).click();
+    await expect(page.getByText('Everyone in the group can play it')).toBeVisible();
+    await expect(headline(phone, 'Which one are you?')).toBeVisible({ timeout: 15_000 });
+    await phone.close();
+    await page.goto('/');
+    await expect(banner).toBeVisible();
+    await page.goto('/insights');
+    await expect(play).toBeVisible();
+
+    // And it goes back in the box.
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Hide it again' }).click();
+    await expect(page.getByRole('button', { name: 'Release it' })).toBeVisible();
+    await page.goto(`/w/${seed.groupId}`);
+    await expect(headline(page, 'Not yet')).toBeVisible();
   });
 });

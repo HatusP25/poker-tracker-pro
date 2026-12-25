@@ -10,6 +10,16 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-25 — Poker Wrapped release switch
+
+- **What:** `Group.wrappedEnabled` (default false; migration `20261225220000_add_group_wrapped_enabled`
+  adds the column and nothing else), set through `PATCH /api/groups/:id`. Client: `useWrappedEnabled`
+  hides the entry points, `useWrappedGate` holds the pages, `components/wrapped/WrappedRelease` is the
+  Settings card and `WrappedLocked` the "Not yet" page. `?preview=1` skips the gate.
+- **Gate is in the client.** `GET …/wrapped` still answers, like every other read (SECURITY F-06).
+- **e2e:** merged with main's tests, the suite passed 300 requests a minute from one address and got
+  429s, so the e2e server now sets `RATE_LIMIT_MAX`. Production keeps 300.
+
 ## 2026-12-25 — Error containment, and hand odds under stress
 
 - **Found:** the app had no error boundary, so any render error blanked it. Reproduced by blocking

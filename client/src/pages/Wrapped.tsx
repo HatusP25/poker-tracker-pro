@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import '@fontsource-variable/anybody/wdth.css';
 import '@/components/wrapped/wrapped.css';
+import WrappedLocked from '@/components/wrapped/WrappedLocked';
 import WrappedShow from '@/components/wrapped/WrappedShow';
 import { GROUP_VIEWS } from '@/components/wrapped/slides/group';
 import { PERSONAL_VIEWS } from '@/components/wrapped/slides/personal';
 import { useGroupContext } from '@/context/GroupContext';
-import { useGroup } from '@/hooks/useGroups';
+import { useWrappedGate } from '@/hooks/useGroups';
 import { useWrapped } from '@/hooks/useInsights';
 import { usePlayersByGroup } from '@/hooks/usePlayers';
 import { canUseWebGL } from '@/components/wrapped/stage/ChipStage';
@@ -36,8 +37,11 @@ const Wrapped = () => {
   const year = search.get('year') ?? undefined;
   const seasonId = search.get('season') ?? undefined;
 
-  const { data, isError } = useWrapped(groupId, { year, seasonId });
-  const { data: group } = useGroup(groupId);
+  const gate = useWrappedGate(groupId, search.has('preview'));
+  const { group, open, locked } = gate;
+  const wrapped = useWrapped(open ? groupId : '', { year, seasonId });
+  const { data } = wrapped;
+  const isError = gate.isError || wrapped.isError;
   // Colours come from the whole roster, as everywhere else in the app (D-009).
   const { data: roster } = usePlayersByGroup(groupId);
   const [coloured, setColoured] = useState(false);
@@ -62,7 +66,7 @@ const Wrapped = () => {
   }, [group, navigate, setSelectedGroup]);
 
   const show = useMemo(() => {
-    if (!data || !coloured || data.totals.nights === 0 || data.players.length === 0) return null;
+    if (!open || !data || !coloured || data.totals.nights === 0 || data.players.length === 0) return null;
     const me = playerId ? (data.players.find((p) => p.playerId === playerId) ?? null) : null;
     if (playerId && !me) return null;
 
@@ -96,11 +100,13 @@ const Wrapped = () => {
           `/wrapped/${groupId}${id ? `/${id}` : ''}${query ? `?${query}` : ''}`,
       },
     };
-  }, [data, coloured, playerId, groupId, search]);
+  }, [open, data, coloured, playerId, groupId, search]);
 
   if (show) {
     return <WrappedShow key={playerId ?? 'group'} {...show} onExit={exit} />;
   }
+
+  if (locked) return <WrappedLocked onExit={exit} />;
 
   const finished = isError || (data && coloured);
   return (

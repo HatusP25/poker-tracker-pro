@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import '@fontsource-variable/anybody/wdth.css';
 import '@/components/wrapped/wrapped.css';
+import WrappedLocked from '@/components/wrapped/WrappedLocked';
+import { useWrappedGate } from '@/hooks/useGroups';
 import { useWrapped } from '@/hooks/useInsights';
 import { usePlayersByGroup } from '@/hooks/usePlayers';
 import { playerColor, setRosterColors } from '@/lib/viz';
@@ -13,10 +15,13 @@ import { playerColor, setRosterColors } from '@/lib/viz';
 const WrappedSeats = () => {
   const { groupId = '' } = useParams<{ groupId: string }>();
   const [search] = useSearchParams();
-  const { data, isError } = useWrapped(groupId, {
+  const gate = useWrappedGate(groupId, search.has('preview'));
+  const wrapped = useWrapped(gate.open ? groupId : '', {
     year: search.get('year') ?? undefined,
     seasonId: search.get('season') ?? undefined,
   });
+  const { data } = wrapped;
+  const isError = gate.isError || wrapped.isError;
   const { data: roster } = usePlayersByGroup(groupId);
   const [coloured, setColoured] = useState(false);
   useEffect(() => {
@@ -24,6 +29,8 @@ const WrappedSeats = () => {
     setRosterColors(roster.map((p) => p.id));
     setColoured(true);
   }, [roster]);
+
+  if (gate.locked) return <WrappedLocked />;
 
   const query = search.toString();
   const to = (playerId = '') =>

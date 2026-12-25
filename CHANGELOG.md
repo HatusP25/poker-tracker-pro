@@ -10,6 +10,13 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-25 — Poker Wrapped waits for its release
+
+- **The show ships hidden.** Until someone presses "Release it" on the Poker Wrapped card in Settings,
+  it has no banner or buttons, and its links only say "Not yet". It can be hidden again at any time.
+- **Preview it first** from the same dialog, without anyone else seeing it.
+- A phone already waiting on a Wrapped link opens by itself within about ten seconds of the release.
+
 ### 2026-12-25 — One error no longer takes down the whole app
 
 - **Fixed:** any drawing error used to leave a blank screen. Now only the part that failed shows a

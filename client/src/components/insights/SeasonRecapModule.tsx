@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/select';
 import { useSeasonRecap, useSeasonRecapForSeason } from '@/hooks/useInsights';
 import { useSeasons } from '@/hooks/useSeasons';
+import { useWrappedEnabled } from '@/hooks/useGroups';
 import { usePlayersByGroup } from '@/hooks/usePlayers';
 import { useGroupContext } from '@/context/GroupContext';
 import { formatMoney, moneyTextClass } from '@/lib/viz';
@@ -100,6 +101,7 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
   const { data: seasons = [] } = useSeasons(groupId);
   const { data: roster = [] } = usePlayersByGroup(groupId, true);
   const { selectedGroup } = useGroupContext();
+  const released = useWrappedEnabled(groupId);
   const currency = selectedGroup?.currency;
 
   // One picker for both kinds of period: a group-defined season, or a calendar
@@ -126,7 +128,7 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
       icon={Crown}
       action={
         <div className="flex flex-wrap items-center gap-2">
-          {data && data.totalSessions > 0 && (
+          {released && data && data.totalSessions > 0 && (
             <Link
               to={`/wrapped/${groupId}?${seasonId ? `season=${seasonId}` : `year=${year}`}`}
               className={buttonVariants({ size: 'sm' })}
