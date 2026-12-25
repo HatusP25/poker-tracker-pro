@@ -1,6 +1,7 @@
 import { useEffect, useReducer } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useGroupContext } from '@/context/GroupContext';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import { NavBar } from './NavBar';
 import MobileNav from './MobileNav';
 import CommandPalette from '../CommandPalette';
@@ -49,7 +50,13 @@ const AppLayout = () => {
       {/* pb-24 keeps the last row of content clear of the mobile tab bar, which
        * is fixed to the bottom of the viewport. */}
       <main className="container mx-auto px-4 pb-24 pt-6 md:pb-12 md:pt-8">
-        <Outlet key={colourEpoch} />
+        <ErrorBoundary
+          title="This page broke"
+          description="Your data is safe. Reload, or go to another page."
+          resetKey={location.pathname}
+        >
+          <Outlet key={colourEpoch} />
+        </ErrorBoundary>
       </main>
       <MobileNav />
       <CommandPalette />

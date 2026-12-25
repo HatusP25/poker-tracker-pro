@@ -10,6 +10,53 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-25 — Error containment, and hand odds under stress
+
+- **Found:** the app had no error boundary, so any render error blanked it. Reproduced by blocking
+  `Worker`, whose constructor threw inside `useHandOdds`.
+- **What:** `components/ErrorBoundary` around the app, the routed page (resets on navigation) and
+  `HandOdds`. New `lib/odds/oddsRunner`: one count at a time, only the latest hand waits, 10s timeout,
+  never throws.
+- **Measured** (built app, Chromium on a Mac; slow = macOS background mode), pre-flop worst case:
+  2 players 61ms / 401ms slow, 4 players 68 / 545, 9 players 40 / 254. More players leave fewer
+  boards, so four is the most work. 60 fast edits with nine players: no errors.
+- No physical phone was tested.
+
+## 2026-12-25 — Live quick actions pinned above the mobile tab bar
+
+- **Cause:** the action bar in `LiveSessionView` is `sticky bottom-0`, and the fixed tab bar added later
+  (`MobileNav`, 56px) covers that spot. The e2e check used `toBeInViewport`, which ignores overlap.
+- **Fix:** offset by the tab bar's height plus the safe area. A new e2e test compares the two boxes, so
+  it fails if the tab bar grows.
+
+## 2026-12-24 — Hand odds on the live screen
+
+**Why** User request: settle who is winning a big all-in hand, from the live view. See DECISIONS D-012.
+
+**What** (client only: no API, schema or dependency changes)
+- `client/src/lib/odds/`: `evaluator` (7-card strength from suit bitmasks), `equity` (exact
+  enumeration, outs), `handState` (card-entry reducer with undo), `verdict` (the roast line),
+  `odds.worker` (Web Worker, caches pre-flop). `useHandOdds` drops answers for a hand no longer shown.
+- `client/src/components/live/odds/`: the panel, mounted in `LiveSessionView`.
+- `ui/dialog`: the close button's hit area is now 44px in every dialog; it looks the same.
+
+**Review** Two independent passes. The maths matched a separately written naive calculator on 11,300
+random hands. Fixed from the reviews: verdict wording around ties and seat order, a failure message
+that outlived the failure, a board left behind when every player was removed, no undo on New hand, no
+cue for whose card is next, keyboard focus lost after each card.
+
+**Verification** Server unit 374 ✓, integration 178 ✓, client 486 ✓, e2e 23 ✓ (four new), both
+typechecks ✓.
+
+## 2026-12-21 — Night summary ranks by the standings board's rules
+
+- **Cause:** `computeRankings` (`sessionSummaryRules.ts`) ranked every player; `buildStandings`
+  ranks only those meeting `qualifyingThreshold`. Contradicted D-010 (D-D).
+- **Fix:** same floor (counted over all nights, per D-B) and balance-then-name tie-break; no
+  movement reported into or out of the board; `RankingChangesSection` shows "new" / "—".
+- **Also affects:** the "Made it to top 3" milestone, which reads the same ranks.
+- **Caveat:** the floor is now written twice (client and server); each points at the other.
+
 ## 2026-12-10 — Poker Wrapped, the show
 
 - **Server:** `services/wrappedRules.ts` (pure), `services/wrappedService.ts`, `types/wrapped.ts`,

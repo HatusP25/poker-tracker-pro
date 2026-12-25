@@ -213,7 +213,23 @@ Full design: [docs/superpowers/specs/2026-12-10-belt-forfeit-design.md](superpow
 
 ---
 
-## D-012 — Poker Wrapped may spend bytes the rest of the app may not (2026-12-10, accepted)
+## D-012 — Hand odds are cards-up only and never saved (2026-12-24, accepted)
+
+**Context:** The live screen gained an odds calculator for big all-in hands. Most calculators also
+offer "my hand against unknown opponents".
+
+**Decision:** Odds appear only once every player in the hand has two known cards. There is no
+unknown-hands mode, because during a real-money hand that is help the rest of the table doesn't have.
+The maths is an exact count in the browser, not a simulation, and nothing is stored or sent.
+
+**Consequences:** It is a spectator toy for showdowns, in line with D-002, not a study tool. Saving
+a hand to the night would be a new decision (see BACKLOG F-13). Texas Hold'em only.
+
+Full design: [docs/superpowers/specs/2026-12-24-hand-odds-design.md](superpowers/specs/2026-12-24-hand-odds-design.md).
+
+---
+
+## D-013 — Poker Wrapped may spend bytes the rest of the app may not (2026-12-10, accepted)
 
 **Context:** The app has kept a tight dependency budget (no animation library, Recharts kept off the
 home route). Wrapped was asked to look amazing on a MacBook Pro, with dependencies allowed.
@@ -228,7 +244,7 @@ players only (D-010), and leaves all copy to the client (D-007).
 
 ---
 
-## D-013 — Wrapped's roast may swear (2026-12-10, accepted)
+## D-014 — Wrapped's roast may swear (2026-12-10, accepted)
 
 **Context:** The owner asked for a properly funny section, "banter between friends", with cursing.
 

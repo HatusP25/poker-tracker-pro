@@ -10,6 +10,32 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-25 — One error no longer takes down the whole app
+
+- **Fixed:** any drawing error used to leave a blank screen. Now only the part that failed shows a
+  message with Reload or Try again, and the navigation keeps working.
+- **Hand odds can't take the live screen with it.** If the calculation fails or hangs, it says so and
+  offers Try again. Fast edits no longer queue up calculations nobody needs.
+
+### 2026-12-25 — Live screen buttons no longer hidden on phones
+
+- **Fixed:** Rebuy, Add Player and End Session sat underneath the bottom tab bar on a phone. They now
+  stay pinned just above it.
+
+### 2026-12-24 — Hand odds on the live screen
+
+- **All in? Tap Hand odds on the live session screen.** Pick who is in, enter everyone's cards, and
+  each player shows their exact chance of winning. It updates on the flop, turn and river.
+- Shows each player's current hand, the cards that would put them ahead, and how the hand swung
+  street by street. One line on top roasts whoever got unlucky.
+- Works only with every hand face up, so nobody can use it to cheat mid-hand. Nothing is saved.
+
+### 2026-12-21 — Night standings match the Standings board
+
+- **Fixed:** "Standings after this night" ranked everyone, including players under the nights floor,
+  so it could call a player 6th while the Standings board had them 3rd. It now uses the same floor
+  and tie-break. Players under the floor read "unranked", and "new" the night they qualify.
+
 ### 2026-12-10 — Poker Wrapped, the show
 
 Poker Wrapped stops being a card at the bottom of Insights and becomes a full-screen, animated

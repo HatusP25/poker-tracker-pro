@@ -79,6 +79,45 @@ describe('sessionsUpTo', () => {
   });
 });
 
+describe('ranking parity with the standings board', () => {
+  // Ten nights: the board's floor is a fifth of them, so two.
+  const nights = [
+    ...Array.from({ length: 9 }, (_, i) =>
+      session(`2026-01-0${i + 1}`, [result('ana', 10), result('rivas', 5)])
+    ),
+    session('2026-01-10', [result('tourist', 500)]),
+  ];
+
+  it('leaves players under the nights floor unranked', () => {
+    const ranks = computeRankings(nights);
+    expect(ranks.has('tourist')).toBe(false);
+    expect(ranks.get('ana')).toBe(1);
+    expect(ranks.get('rivas')).toBe(2);
+  });
+
+  it('takes the floor from the group night count, not just the rows passed', () => {
+    const rows = [session('2026-01-01', [result('ana', 10)])];
+    expect(computeRankings(rows, 10).size).toBe(0);
+  });
+
+  it('breaks a balance tie by name, as the board does', () => {
+    const ranks = computeRankings([
+      session('2026-01-01', [result('zoe', 10), result('abe', 10)]),
+      session('2026-01-02', [result('zoe', 0)]),
+    ]);
+    expect(ranks.get('abe')).toBe(1);
+  });
+
+  it('reports no movement for a player who is unranked on either side', () => {
+    const [change] = computeRankingChanges(
+      [result('ana', -10)],
+      new Map([['ana', 3]]),
+      new Map()
+    );
+    expect(change).toMatchObject({ newRank: 0, change: 0 });
+  });
+});
+
 describe('computeRankingChanges', () => {
   it('reports a climb as a positive change', () => {
     const before = new Map([['ana', 3]]);

@@ -10,6 +10,7 @@ A comprehensive poker session tracking and analytics application for home game e
 ## Features
 
 - **Live Session Tracking**: Real-time game tracking with rebuy support
+- **Hand Odds**: Exact all-in odds for the hand being played, street by street
 - **Session Analytics**: Ranking changes, highlights, streaks, and milestones
 - **Settlement Calculator**: Minimizes transactions when settling up
 - **Player Statistics**: ROI, win rate, streaks, and comprehensive metrics
