@@ -20,7 +20,9 @@ import RebuyDialog from '@/components/live/RebuyDialog';
 import AddPlayerDialog from '@/components/live/AddPlayerDialog';
 import EndSessionDialog from '@/components/live/EndSessionDialog';
 import CashOutDialog from '@/components/live/CashOutDialog';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import PlayerStandingCard from '@/components/live/PlayerStandingCard';
+import HandOdds from '@/components/live/odds/HandOdds';
 import RebuyItinerary from '@/components/live/RebuyItinerary';
 import { parseLocalDate } from '@/lib/dateUtils';
 import type { SessionEntry } from '@/types';
@@ -186,6 +188,10 @@ const LiveSessionView = () => {
         </CardHeader>
       </Card>
 
+      <ErrorBoundary title="Hand odds broke" description="The night is fine. Nothing was lost." retryInPlace>
+        <HandOdds entries={session.entries} />
+      </ErrorBoundary>
+
       {/* Current Standings */}
       <Card>
         <CardHeader>
@@ -224,10 +230,10 @@ const LiveSessionView = () => {
         onDelete={handleDeleteRebuy}
       />
 
-      {/* Quick Actions — pinned to the bottom of the viewport so they stay under a
+      {/* Quick Actions — pinned just above the mobile tab bar (3.5rem) so they stay under a
           thumb on a phone no matter how long the standings list gets. */}
       {canEdit && (
-        <div className="sticky bottom-0 -mx-4 sm:mx-0 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] -mx-4 sm:mx-0 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
           <div className="grid grid-cols-3 gap-2 sm:gap-4">
             <Button
               size="lg"
