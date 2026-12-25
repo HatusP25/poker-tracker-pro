@@ -6,6 +6,7 @@ import {
   currentSeason,
   previousSeason,
   type SeasonRow,
+  seasonRangeFor,
 } from './seasonRules';
 
 const season = (id: string, name: string, start: string, end: string): SeasonRow => ({
@@ -154,5 +155,25 @@ describe('previousSeason', () => {
   it('does not care what order the list arrives in', () => {
     const shuffled = [seasons[1], seasons[2], seasons[0]];
     expect(previousSeason(shuffled, seasons[0])?.name).toBe('Spring');
+  });
+});
+
+describe('seasonRangeFor', () => {
+  it('falls back to the calendar year, split at New Year in UTC', () => {
+    expect(seasonRangeFor([], new Date('2026-12-31')).start.toISOString()).toBe(
+      '2026-01-01T00:00:00.000Z'
+    );
+    const next = seasonRangeFor([], new Date('2027-01-01'));
+    expect(next.start.toISOString()).toBe('2027-01-01T00:00:00.000Z');
+    expect(next.end.toISOString()).toBe('2027-12-31T23:59:59.999Z');
+  });
+
+  it('uses the group’s own season when it covers the night', () => {
+    const { start, end } = normaliseRange('2026-10-01', '2027-03-31');
+    const winter = { startDate: start, endDate: end };
+    expect(seasonRangeFor([winter], new Date('2027-03-31')).start).toEqual(start);
+    expect(seasonRangeFor([winter], new Date('2027-04-01')).start.toISOString()).toBe(
+      '2027-01-01T00:00:00.000Z'
+    );
   });
 });

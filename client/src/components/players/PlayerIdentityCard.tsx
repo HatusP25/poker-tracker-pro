@@ -33,6 +33,8 @@ const TONE_TEXT: Record<AngleTone, string> = {
 interface PlayerIdentityCardProps {
   player: Pick<Player, 'id' | 'name' | 'nickname'>;
   balance: number;
+  /** Which stretch the balance covers: "2027 season", "Career". */
+  periodLabel: string;
   games: number;
   currency?: string | null;
   /** The best angle, already written. */
@@ -46,6 +48,7 @@ interface PlayerIdentityCardProps {
 const PlayerIdentityCard = ({
   player,
   balance,
+  periodLabel,
   games,
   currency,
   headline,
@@ -91,7 +94,7 @@ const PlayerIdentityCard = ({
           </div>
 
           <div className="shrink-0">
-            <p className="eyebrow">Career balance</p>
+            <p className="eyebrow">{periodLabel} balance</p>
             <p
               className={cn(
                 'font-display text-display-3 font-extrabold leading-none tracking-tight tnum sm:text-display-2',

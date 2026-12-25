@@ -44,7 +44,7 @@ const PlayerFinePrint = ({ stats, rebuys, currency }: PlayerFinePrintProps) => {
           <div className="min-w-0">
             <h3 className="font-display text-base font-semibold tracking-tight">The fine print</h3>
             <p className="mt-0.5 text-label-sm text-muted-foreground">
-              Buy-ins, cash-outs and the ratios between them. Kept for the export, not for the
+              Career buy-ins, cash-outs and the ratios between them. Kept for the export, not for the
               bragging.
             </p>
           </div>

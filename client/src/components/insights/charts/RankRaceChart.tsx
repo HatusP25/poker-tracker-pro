@@ -20,6 +20,9 @@ import {
 import type { ChartTooltipProps } from '@/components/ui/chart';
 import { playerColor } from '@/lib/viz';
 import { parseLocalDate } from '@/lib/dateUtils';
+import { inWindow } from '@/lib/season';
+import { useSeasonScope } from '@/hooks/useSeasonScope';
+import PeriodSelect from '@/components/filters/PeriodSelect';
 import { buildRankRace, floorKey, focusRankRace, raceHeadline, trueRankKey } from '../rankRace';
 import StorySection from '../StorySection';
 import type { Session } from '@/types';
@@ -58,6 +61,7 @@ const TOP_N = 5;
 const LABEL_CHARS = 8;
 
 interface RankRaceChartProps {
+  groupId: string;
   sessions: Session[];
   /** The night history is still in flight — show the frame, not "no race yet". */
   loading?: boolean;
@@ -111,9 +115,14 @@ const RaceTooltip = ({ payload, ...props }: ChartTooltipProps) => {
   );
 };
 
-const RankRaceChart = ({ sessions, loading = false, kicker }: RankRaceChartProps) => {
+const RankRaceChart = ({ groupId, sessions, loading = false, kicker }: RankRaceChartProps) => {
+  const { periods, value, setValue, window, label } = useSeasonScope(groupId);
   const theme = resolveChartTheme();
-  const race = useMemo(() => focusRankRace(buildRankRace(sessions), TOP_N), [sessions]);
+  const race = useMemo(
+    () =>
+      focusRankRace(buildRankRace(sessions.filter((s) => inWindow(s.date, window))), TOP_N),
+    [sessions, window]
+  );
   // Whose line is isolated. Hover sets it on desktop; tapping a name toggles it.
   const [activeId, setActiveId] = useState<string | null>(null);
   // playerColor is de-conflicted across the registered roster, so a line here
@@ -154,13 +163,14 @@ const RankRaceChart = ({ sessions, loading = false, kicker }: RankRaceChartProps
       title="The Race for #1"
       description="Every night reshuffles the table"
       icon={TrendingUp}
+      action={<PeriodSelect value={value} onChange={setValue} periods={periods} />}
     >
       <ChartFrame
         title={headline}
         description={
           race.floorRank !== null
-            ? `Today's top ${TOP_N}, night by night`
-            : 'Leaderboard position after each completed night'
+            ? `The top ${TOP_N}, night by night · ${label}`
+            : `Leaderboard position after each completed night · ${label}`
         }
         // A 360px void is a lot of room to say "nothing here yet".
         height={isEmpty && !loading ? 'md' : 'lg'}

@@ -8,11 +8,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useGroupContext } from '@/context/GroupContext';
 import { useGroupAngles } from '@/hooks/useAngles';
 import { usePlayersByGroup } from '@/hooks/usePlayers';
-import { useSeasons } from '@/hooks/useSeasons';
+import { useSeasonPeriods } from '@/hooks/useSeasonScope';
 import { useSessionsByGroup } from '@/hooks/useSessions';
 import { exportRankingsCSV } from '@/lib/export';
 import { cn } from '@/lib/utils';
 import { formatCount } from '@/lib/viz';
+import SeasonKickoff from '@/components/seasons/SeasonKickoff';
 import PodiumCard from '@/components/standings/PodiumCard';
 import StandingsCardList from '@/components/standings/StandingsCardList';
 import StandingsControls from '@/components/standings/StandingsControls';
@@ -28,7 +29,6 @@ import {
   isScoped,
   scopeLabel,
   scopePhrase,
-  scopeValue,
   scopeWindow,
   sortByKey,
   toLeaderboardEntries,
@@ -75,10 +75,13 @@ const StandingsTab = () => {
 
   const { data: sessions, isLoading: loadingSessions } = useSessionsByGroup(groupId);
   const { data: players, isLoading: loadingPlayers } = usePlayersByGroup(groupId, true);
-  const { data: seasons } = useSeasons(groupId);
+  const { seasons, periods, current, lastPlayed, isLoading: loadingSeasons } =
+    useSeasonPeriods(groupId);
   const { data: angles } = useGroupAngles(groupId);
 
-  const [scopeRaw, setScopeRaw] = useState(() => scopeValue({ kind: 'timeframe', timeframe: 'all' }));
+  // Null follows the current season, so the board starts over on its own.
+  const [picked, setPicked] = useState<string | null>(null);
+  const scopeRaw = picked ?? current.value;
   const [sort, setSort] = useState<StandingsSortKey>('balance');
   const [direction, setDirection] = useState<SortDirection>('desc');
   const [showDetail, setShowDetail] = useState(false);
@@ -115,7 +118,7 @@ const StandingsTab = () => {
     [board, angles]
   );
 
-  const isLoading = loadingSessions || loadingPlayers;
+  const isLoading = loadingSessions || loadingPlayers || loadingSeasons;
   const podium = board.rows.slice(0, 3);
   const rest = board.rows.slice(3);
   const runnersUp = podium.slice(1);
@@ -159,8 +162,8 @@ const StandingsTab = () => {
     <div className="space-y-6">
       <StandingsControls
         scope={scopeRaw}
-        onScopeChange={setScopeRaw}
-        seasons={seasons}
+        onScopeChange={setPicked}
+        periods={periods}
         sort={sort}
         onSortChange={handleSortChange}
         direction={direction}
@@ -193,7 +196,9 @@ const StandingsTab = () => {
           {/* An empty *window* is a different fact from an empty group, and
            * telling a group of two years' standing to "record a night" because
            * they have not played since Sunday is the wrong answer. */}
-          {isScoped(scope) ? (
+          {scopeRaw === current.value ? (
+            <SeasonKickoff groupId={groupId} current={current} lastPlayed={lastPlayed} />
+          ) : isScoped(scope) ? (
             <EmptyState
               icon={CalendarRange}
               title={`No nights ${scopePhrase(scope)}`}

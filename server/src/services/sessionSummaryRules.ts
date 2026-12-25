@@ -318,7 +318,9 @@ export function computeMilestones(
     }
 
     const rank = rankingsAfter.get(entry.playerId);
-    if (rank && rank <= 3) {
+    // Nobody was ranked before a season's opening night, so making the top 3 on
+    // it is not news.
+    if (rank && rank <= 3 && rankingsBefore.size > 0) {
       const prevRank = rankingsBefore.get(entry.playerId);
       if (!prevRank || prevRank > 3) {
         milestones.push({

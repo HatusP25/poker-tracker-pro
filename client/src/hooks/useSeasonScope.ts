@@ -1,0 +1,48 @@
+import { useMemo, useState } from 'react';
+import { useSeasons } from '@/hooks/useSeasons';
+import { useSessionsByGroup } from '@/hooks/useSessions';
+import { currentPeriod, latestPlayedPeriod, listPeriods, type DateWindow } from '@/lib/season';
+
+export const ALL_TIME = 'range:all';
+
+/** The group's seasons, the one being played, and the newest one with a result in it. */
+export const useSeasonPeriods = (groupId: string) => {
+  const { data: seasons, isLoading: seasonsLoading } = useSeasons(groupId);
+  const { data: sessions, isLoading: sessionsLoading } = useSessionsByGroup(groupId);
+
+  // A tab left open over midnight on New Year moves on at its next render.
+  const today = new Date().toDateString();
+  const derived = useMemo(() => {
+    const periods = listPeriods(seasons, sessions, new Date(today));
+    return {
+      periods,
+      current: currentPeriod(seasons, new Date(today)),
+      lastPlayed: latestPlayedPeriod(periods, sessions),
+    };
+  }, [seasons, sessions, today]);
+
+  return { ...derived, seasons, isLoading: seasonsLoading || sessionsLoading };
+};
+
+const EVERYTHING: DateWindow = { start: null, end: null };
+
+/**
+ * A page's season picker. Untouched, it follows the current season, so seasons
+ * that load after the first render — or a new year — move the default with them.
+ */
+export const useSeasonScope = (groupId: string) => {
+  const season = useSeasonPeriods(groupId);
+  const [picked, setPicked] = useState<string | null>(null);
+
+  const isAllTime = picked === ALL_TIME;
+  const period = season.periods.find((p) => p.value === picked) ?? season.current;
+
+  return {
+    ...season,
+    isAllTime,
+    value: isAllTime ? ALL_TIME : period.value,
+    setValue: setPicked,
+    window: isAllTime ? EVERYTHING : period.window,
+    label: isAllTime ? 'All time' : period.label,
+  };
+};

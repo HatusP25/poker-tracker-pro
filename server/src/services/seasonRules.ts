@@ -78,6 +78,23 @@ export function findOverlap(existing: SeasonRow[], candidate: SeasonRow): Season
   return existing.find((s) => s.id !== candidate.id && overlaps(s, candidate)) ?? null;
 }
 
+/**
+ * The dates of the season a night belongs to: the group's own season if one
+ * covers it, otherwise its calendar year (D-013). In UTC, like session dates.
+ */
+export function seasonRangeFor(
+  seasons: Array<Pick<SeasonRow, 'startDate' | 'endDate'>>,
+  night: Date
+): { start: Date; end: Date } {
+  const custom = seasons.find((s) => s.startDate <= night && night <= s.endDate);
+  if (custom) return { start: custom.startDate, end: custom.endDate };
+  return yearRange(night.getUTCFullYear());
+}
+
+/** A calendar year as whole UTC days, inclusive of both ends. */
+export const yearRange = (year: number): { start: Date; end: Date } =>
+  normaliseRange(`${year}-01-01`, `${year}-12-31`);
+
 /** The season containing `now`, or null if the group is between seasons. */
 export function currentSeason(seasons: SeasonRow[], now: Date): SeasonRow | null {
   const at = now.getTime();

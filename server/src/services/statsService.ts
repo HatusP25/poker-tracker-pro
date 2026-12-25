@@ -35,14 +35,22 @@ export { getTimeframeStart, COMPLETED_SESSION_FILTER } from './statsRules';
  */
 export class StatsService {
   /**
-   * Get comprehensive statistics for a single player
+   * Get comprehensive statistics for a single player: the whole career, or only
+   * the nights inside `range` (inclusive).
    */
-  async getPlayerStats(playerId: string): Promise<PlayerStats> {
+  async getPlayerStats(
+    playerId: string,
+    range?: { start: Date; end: Date }
+  ): Promise<PlayerStats> {
+    const countedSessions = {
+      ...COMPLETED_SESSION_FILTER,
+      ...(range ? { date: { gte: range.start, lte: range.end } } : {}),
+    };
     const player = await prisma.player.findUnique({
       where: { id: playerId },
       include: {
         entries: {
-          where: { session: COMPLETED_SESSION_FILTER },
+          where: { session: countedSessions },
           include: { session: { select: { date: true } } },
         },
         group: { select: { defaultBuyIn: true } },
@@ -57,7 +65,7 @@ export class StatsService {
     // reconstructing them from the buy-in for nights that recorded none.
     const recordedRebuys = await prisma.rebuyEvent.groupBy({
       by: ['sessionId'],
-      where: { playerId, session: COMPLETED_SESSION_FILTER },
+      where: { playerId, session: countedSessions },
       _count: { _all: true },
     });
     const recordedBySession = new Map(recordedRebuys.map((r) => [r.sessionId, r._count._all]));

@@ -4,6 +4,7 @@ import { sessionSummaryService } from '../services/sessionSummaryService';
 import { insightsService } from '../services/insightsService';
 import { banterService } from '../services/banterService';
 import { anglesService } from '../services/anglesService';
+import { normaliseRange } from '../services/seasonRules';
 import { LeaderboardTimeframe } from '../types';
 
 const VALID_LEADERBOARD_TIMEFRAMES: LeaderboardTimeframe[] = ['all', 'year', 'month', 'week'];
@@ -11,7 +12,16 @@ const VALID_LEADERBOARD_TIMEFRAMES: LeaderboardTimeframe[] = ['all', 'year', 'mo
 export const getPlayerStats = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
-    const stats = await statsService.getPlayerStats(id);
+    const { from, to } = req.query;
+    let range: { start: Date; end: Date } | undefined;
+    if (from !== undefined || to !== undefined) {
+      if (typeof from !== 'string' || typeof to !== 'string') {
+        res.status(400).json({ error: 'from and to must be given together, as YYYY-MM-DD' });
+        return;
+      }
+      range = normaliseRange(from, to);
+    }
+    const stats = await statsService.getPlayerStats(id, range);
     res.json(stats);
   } catch (error) {
     next(error);

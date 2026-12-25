@@ -10,6 +10,17 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-25 — Seasons start over by themselves
+
+- **On 1 January the race resets to zero; nothing is deleted.** Standings, the money and #1 races, your
+  balance on Home, player cards and "standings after this night" now cover the current season. Past
+  seasons and all-time are one pick away.
+- The current season is the calendar year, or a season defined in Settings when one covers today.
+- Before a season's first night, the board names last season's champion, and Poker Wrapped stays on
+  last season.
+- The Belt, Hall of Fame, achievements, rivalries, stories and streaks carry over.
+- **Fixed:** Home's "top of the table" ignored the nights floor, so it could disagree with Standings.
+
 ### 2026-12-25 — One error no longer takes down the whole app
 
 - **Fixed:** any drawing error used to leave a blank screen. Now only the part that failed shows a
