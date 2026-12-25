@@ -10,6 +10,11 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-25 — Live screen buttons no longer hidden on phones
+
+- **Fixed:** Rebuy, Add Player and End Session sat underneath the bottom tab bar on a phone. They now
+  stay pinned just above it.
+
 ### 2026-12-24 — Hand odds on the live screen
 
 - **All in? Tap Hand odds on the live session screen.** Pick who is in, enter everyone's cards, and
