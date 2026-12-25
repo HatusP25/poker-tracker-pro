@@ -9,6 +9,10 @@ import { clearEffects, holdSound, isMuted, setMuted, unlockSound } from './stage
 import { enterMusic, leaveMusic, loadMusic, playMusic, resumeMusic } from './stage/music';
 import { clatter, count, lights, rewind, riffle, smash, stamp } from './stage/sound';
 
+// GSAP counts any frame over 500 ms as 33 ms, so on a machine that slow a slide
+// would never end. Count up to half a second instead and the show keeps moving.
+gsap.ticker.lagSmoothing(500, 500);
+
 /**
  * The player: one slide at a time over a stage that never unmounts.
  *

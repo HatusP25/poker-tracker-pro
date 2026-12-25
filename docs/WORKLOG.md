@@ -16,6 +16,8 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
   adds the column and nothing else), set through `PATCH /api/groups/:id`. Client: `useWrappedEnabled`
   hides the entry points, `useWrappedGate` holds the pages, `components/wrapped/WrappedRelease` is the
   Settings card and `WrappedLocked` the "Not yet" page. `?preview=1` skips the gate.
+- **CI only:** without a GPU the runner took over 500 ms a frame, which GSAP's default lag smoothing
+  counts as 33 ms, so slides never ended. `WrappedShow` now counts up to 500 ms.
 - **Gate is in the client.** `GET …/wrapped` still answers, like every other read (SECURITY F-06).
 
 ## 2026-12-25 — Hand odds page
