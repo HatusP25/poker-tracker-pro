@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { insightsApi } from '@/lib/api';
+import type { SeasonPeriod } from '@/lib/season';
 
 export const useRecords = (groupId: string) =>
   useQuery({
@@ -22,11 +23,11 @@ export const useForm = (groupId: string) =>
     enabled: !!groupId,
   });
 
-export const useSeasonRecap = (groupId: string, year: number) =>
+export const useSeasonRecap = (groupId: string, year: number | null) =>
   useQuery({
     queryKey: ['insights', 'season', groupId, year],
-    queryFn: async () => (await insightsApi.getSeasonRecap(groupId, year)).data,
-    enabled: !!groupId,
+    queryFn: async () => (await insightsApi.getSeasonRecap(groupId, year!)).data,
+    enabled: !!groupId && year !== null,
   });
 
 /** Recap for a group-defined season rather than a calendar year. */
@@ -45,6 +46,13 @@ export const useWrapped = (groupId: string, period: { year?: string; seasonId?: 
     queryFn: async () => (await insightsApi.getWrapped(groupId, period)).data,
     enabled: !!groupId,
   });
+
+/** Whichever of the two a season is. Undefined asks for nothing. */
+export const usePeriodRecap = (groupId: string, period: SeasonPeriod | undefined) => {
+  const byYear = useSeasonRecap(groupId, period?.year ?? null);
+  const bySeason = useSeasonRecapForSeason(groupId, period?.seasonId ?? null);
+  return period?.seasonId ? bySeason : byYear;
+};
 
 export const useBelt = (groupId: string) =>
   useQuery({

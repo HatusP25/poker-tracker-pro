@@ -12,7 +12,11 @@ import { useGroupAngles, usePlayerAngles } from '@/hooks/useAngles';
 import { useWrappedEnabled } from '@/hooks/useGroups';
 import { usePlayer, usePlayersByGroup } from '@/hooks/usePlayers';
 import { usePlayerPerformanceTrend, usePlayerStats } from '@/hooks/useStats';
+import { useSeasonScope } from '@/hooks/useSeasonScope';
 import { useSessionsByGroup } from '@/hooks/useSessions';
+import { pointsInWindow } from '@/lib/season';
+import PeriodSelect from '@/components/filters/PeriodSelect';
+import { buildStandings } from '@/components/standings/standingsRules';
 import { exportPlayerStatsCSV } from '@/lib/export';
 import { angleCopy, pickStory, storyDate, storyName } from '@/lib/playerStory';
 import { formatPercent } from '@/lib/viz/money';
@@ -90,12 +94,27 @@ const PlayerTab = () => {
   const released = useWrappedEnabled(groupId);
   const { data: groupAngles, isLoading: groupAnglesLoading } = useGroupAngles(groupId);
   const { data: angles, isLoading: anglesLoading } = usePlayerAngles(groupId, id);
+  const season = useSeasonScope(groupId);
+  // Career stats feed the streak, the fine print and the export; the season's
+  // feed everything the race is about.
   const { data: stats, isLoading: statsLoading } = usePlayerStats(id ?? '');
+  const { data: seasonStats } = usePlayerStats(id ?? '', season.window);
   const { data: player } = usePlayer(id ?? '');
   const { data: trend, isLoading: trendLoading } = usePlayerPerformanceTrend(id ?? '');
   const { data: sessions } = useSessionsByGroup(groupId);
 
   const players = useMemo(() => roster ?? [], [roster]);
+  const arcPoints = useMemo(() => pointsInWindow(trend ?? [], season.window), [trend, season.window]);
+
+  const seasonRows = useMemo(() => {
+    const board = buildStandings({
+      sessions,
+      players,
+      window: season.current.window,
+      minGames: 1,
+    });
+    return new Map([...board.rows, ...board.absent].map((row) => [row.playerId, row]));
+  }, [sessions, players, season.current]);
 
   const subject = useMemo(
     () =>
@@ -111,9 +130,9 @@ const PlayerTab = () => {
 
   const facts = useMemo(() => {
     const list: string[] = [];
-    if (stats && stats.totalGames > 0) {
+    if (seasonStats && seasonStats.totalGames > 0) {
       list.push(
-        `${stats.winningSessionsCount}W · ${stats.losingSessionsCount}L · ${stats.breakEvenSessionsCount}E`
+        `${seasonStats.winningSessionsCount}W · ${seasonStats.losingSessionsCount}L · ${seasonStats.breakEvenSessionsCount}E`
       );
     }
     if (angles) {
@@ -129,7 +148,7 @@ const PlayerTab = () => {
     // reachable from the Players tab, which is where they are managed.
     if (player && !player.isActive) list.push('No longer on the active roster');
     return list;
-  }, [angles, stats, player]);
+  }, [angles, seasonStats, player]);
 
   const handleExport = () => {
     if (!subject || !stats) return;
@@ -161,8 +180,10 @@ const PlayerTab = () => {
       <PlayerPicker
         players={players}
         angles={groupAngles?.players ?? []}
+        season={seasonRows}
+        seasonLabel={season.current.label}
         currency={currency}
-        loading={rosterLoading || groupAnglesLoading}
+        loading={rosterLoading || groupAnglesLoading || season.isLoading}
       />
     );
   }
@@ -197,22 +218,24 @@ const PlayerTab = () => {
     );
   }
 
-  const games = angles?.games ?? stats?.totalGames ?? 0;
-  const balance = angles?.balance ?? stats?.balance ?? 0;
-  const arcPoints = trend ?? [];
 
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PlayerSwitcher players={players} activeId={id} className="min-w-0 sm:flex-1" />
-        <div className="flex gap-2 self-start sm:self-auto">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {/* Active players only, the same cast the show has (D-010). */}
-          {released && player?.isActive && games > 0 && (
+          {released && player?.isActive && !!stats?.totalGames && (
             <Link to={`/wrapped/${groupId}/${id}`} className={buttonVariants({ size: 'sm' })}>
               <Play className="mr-2 h-4 w-4 fill-current" aria-hidden />
               Wrapped
             </Link>
           )}
+          <PeriodSelect
+            value={season.value}
+            onChange={season.setValue}
+            periods={season.periods}
+          />
           <Button variant="outline" size="sm" onClick={handleExport} disabled={!stats}>
             <Download className="mr-2 h-4 w-4" aria-hidden />
             Export CSV
@@ -220,11 +243,14 @@ const PlayerTab = () => {
         </div>
       </div>
 
-      {subject && (
+      {!seasonStats && <Skeleton className="h-64 w-full rounded-lg" />}
+
+      {subject && seasonStats && (
         <PlayerIdentityCard
           player={subject}
-          balance={balance}
-          games={games}
+          balance={seasonStats.balance}
+          periodLabel={season.isAllTime ? 'Career' : season.label}
+          games={seasonStats.totalGames}
           currency={currency}
           headline={headlineCopy}
           headlineTone={headline?.tone ?? 'neutral'}
@@ -261,9 +287,11 @@ const PlayerTab = () => {
         />
       </Suspense>
 
-      {stats && (
+      {stats && seasonStats && (
         <PlayerRecordPanel
-          stats={stats}
+          stats={seasonStats}
+          currentStreak={stats.currentStreak}
+          seasonLabel={season.isAllTime ? null : season.label}
           attendance={angles?.attendance ?? null}
           drought={angles?.drought ?? null}
           departures={angles?.departures ?? null}

@@ -229,7 +229,28 @@ Full design: [docs/superpowers/specs/2026-12-24-hand-odds-design.md](superpowers
 
 ---
 
-## D-013 — Poker Wrapped may spend bytes the rest of the app may not (2026-12-10, accepted)
+## D-013 — The current season is derived, and competitive surfaces default to it (2026-12-25, accepted)
+
+**Context:** The group plays yearly seasons, but almost every surface defaulted to all-time, so 2027
+would have been added on top of 2026.
+
+**Decision:** The current season is the group-defined season covering today, else the calendar year.
+Standings, Trends over time, the Race for #1, Home balances, player balance/record/arc and the night's
+standings default to it. Records, achievements, rivalries, stories, streaks and **The Belt** span
+seasons; the group's champion carries the belt into the new year.
+
+**Alternatives rejected:** creating each season by hand (someone has to remember); archiving the old
+year (endangers the history).
+
+**Consequences:** No stored state (D-004): the turn of the year needs no job or deploy. "Today" is the
+viewer's clock; a night's season comes from its stored date. Any new competitive surface should use
+`useSeasonScope`.
+
+Full design: [docs/superpowers/specs/2026-12-25-automatic-seasons-design.md](superpowers/specs/2026-12-25-automatic-seasons-design.md).
+
+---
+
+## D-014 — Poker Wrapped may spend bytes the rest of the app may not (2026-12-10, accepted)
 
 **Context:** The app has kept a tight dependency budget (no animation library, Recharts kept off the
 home route). Wrapped was asked to look amazing on a MacBook Pro, with dependencies allowed.
@@ -244,7 +265,7 @@ players only (D-010), and leaves all copy to the client (D-007).
 
 ---
 
-## D-014 — Wrapped's roast may swear (2026-12-10, accepted)
+## D-015 — Wrapped's roast may swear (2026-12-10, accepted)
 
 **Context:** The owner asked for a properly funny section, "banter between friends", with cursing.
 
@@ -257,7 +278,7 @@ Copy elsewhere in the app stays as it was.
 
 ---
 
-## D-015 — Poker Wrapped is released by hand, per group (2026-12-25, accepted)
+## D-016 — Poker Wrapped is released by hand, per group (2026-12-25, accepted)
 
 **Context:** The owner wants Wrapped live in production but unseen until they show it to the group.
 

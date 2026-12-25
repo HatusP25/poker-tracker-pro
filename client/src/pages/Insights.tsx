@@ -53,6 +53,7 @@ const Insights = () => {
 
       <RecordsModule groupId={groupId} kicker="01 · All time" />
       <RankRaceChart
+        groupId={groupId}
         sessions={sessions ?? []}
         loading={sessionsLoading}
         kicker="02 · The chase"

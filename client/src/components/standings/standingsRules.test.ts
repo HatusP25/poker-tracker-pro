@@ -472,3 +472,38 @@ describe('toLeaderboardEntries', () => {
     expect(entry.currentStreak).toEqual({ type: 'win', count: 1 });
   });
 });
+
+describe('a calendar-year season', () => {
+  const scope = { kind: 'year', year: 2027 } as const;
+
+  it('round-trips and names itself', () => {
+    expect(parseScopeValue(scopeValue(scope), [])).toEqual(scope);
+    expect(scopeLabel(scope)).toBe('2027 season');
+    expect(absentDescription(scope)).toBe('No nights in the 2027 season');
+    expect(isScoped(scope)).toBe(true);
+  });
+
+  it('starts balances over but keeps a streak running across New Year', () => {
+    const sessions = [
+      session('s1', '2026-12-18T00:00:00.000Z', { p1: [10, 30], p2: [10, 0] }),
+      session('s2', '2026-12-31T00:00:00.000Z', { p1: [10, 30], p2: [10, 0] }),
+      session('s3', '2027-01-01T00:00:00.000Z', { p1: [10, 15], p2: [10, 5] }),
+    ];
+    const roster = [player('p1', 'Ana'), player('p2', 'Bo')];
+    const boardFor = (year: number) =>
+      buildStandings({
+        sessions,
+        players: roster,
+        window: scopeWindow({ kind: 'year', year }),
+        minGames: 1,
+      });
+
+    const ana = byId(boardFor(2027).rows, 'p1');
+    expect(ana).toMatchObject({ balance: 5, totalGames: 1 });
+    expect(ana.currentStreak).toEqual({ type: 'win', count: 3 });
+
+    // Looking back at 2026, the run is as it stood when that season closed.
+    expect(byId(boardFor(2026).rows, 'p1').currentStreak).toEqual({ type: 'win', count: 2 });
+    expect(boardFor(2028).absent).toHaveLength(2);
+  });
+});

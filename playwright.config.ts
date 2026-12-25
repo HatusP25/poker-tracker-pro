@@ -33,8 +33,8 @@ export default defineConfig({
       NODE_ENV: 'production',
       PORT,
       DATABASE_URL: E2E_DATABASE_URL,
-      // Every test shares one IP, so together they trip the limit real users never reach.
-      RATE_LIMIT_MAX: '10000',
+      // The whole suite is one client; a real one never makes this many requests.
+      RATE_LIMIT_MAX: '5000',
     },
   },
 });

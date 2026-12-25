@@ -272,3 +272,72 @@ describe('seasons in backups', () => {
     expect(names).toEqual(['A Season', 'B Season']);
   });
 });
+
+describe('a new season starts over', () => {
+  /** Dave owns 2026; Ana wins the first night of 2027. */
+  async function acrossNewYear() {
+    const { group, ana, dave } = await seedGroup();
+    const day = (date: string, winner: string, loser: string, amount: number) =>
+      prisma.session.create({
+        data: {
+          groupId: group.id,
+          // Midnight UTC, as the app stores it: the instant the boundary turns on.
+          date: new Date(date),
+          status: 'COMPLETED',
+          entries: {
+            create: [
+              { playerId: winner, buyIn: 20, cashOut: 20 + amount },
+              { playerId: loser, buyIn: 20, cashOut: 20 - amount },
+            ],
+          },
+        },
+      });
+    await day('2026-06-01', dave.id, ana.id, 20);
+    const eve = await day('2026-12-31', dave.id, ana.id, 20);
+    const opener = await day('2027-01-01', ana.id, dave.id, 5);
+    return { group, ana, dave, eve, opener };
+  }
+
+  const summaryOf = async (sessionId: string, groupId: string) =>
+    (await request(app).get(`/api/stats/sessions/${sessionId}/summary?groupId=${groupId}`)).body;
+
+  it('ranks each night inside its own season', async () => {
+    const { group, ana, eve, opener } = await acrossNewYear();
+    const rankOf = (summary: any) =>
+      summary.rankingChanges.find((c: any) => c.playerId === ana.id);
+
+    expect(rankOf(await summaryOf(eve.id, group.id))).toMatchObject({ oldRank: 2, newRank: 2 });
+    // $35 down on her career, but first in 2027.
+    expect(rankOf(await summaryOf(opener.id, group.id))).toMatchObject({ oldRank: 0, newRank: 1 });
+  });
+
+  it('follows a custom season across New Year', async () => {
+    const { group, ana, opener } = await acrossNewYear();
+    await makeSeason(group.id, 'Winter', '2026-12-01', '2027-02-28');
+    const summary = await summaryOf(opener.id, group.id);
+    expect(summary.rankingChanges.find((c: any) => c.playerId === ana.id).newRank).toBe(2);
+  });
+
+  it('recaps each calendar year on its own side of midnight', async () => {
+    const { group } = await acrossNewYear();
+    const recap = async (year: number) =>
+      (await request(app).get(`/api/stats/groups/${group.id}/season?year=${year}`)).body;
+
+    expect(await recap(2026)).toMatchObject({ totalSessions: 2, champion: { playerName: 'Dave' } });
+    expect(await recap(2027)).toMatchObject({ totalSessions: 1, champion: { playerName: 'Ana' } });
+  });
+
+  it('limits player stats to a range, and leaves the career alone without one', async () => {
+    const { ana } = await acrossNewYear();
+    const stats = (query = '') => request(app).get(`/api/stats/players/${ana.id}/stats${query}`);
+
+    expect((await stats()).body).toMatchObject({ totalGames: 3, balance: -35 });
+    expect((await stats('?from=2027-01-01&to=2027-12-31')).body).toMatchObject({
+      totalGames: 1,
+      balance: 5,
+    });
+    expect((await stats('?from=2028-01-01&to=2028-12-31')).body.totalGames).toBe(0);
+    expect((await stats('?from=2027-01-01')).status).toBe(400);
+    expect((await stats('?from=nope&to=2027-12-31')).status).toBe(400);
+  });
+});

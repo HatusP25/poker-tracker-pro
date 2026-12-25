@@ -1,12 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { statsApi } from '@/lib/api';
+import { toDateParam, type DateWindow } from '@/lib/season';
 import type { LeaderboardTimeframe } from '@/types';
 
-export const usePlayerStats = (playerId: string) => {
+/** Career figures, or one season's when given its window. */
+export const usePlayerStats = (playerId: string, window?: DateWindow) => {
+  const from = toDateParam(window?.start ?? null);
+  const to = toDateParam(window?.end ?? null);
   return useQuery({
-    queryKey: ['stats', 'player', playerId],
+    queryKey: ['stats', 'player', playerId, from, to],
     queryFn: async () => {
-      const response = await statsApi.getPlayerStats(playerId);
+      const response = await statsApi.getPlayerStats(playerId, { from, to });
       return response.data;
     },
     enabled: !!playerId,

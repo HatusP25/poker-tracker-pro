@@ -55,11 +55,12 @@ export const completedSessions = <T extends TrendSession>(
 
 export type TrendRange = '30d' | '90d' | '1y' | 'all';
 
-export const TREND_RANGES: ReadonlyArray<{ value: TrendRange; label: string; short: string }> = [
-  { value: '30d', label: 'Last 30 days', short: '30d' },
-  { value: '90d', label: 'Last 90 days', short: '90d' },
-  { value: '1y', label: 'Last year', short: '1y' },
-  { value: 'all', label: 'All time', short: 'All' },
+export const TREND_RANGES: ReadonlyArray<{ value: TrendRange; label: string }> = [
+  { value: 'all', label: 'All time' },
+  { value: '30d', label: 'Last 30 days' },
+  { value: '90d', label: 'Last 90 days' },
+  // Not "Last year", which now reads as last season.
+  { value: '1y', label: 'Last 12 months' },
 ];
 
 const RANGE_DAYS: Record<Exclude<TrendRange, 'all'>, number> = {

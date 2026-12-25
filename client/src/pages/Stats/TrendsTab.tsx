@@ -9,14 +9,15 @@ import MoneyRaceChart from '@/components/analytics/MoneyRaceChart';
 import NightSwingChart from '@/components/analytics/NightSwingChart';
 import SplitMatrix from '@/components/analytics/SplitMatrix';
 import SplitDimensionToggle from '@/components/analytics/SplitDimensionToggle';
-import RangeToggle from '@/components/analytics/RangeToggle';
+import PeriodSelect from '@/components/filters/PeriodSelect';
+import { useSeasonPeriods } from '@/hooks/useSeasonScope';
+import { inWindow } from '@/lib/season';
 import { formatLocalDate } from '@/lib/dateUtils';
 import {
   completedSessions,
   summariseTrends,
   withinRange,
   TREND_RANGES,
-  type TrendRange,
 } from '@/lib/trends';
 import { formatCount, formatMoney } from '@/lib/viz';
 import type { SplitDimension } from '@/types';
@@ -72,10 +73,13 @@ const TrendsTab = () => {
   const groupId = selectedGroup?.id ?? '';
   const currency = selectedGroup?.currency;
 
-  const [range, setRange] = useState<TrendRange>('all');
+  // A season or a rolling range; null follows the current season.
+  const { periods, current, isLoading: seasonsLoading } = useSeasonPeriods(groupId);
+  const [picked, setPicked] = useState<string | null>(null);
+  const range = TREND_RANGES.find((option) => `range:${option.value}` === picked);
+  const period = periods.find((p) => p.value === picked) ?? current;
   const [dimension, setDimension] = useState<SplitDimension>('dayOfWeek');
-  const rangeLabel =
-    TREND_RANGES.find((option) => option.value === range)?.label ?? 'All time';
+  const rangeLabel = range ? range.label.toLowerCase() : period.label;
 
   const { data: allSessions, isLoading: sessionsLoading } = useSessionsByGroup(groupId);
   const { data: angles, isLoading: anglesLoading } = useGroupAngles(groupId);
@@ -84,7 +88,13 @@ const TrendsTab = () => {
   // `cashOut = 0` for everyone still at the table, so an unfiltered chart plots
   // the whole table as a total loss (D-006).
   const completed = useMemo(() => completedSessions(allSessions), [allSessions]);
-  const sessions = useMemo(() => withinRange(completed, range), [completed, range]);
+  const sessions = useMemo(
+    () =>
+      range
+        ? withinRange(completed, range.value)
+        : completed.filter((session) => inWindow(session.date, period.window)),
+    [completed, range, period]
+  );
   const summary = useMemo(() => summariseTrends(sessions), [sessions]);
 
   if (!selectedGroup) {
@@ -97,7 +107,7 @@ const TrendsTab = () => {
     );
   }
 
-  const loading = sessionsLoading;
+  const loading = sessionsLoading || seasonsLoading;
 
   return (
     <div className="space-y-10">
@@ -106,14 +116,21 @@ const TrendsTab = () => {
           eyebrow="Over time"
           title="The story so far"
           hint="Cumulative profit and the shape of each night."
-          action={<RangeToggle value={range} onChange={setRange} />}
+          action={
+            <PeriodSelect
+              value={range ? `range:${range.value}` : period.value}
+              onChange={setPicked}
+              periods={periods}
+              ranges={TREND_RANGES.map(({ value, label }) => ({ value: `range:${value}`, label }))}
+            />
+          }
         />
 
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <StatTile
             label="Nights"
             value={formatCount(summary.nights)}
-            hint={rangeLabel.toLowerCase()}
+            hint={rangeLabel}
             icon={CalendarRange}
             loading={loading}
             className="animate-rise stagger-1"
@@ -167,14 +184,14 @@ const TrendsTab = () => {
           sessions={sessions}
           currency={currency}
           loading={loading}
-          rangeLabel={rangeLabel.toLowerCase()}
+          rangeLabel={rangeLabel}
         />
 
         <NightSwingChart
           sessions={sessions}
           currency={currency}
           loading={loading}
-          rangeLabel={rangeLabel.toLowerCase()}
+          rangeLabel={rangeLabel}
         />
       </section>
 

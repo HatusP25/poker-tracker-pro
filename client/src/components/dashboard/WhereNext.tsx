@@ -6,7 +6,9 @@ import { PlayerChip } from '@/components/ui/player-chip';
 import { formatMoney } from '@/lib/viz/money';
 import { moneySign, SIGN_TEXT_CLASS } from '@/lib/viz/sign';
 import { stagger } from './stagger';
-import type { DashboardStats, Player } from '@/types';
+import { usePeriodRecap } from '@/hooks/useInsights';
+import { periodPhrase, type SeasonPeriod } from '@/lib/season';
+import type { StandingsRow } from '@/components/standings/standingsRules';
 
 /**
  * The way out of the home screen.
@@ -18,8 +20,11 @@ import type { DashboardStats, Player } from '@/types';
  */
 
 interface WhereNextProps {
-  stats: DashboardStats | undefined;
-  players: Player[];
+  groupId: string;
+  /** The current season's board, exactly as the Standings tab ranks it. */
+  rows: StandingsRow[];
+  season: SeasonPeriod;
+  lastPlayed: SeasonPeriod | undefined;
   currency?: string | null;
   loading?: boolean;
 }
@@ -47,18 +52,20 @@ const DOORS = [
   },
 ] as const;
 
-const WhereNext = ({ stats, players, currency, loading }: WhereNextProps) => {
-  const leader = stats?.topPlayers?.[0];
-  const runnerUp = stats?.topPlayers?.[1];
+const WhereNext = ({ groupId, rows, season, lastPlayed, currency, loading }: WhereNextProps) => {
+  const [leader, runnerUp] = rows;
+  // Only a season nobody has played yet needs last season's champion.
+  const waiting = !!lastPlayed && lastPlayed.value !== season.value;
+  const { data: recap } = usePeriodRecap(groupId, waiting ? lastPlayed : undefined);
+  const champion = recap?.champion;
   const margin = leader && runnerUp ? leader.balance - runnerUp.balance : null;
-  const roster = leader ? players.find((p) => p.id === leader.playerId) : undefined;
 
   return (
     <section className="grid gap-4">
       <Card interactive>
         <Link to="/stats/standings" className="flex h-full flex-col p-5">
           <div className="flex items-start justify-between gap-3">
-            <span className="eyebrow">Top of the table</span>
+            <span className="eyebrow">Top of the table · {season.label}</span>
             <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           </div>
 
@@ -68,7 +75,7 @@ const WhereNext = ({ stats, players, currency, loading }: WhereNextProps) => {
             <>
               <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <PlayerChip
-                  player={{ id: leader.playerId, name: leader.playerName, nickname: roster?.nickname }}
+                  player={{ id: leader.playerId, name: leader.playerName, nickname: leader.nickname }}
                   surface="story"
                   size="lg"
                 />
@@ -82,13 +89,22 @@ const WhereNext = ({ stats, players, currency, loading }: WhereNextProps) => {
               </div>
               <p className="mt-2 text-label text-muted-foreground">
                 {margin !== null && runnerUp
-                  ? `Clear of ${runnerUp.playerName} by ${formatMoney(margin, { currency })} across ${leader.totalGames} nights.`
-                  : `${leader.totalGames} nights played.`}
+                  ? `Clear of ${runnerUp.playerName} by ${formatMoney(margin, { currency })} across ${leader.totalGames} ${leader.totalGames === 1 ? 'night' : 'nights'}.`
+                  : `${leader.totalGames} ${leader.totalGames === 1 ? 'night' : 'nights'} played.`}
               </p>
             </>
           ) : (
             <p className="mt-3 text-label text-muted-foreground">
-              Nobody has a balance yet. The standings fill in from the first night.
+              {waiting
+                ? `Everyone's back to zero.${
+                    champion
+                      ? ` ${champion.playerName} won ${periodPhrase(lastPlayed)} with ${formatMoney(
+                          champion.value,
+                          { currency, signed: true }
+                        )}.`
+                      : ''
+                  } The next night starts the new race.`
+                : 'Nobody is ranked yet. The standings fill in from the first night.'}
             </p>
           )}
 

@@ -11,7 +11,7 @@ const year = new Date().getFullYear();
 
 type Api = Parameters<typeof seedGroup>[0];
 
-/** What the switch in Settings does. The show is hidden until then (D-015). */
+/** What the switch in Settings does. The show is hidden until then (D-016). */
 async function release(request: Api, groupId: string) {
   const res = await request.patch(`/api/groups/${groupId}`, { data: { wrappedEnabled: true } });
   expect(res.ok()).toBeTruthy();

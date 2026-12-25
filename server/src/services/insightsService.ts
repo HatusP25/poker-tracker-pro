@@ -19,7 +19,7 @@ import {
   SeasonSuperlative,
 } from '../types/insights';
 import { withDerivedRebuyEvents } from '../utils/rebuys';
-import { previousSeason } from './seasonRules';
+import { previousSeason, yearRange } from './seasonRules';
 import { filterRowsToActive, fetchActivePlayerIds } from './activeRoster';
 
 /**
@@ -587,10 +587,10 @@ export class InsightsService {
    * groups that have not defined any seasons.
    */
   async getSeasonRecap(groupId: string, year: number): Promise<SeasonRecap> {
-    const start = new Date(year, 0, 1);
-    const end = new Date(year, 11, 31, 23, 59, 59);
-    const prevStart = new Date(year - 1, 0, 1);
-    const prevEnd = new Date(year - 1, 11, 31, 23, 59, 59);
+    // UTC bounds, because session dates are: local ones moved 1 January into the
+    // old year on any server west of UTC.
+    const { start, end } = yearRange(year);
+    const { start: prevStart, end: prevEnd } = yearRange(year - 1);
 
     const [periodRows, previousRows] = await Promise.all([
       fetchSessionRows(groupId, { gte: start, lte: end }),

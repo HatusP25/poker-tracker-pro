@@ -10,7 +10,7 @@ import { useGroup, useUpdateGroup } from '@/hooks/useGroups';
 import { cn } from '@/lib/utils';
 
 /**
- * The Settings switch for Poker Wrapped (D-015). Off for every group until
+ * The Settings switch for Poker Wrapped (D-016). Off for every group until
  * somebody releases it. The preview sits inside the dialog, a step away from
  * anyone who is only scrolling past, because it gives the whole show away.
  */

@@ -24,11 +24,21 @@ import type { PlayerAngles, Player } from '@/types';
 interface PlayerPickerProps {
   players: Pick<Player, 'id' | 'name' | 'nickname'>[];
   angles: PlayerAngles[];
+  /** The current season's figures, by player id. */
+  season: ReadonlyMap<string, { balance: number; totalGames: number }>;
+  seasonLabel: string;
   currency?: string | null;
   loading?: boolean;
 }
 
-const PlayerPicker = ({ players, angles, currency, loading = false }: PlayerPickerProps) => {
+const PlayerPicker = ({
+  players,
+  angles,
+  season,
+  seasonLabel,
+  currency,
+  loading = false,
+}: PlayerPickerProps) => {
   if (loading) {
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -69,8 +79,8 @@ const PlayerPicker = ({ players, angles, currency, loading = false }: PlayerPick
           const copy = headline
             ? angleCopy(headline, { name: storyName(player), currency })
             : null;
-          const balance = data?.balance ?? 0;
-          const games = data?.games ?? 0;
+          const balance = season.get(player.id)?.balance ?? 0;
+          const games = season.get(player.id)?.totalGames ?? 0;
           const color = playerColor(player.id);
 
           return (
@@ -98,7 +108,7 @@ const PlayerPicker = ({ players, angles, currency, loading = false }: PlayerPick
                         {player.name}
                       </p>
                       <p className="text-caption text-muted-foreground tnum">
-                        {games} {games === 1 ? 'night' : 'nights'}
+                        {games} {games === 1 ? 'night' : 'nights'} · {seasonLabel}
                       </p>
                     </div>
                   </div>

@@ -16,8 +16,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useSeasonRecap, useSeasonRecapForSeason } from '@/hooks/useInsights';
-import { useSeasons } from '@/hooks/useSeasons';
 import { useWrappedEnabled } from '@/hooks/useGroups';
+import { useSeasonPeriods } from '@/hooks/useSeasonScope';
 import { usePlayersByGroup } from '@/hooks/usePlayers';
 import { useGroupContext } from '@/context/GroupContext';
 import { formatMoney, moneyTextClass } from '@/lib/viz';
@@ -98,7 +98,7 @@ const RecapSkeleton = () => (
 const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
-  const { data: seasons = [] } = useSeasons(groupId);
+  const { seasons = [], current, lastPlayed, isLoading: seasonsLoading } = useSeasonPeriods(groupId);
   const { data: roster = [] } = usePlayersByGroup(groupId, true);
   const { selectedGroup } = useGroupContext();
   const released = useWrappedEnabled(groupId);
@@ -107,11 +107,15 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
   // One picker for both kinds of period: a group-defined season, or a calendar
   // year. Seasons lead when the group has any; otherwise it reads exactly as it
   // did before seasons existed.
-  const [selection, setSelection] = useState<string>(`year:${currentYear}`);
+  //
+  // Untouched, it opens on the newest season with a night in it: in January
+  // that is still last year's story, until the new season has one to tell.
+  const [picked, setPicked] = useState<string | null>(null);
+  const selection = picked ?? (lastPlayed ?? current).value;
   const seasonId = selection.startsWith('season:') ? selection.slice(7) : null;
   const year = selection.startsWith('year:') ? parseInt(selection.slice(5)) : currentYear;
 
-  const yearRecap = useSeasonRecap(groupId, year);
+  const yearRecap = useSeasonRecap(groupId, seasonsLoading || seasonId ? null : year);
   const seasonRecap = useSeasonRecapForSeason(groupId, seasonId);
   const { data, isLoading } = seasonId ? seasonRecap : yearRecap;
 
@@ -158,7 +162,7 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
               filename={`poker-wrapped-${data.period}.png`}
             />
           )}
-          <Select value={selection} onValueChange={setSelection}>
+          <Select value={selection} onValueChange={setPicked}>
             <SelectTrigger aria-label="Period" className="h-9 w-[150px]">
               <SelectValue />
             </SelectTrigger>
@@ -186,7 +190,7 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
         </div>
       }
     >
-      {isLoading ? (
+      {isLoading || seasonsLoading ? (
         <RecapSkeleton />
       ) : !data || data.totalSessions === 0 ? (
         <Card>

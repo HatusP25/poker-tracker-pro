@@ -3,7 +3,7 @@ import request from 'supertest';
 import app from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
 
-/** Poker Wrapped stays hidden until someone releases it to the group (D-015). */
+/** Poker Wrapped stays hidden until someone releases it to the group (D-016). */
 
 const makeGroup = (name = 'Switch Group') =>
   prisma.group.create({ data: { name, defaultBuyIn: 5 } });

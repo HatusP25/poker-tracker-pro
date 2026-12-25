@@ -20,6 +20,22 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 - **e2e:** merged with main's tests, the suite passed 300 requests a minute from one address and got
   429s, so the e2e server now sets `RATE_LIMIT_MAX`. Production keeps 300.
 
+## 2026-12-25 — Automatic seasons
+
+**Why** Surfaces defaulted to all-time, so 2027 would have stacked on 2026. See DECISIONS D-013.
+
+**What**
+- `client/src/lib/season.ts` — which season it is, which are offered, date windows. `useSeasonScope` and
+  `PeriodSelect` apply it to Standings, Trends, Race for #1 and the player card; `RangeToggle` is gone.
+- Home ranks with `buildStandings`, not the dashboard payload's all-time `topPlayers`.
+- `seasonRangeFor` (server) scopes night rankings; "Made it to top 3" is skipped on an opening night.
+- `GET /stats/players/:id/stats` accepts `from` and `to`. Calendar-year recaps use UTC bounds.
+- The e2e server raises `RATE_LIMIT_MAX`; the suite had reached the 300/min default. Production keeps it.
+- No schema change; still computed on read.
+
+**Verification** (merged with hand odds) Server unit 377 ✓, integration 182 ✓, client 503 ✓, e2e 29 ✓ (three new, with a faked
+clock across New Year), both typechecks ✓.
+
 ## 2026-12-25 — Error containment, and hand odds under stress
 
 - **Found:** the app had no error boundary, so any render error blanked it. Reproduced by blocking
