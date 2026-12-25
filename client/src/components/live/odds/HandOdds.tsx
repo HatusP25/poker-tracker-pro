@@ -35,7 +35,7 @@ const HandOdds = memo(({ entries = [] }: HandOddsProps) => {
   const [state, dispatch] = useReducer(handReducer, emptyHand);
 
   const hand = useMemo(() => readyHand(state), [state]);
-  const { streets, failed } = useHandOdds(hand);
+  const { streets, failed, retry } = useHandOdds(hand);
   const current = streets?.[streets.length - 1] ?? null;
   const calculating = hand !== null && !streets && !failed;
 
@@ -63,7 +63,7 @@ const HandOdds = memo(({ entries = [] }: HandOddsProps) => {
         : 'Flop odds until the turn is in.';
 
   const headline = failed
-    ? 'Couldn’t work out the odds. Change a card to try again.'
+    ? 'Couldn’t work out the odds.'
     : streets
       ? verdict(streets, names)
       : calculating
@@ -101,6 +101,11 @@ const HandOdds = memo(({ entries = [] }: HandOddsProps) => {
             <p aria-live="polite" data-testid="odds-verdict" className="min-h-10 text-sm font-medium">
               {headline}
             </p>
+            {failed && (
+              <Button variant="outline" size="sm" className="self-start" onClick={retry}>
+                Try again
+              </Button>
+            )}
           </DialogHeader>
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
