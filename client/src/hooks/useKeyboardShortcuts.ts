@@ -52,6 +52,9 @@ export const useKeyboardShortcuts = () => {
           case 'i':
             navigate('/insights');
             break;
+          case 'o':
+            navigate('/odds');
+            break;
           case 'g':
             navigate('/groups');
             break;
