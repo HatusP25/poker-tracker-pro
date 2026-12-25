@@ -10,6 +10,13 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-25 — One error no longer takes down the whole app
+
+- **Fixed:** any drawing error used to leave a blank screen. Now only the part that failed shows a
+  message with Reload or Try again, and the navigation keeps working.
+- **Hand odds can't take the live screen with it.** If the calculation fails or hangs, it says so and
+  offers Try again. Fast edits no longer queue up calculations nobody needs.
+
 ### 2026-12-25 — Live screen buttons no longer hidden on phones
 
 - **Fixed:** Rebuy, Add Player and End Session sat underneath the bottom tab bar on a phone. They now

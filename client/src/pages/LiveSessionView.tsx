@@ -20,6 +20,7 @@ import RebuyDialog from '@/components/live/RebuyDialog';
 import AddPlayerDialog from '@/components/live/AddPlayerDialog';
 import EndSessionDialog from '@/components/live/EndSessionDialog';
 import CashOutDialog from '@/components/live/CashOutDialog';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import PlayerStandingCard from '@/components/live/PlayerStandingCard';
 import HandOdds from '@/components/live/odds/HandOdds';
 import RebuyItinerary from '@/components/live/RebuyItinerary';
@@ -187,7 +188,9 @@ const LiveSessionView = () => {
         </CardHeader>
       </Card>
 
-      <HandOdds entries={session.entries} />
+      <ErrorBoundary title="Hand odds broke" description="The night is fine. Nothing was lost." retryInPlace>
+        <HandOdds entries={session.entries} />
+      </ErrorBoundary>
 
       {/* Current Standings */}
       <Card>

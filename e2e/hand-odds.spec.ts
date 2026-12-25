@@ -87,6 +87,25 @@ test.describe('hand odds on a phone', () => {
     await expect(page.getByTestId('odds-verdict')).toContainText('Alice is 81% to win');
   });
 
+  test('a browser that cannot start the worker keeps the night usable', async ({ page, request }) => {
+    await page.addInitScript(() => {
+      window.Worker = class {
+        constructor() {
+          throw new Error('Workers are blocked');
+        }
+      } as unknown as typeof Worker;
+    });
+    await openLiveNight(page, request, ['Alice', 'Bob']);
+    await page.getByRole('button', { name: /Hand odds/ }).click();
+    await page.getByRole('button', { name: 'Alice', exact: true }).click();
+    await page.getByRole('button', { name: 'Bob', exact: true }).click();
+    await deal(page, 'As Ah Kd Kc');
+    await expect(page.getByTestId('odds-verdict')).toContainText('Couldn’t work out the odds');
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByTestId('standing-Alice')).toBeVisible();
+  });
+
   test('cards can be typed', async ({ page, request }) => {
     await openLiveNight(page, request, ['Alice', 'Bob']);
     await page.getByRole('button', { name: /Hand odds/ }).click();

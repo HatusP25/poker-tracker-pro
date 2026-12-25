@@ -10,6 +10,18 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-25 — Error containment, and hand odds under stress
+
+- **Found:** the app had no error boundary, so any render error blanked it. Reproduced by blocking
+  `Worker`, whose constructor threw inside `useHandOdds`.
+- **What:** `components/ErrorBoundary` around the app, the routed page (resets on navigation) and
+  `HandOdds`. New `lib/odds/oddsRunner`: one count at a time, only the latest hand waits, 10s timeout,
+  never throws.
+- **Measured** (built app, Chromium on a Mac; slow = macOS background mode), pre-flop worst case:
+  2 players 61ms / 401ms slow, 4 players 68 / 545, 9 players 40 / 254. More players leave fewer
+  boards, so four is the most work. 60 fast edits with nine players: no errors.
+- No physical phone was tested.
+
 ## 2026-12-25 — Live quick actions pinned above the mobile tab bar
 
 - **Cause:** the action bar in `LiveSessionView` is `sticky bottom-0`, and the fixed tab bar added later
