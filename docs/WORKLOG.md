@@ -10,6 +10,13 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-25 — Live quick actions pinned above the mobile tab bar
+
+- **Cause:** the action bar in `LiveSessionView` is `sticky bottom-0`, and the fixed tab bar added later
+  (`MobileNav`, 56px) covers that spot. The e2e check used `toBeInViewport`, which ignores overlap.
+- **Fix:** offset by the tab bar's height plus the safe area. A new e2e test compares the two boxes, so
+  it fails if the tab bar grows.
+
 ## 2026-12-24 — Hand odds on the live screen
 
 **Why** User request: settle who is winning a big all-in hand, from the live view. See DECISIONS D-012.
