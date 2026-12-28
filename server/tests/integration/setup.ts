@@ -12,6 +12,7 @@ if (!/test/i.test(url)) {
 // Reset all tables before each test for deterministic state.
 beforeEach(async () => {
   // Order respects FK constraints (children first).
+  await prisma.savedHand.deleteMany();
   await prisma.rebuyEvent.deleteMany();
   await prisma.sessionEntry.deleteMany();
   await prisma.playerNote.deleteMany();

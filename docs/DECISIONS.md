@@ -229,6 +229,8 @@ a hand to the night would be a new decision (see BACKLOG F-13). Texas Hold'em on
 tool rather than a statistic, so it is a top-level route and not a Stats tab (D-008). The cards-up and
 never-saved rules apply there too.
 
+**Amended 2026-12-27:** hands can now be saved to a live night. See D-017.
+
 Full design: [docs/superpowers/specs/2026-12-24-hand-odds-design.md](superpowers/specs/2026-12-24-hand-odds-design.md).
 
 ---
@@ -291,3 +293,24 @@ something a person decided, so it fits D-004. The show's own numbers are still c
 
 **Consequences:** This hides a surprise; it is not access control. The app has no logins, so anyone in
 Editor mode can press the switch or preview the show. The older recap card on Insights stays visible.
+
+---
+
+## D-017 — Hands can be saved to a live night, by a person (2026-12-27, accepted)
+
+**Context:** The hands put into the odds calculator are the night's best stories, and D-012 threw them
+away.
+
+**Decision:** An editor can save a finished hand to a night in progress. `saved_hands` holds what only
+people know: the cards, when the money went in, and optionally the pot. Winners, odds, the line under
+the hand and the Hand of the Night are worked out on read (D-004). When the money went in is always
+asked, never guessed.
+
+**Alternatives rejected:** saving every hand automatically (keeps tests and typos, and can't know about
+the all-in); the session's `notes` field (mixes data with the user's text).
+
+**Consequences:** Replaces the "never saved" half of D-012 for live nights. Its cards-up rule stands, and
+`/odds` still saves nothing. The pot is a label: it never enters buy-ins, cash-outs or settlements.
+Luck stats across a season would rest on hand-picked hands, so they are banter and not a measure of skill.
+
+Full design: [docs/superpowers/specs/2026-12-27-saved-hands-design.md](superpowers/specs/2026-12-27-saved-hands-design.md).

@@ -66,6 +66,16 @@ async function seedGroup(name: string) {
     },
   });
 
+  await prisma.savedHand.create({
+    data: {
+      sessionId: completed.id,
+      board: '7d3c2s9hKs',
+      seats: JSON.stringify([{ playerId: ana.id, cards: 'AsAh' }, { playerId: dave.id, cards: 'KdKc' }]),
+      allInStreet: 'preflop',
+      pot: 40,
+    },
+  });
+
   const inProgress = await prisma.session.create({
     data: {
       groupId: group.id,
@@ -119,6 +129,7 @@ async function snapshot(groupId: string) {
     sessions: by(await prisma.session.findMany({ where: { groupId } })),
     entries: by(await prisma.sessionEntry.findMany({ where: { session: { groupId } } })),
     rebuyEvents: by(await prisma.rebuyEvent.findMany({ where: { session: { groupId } } })),
+    savedHands: by(await prisma.savedHand.findMany({ where: { session: { groupId } } })),
     playerNotes: by(await prisma.playerNote.findMany({ where: { player: { groupId } } })),
     templates: by(await prisma.sessionTemplate.findMany({ where: { groupId } })),
   };
@@ -350,6 +361,7 @@ describe('replace mode is scoped to the backup', () => {
           playerNotes: [],
           templates: [],
           seasons: [],
+          savedHands: [],
         },
       },
       { mode: 'replace', skipDuplicates: false }
@@ -445,5 +457,70 @@ describe('merge mode', () => {
 
     const restored = await prisma.group.findUnique({ where: { id: group.id } });
     expect(restored?.name).toBe(group.name);
+  });
+});
+
+describe('saved hands and older backups', () => {
+  /** What the exporter wrote before hands could be saved. */
+  const asOldFile = (backup: Awaited<ReturnType<typeof backupService.exportDatabase>>) => {
+    const { savedHands: _, ...data } = backup.data;
+    return { ...backup, version: '2.0.0', data };
+  };
+
+  it('refuses a replace that would delete hands the file does not have', async () => {
+    const { group } = await seedGroup('OldReplace');
+    const before = await snapshot(group.id);
+    const old = asOldFile(await backupService.exportDatabase(group.id));
+
+    const report = await backupService.importDatabase(old, { mode: 'replace', skipDuplicates: false });
+
+    expect(report.success).toBe(false);
+    expect(report.errors.join(' ')).toMatch(/1 saved hand/);
+    expect(await snapshot(group.id)).toEqual(before);
+  });
+
+  it('allows that replace when there are no hands to lose', async () => {
+    const { group } = await seedGroup('OldReplaceOk');
+    await prisma.savedHand.deleteMany();
+    const old = asOldFile(await backupService.exportDatabase(group.id));
+
+    const report = await backupService.importDatabase(old, { mode: 'replace', skipDuplicates: false });
+
+    expect(report.errors).toEqual([]);
+  });
+
+  it('merges an old file and leaves hands alone', async () => {
+    const { group } = await seedGroup('OldMerge');
+    const old = asOldFile(await backupService.exportDatabase(group.id));
+
+    const report = await backupService.importDatabase(old, { mode: 'merge', skipDuplicates: false });
+
+    expect(report.errors).toEqual([]);
+    expect(await prisma.savedHand.count()).toBe(1);
+  });
+
+  it('never lets a damaged row overwrite the hands that are there', async () => {
+    const { group } = await seedGroup('Damaged');
+    const before = await prisma.savedHand.findMany();
+    const backup = await backupService.exportDatabase(group.id);
+    backup.data.savedHands = [{ id: 'broken', pot: 999 }];
+
+    const report = await backupService.importDatabase(backup, { mode: 'merge', skipDuplicates: false });
+
+    expect(report.success).toBe(false);
+    expect(await prisma.savedHand.findMany()).toEqual(before);
+  });
+
+  it.each([true, false])('merges a hand that was deleted and saved again (skip duplicates: %s)', async (skipDuplicates) => {
+    const { group } = await seedGroup('Resaved');
+    const backup = await backupService.exportDatabase(group.id);
+    const { id, ...hand } = await prisma.savedHand.findFirstOrThrow();
+    await prisma.savedHand.delete({ where: { id } });
+    await prisma.savedHand.create({ data: hand });
+
+    const report = await backupService.importDatabase(backup, { mode: 'merge', skipDuplicates });
+
+    expect(report.errors).toEqual([]);
+    expect(await prisma.savedHand.count()).toBe(1);
   });
 });

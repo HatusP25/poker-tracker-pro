@@ -55,9 +55,9 @@ day-of-week analytics, which now exists as one of three per-player splits.)*
 
 ## P3 — Someday / ideas
 
-- **[P3·M] F-13 Hand of the Night.** Structured "moments" per session. Prototype inside the
-  existing `notes` field before committing to a table — adoption is the real risk.
-  Hand odds (shipped 2026-12-24) already captures the cards of a big hand, so it is a natural way in.
+- **[P3·M] F-14 Luck across a season.** Unluckiest, luckiest, all-in record and worst bad beat, from the
+  saved hands (D-017). Wait until players have about five all-ins each; "no all-in" and river all-ins
+  don't count towards luck. Also open: the hand in the WhatsApp message.
 - **[P3·M] Achievements / badges** as persisted unlockables (currently computed live, not stored).
 - **[P3·L] Tournament mode** (placements, blind structures) — only if the group actually plays tournaments.
 - **[P3·M] Export to PDF reports** (season recap, player cards).

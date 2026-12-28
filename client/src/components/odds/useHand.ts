@@ -25,7 +25,7 @@ export interface Hand {
 
 /**
  * One hand: its cards and its odds. Held by whichever screen shows it, so the
- * hand outlives a closed panel. Never saved (D-012).
+ * hand outlives a closed panel. Only SaveHand, on a live night, keeps it (D-017).
  *
  * `players` is only used to look names up; who can be picked is up to HandTable.
  */

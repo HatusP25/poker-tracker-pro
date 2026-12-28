@@ -116,7 +116,7 @@ const Settings = () => {
         toast.success('Import completed successfully', {
           description:
             `Imported: ${imported.groups} groups, ${imported.players} players, ` +
-            `${imported.sessions} sessions, ${imported.rebuyEvents} rebuys, ` +
+            `${imported.sessions} sessions, ${imported.rebuyEvents} rebuys, ${imported.savedHands} hands, ` +
             `${imported.playerNotes} notes, ${imported.templates} templates`,
         });
 

@@ -23,6 +23,7 @@ import CashOutDialog from '@/components/live/CashOutDialog';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import PlayerStandingCard from '@/components/live/PlayerStandingCard';
 import HandOdds from '@/components/odds/HandOdds';
+import NightHands from '@/components/odds/NightHands';
 import RebuyItinerary from '@/components/live/RebuyItinerary';
 import { parseLocalDate } from '@/lib/dateUtils';
 import type { SessionEntry } from '@/types';
@@ -189,7 +190,12 @@ const LiveSessionView = () => {
       </Card>
 
       <ErrorBoundary title="Hand odds broke" description="The night is fine. Nothing was lost." retryInPlace>
-        <HandOdds entries={session.entries} />
+        <HandOdds
+          sessionId={session.id}
+          entries={session.entries}
+          currency={session.group?.currency}
+          canSave={canEdit}
+        />
       </ErrorBoundary>
 
       {/* Current Standings */}
@@ -221,6 +227,10 @@ const LiveSessionView = () => {
           ))}
         </CardContent>
       </Card>
+
+      <ErrorBoundary title="The hands broke" description="The night is fine. Nothing was lost." retryInPlace>
+        <NightHands sessionId={session.id} currency={session.group?.currency} live canDelete={canEdit} />
+      </ErrorBoundary>
 
       {/* Rebuy History */}
       <RebuyItinerary

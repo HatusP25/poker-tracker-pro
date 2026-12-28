@@ -61,6 +61,7 @@ Backup/restore is the only code path that can delete large amounts of history at
   file's contents.
 - **`replace` is refused for version 1 backups**, which cannot restore the rebuy events, notes,
   templates, settlements and deletion state that the delete would remove.
+- **`replace` is refused for backups older than 2.1.0 when the group has saved hands**, which they lack.
 - **`replace` is refused for backups naming no groups**, which have no scope to delete within.
 - **Backups are lossless.** Format v2 covers all seven models and every session lifecycle field
   (`status`, `settlements`, `completedAt`, `deletedAt`), so a restore reproduces a group exactly

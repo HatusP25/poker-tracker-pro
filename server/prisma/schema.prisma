@@ -72,6 +72,7 @@ model Session {
   group       Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
   entries     SessionEntry[]
   rebuyEvents RebuyEvent[]
+  savedHands  SavedHand[]
 
   @@index([groupId, date])
   @@index([groupId, status])
@@ -119,6 +120,24 @@ model RebuyEvent {
   @@index([sessionId])
   @@index([playerId])
   @@map("rebuy_events")
+}
+
+// SavedHand - a hand kept from the live odds calculator (D-017). Facts only: who won
+// and by how much is worked out from the cards. The pot is informative, never money.
+model SavedHand {
+  id          String   @id @default(cuid())
+  sessionId   String
+  board       String // Five cards, flop first, e.g. "Kc8d5s4h2c"
+  seats       String // JSON array: [{ playerId, cards: "AsAh" }]
+  allInStreet String? // "preflop" | "flop" | "turn" | "river"; null = no all-in
+  pot         Float?
+  createdAt   DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  // The server stores cards and seats in a fixed order, so this is "the same hand".
+  @@unique([sessionId, board, seats])
+  @@map("saved_hands")
 }
 
 // PlayerNote - notes about players (tendencies, strategies)
