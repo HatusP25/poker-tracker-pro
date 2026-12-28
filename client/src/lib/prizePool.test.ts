@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   defaultPoolDates,
   isPoolFinal,
+  poolDatesNote,
   poolFooter,
   poolsInWindow,
   readPoolForm,
@@ -127,6 +128,21 @@ describe('poolsInWindow', () => {
     expect(poolsInWindow(pools, windowOf('2027-07-01', '2028-06-30'))).toEqual([y2027, y2028]);
     // The query cache owns the list.
     expect(pools).toEqual([y2029, y2028, y2027]);
+  });
+});
+
+describe('poolDatesNote', () => {
+  const y2027 = pool('2027-01-01', '2027-12-31');
+
+  it('says nothing when the pool and the season are the same days', () => {
+    expect(poolDatesNote(y2027, yearWindow(2027))).toBeNull();
+    expect(poolDatesNote(y2027, custom('2027-01-01', '2027-12-31').window)).toBeNull();
+  });
+
+  it("gives the pool's dates when either end differs", () => {
+    const note = 'Counts the nights from Jan 01, 2027 to Dec 31, 2027.';
+    expect(poolDatesNote(y2027, custom('2027-01-08', '2027-12-31').window)).toBe(note);
+    expect(poolDatesNote(y2027, custom('2027-01-01', '2027-06-30').window)).toBe(note);
   });
 });
 

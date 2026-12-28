@@ -105,6 +105,7 @@ One new table, `PrizePool`: `id`, `groupId`, `startDate`, `endDate`, `contributi
   Luis   1 buy-in    $0.50
   ```
 - **Standings:** a card for each pool that shares a day with the selected season, oldest first.
+  When its dates are not the season's, it says which it counts.
 
   ```
   2027 prize pool                    $87.50
@@ -124,7 +125,7 @@ One new table, `PrizePool`: `id`, `groupId`, `startDate`, `endDate`, `contributi
 
 ## Rollout
 No deadline on 1 January: once shipped, a pool starting 2027-01-01 counts from the first night. The
-group must collect the cash from that night. On shipping, record the decision as D-017.
+group must collect the cash from that night. On shipping, record the decision as D-018.
 
 ## Builder's calls, for the user to check
 Ties share, a negative balance can place, unclaimed prizes stay unassigned, the trophy comes out

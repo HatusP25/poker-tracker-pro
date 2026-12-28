@@ -255,7 +255,7 @@ export function isPoolFinal(pool: Pick<PrizePool, 'startDate' | 'endDate'>, now:
 
 **Files:** `CHANGELOG.md`, `docs/WORKLOG.md`, `docs/DECISIONS.md`, `DOCS.md`, `README.md`.
 
-- [ ] **Step 1:** Add D-017, "The prize pool is counted, not collected": paid on top, computed on read, one third of the nights to win, ties share, and why this does not reverse D-001.
+- [ ] **Step 1:** Add D-018, "The prize pool is counted, not collected": paid on top, computed on read, one third of the nights to win, ties share, and why this does not reverse D-001.
 - [ ] **Step 2:** Document the routes and counting rule in `DOCS.md`, and add changelog, worklog and README entries.
 - [ ] **Step 3:** Commit gate, then commit as `docs(prize-pool): record the prize pool`.
 - [ ] **Step 4:** Report to the user. Merging and pushing `main` deploys to production, so ask first.

@@ -26,6 +26,7 @@ export const BACKED_UP_MODELS = [
   'Session',
   'SessionEntry',
   'RebuyEvent',
+  'SavedHand',
   'PlayerNote',
   'SessionTemplate',
   'Season',

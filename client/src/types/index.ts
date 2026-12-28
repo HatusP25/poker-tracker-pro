@@ -407,6 +407,23 @@ export interface PoolStanding {
   short: PoolRow[];
 }
 
+// ---- Saved hands ----
+
+export type AllInStreet = 'preflop' | 'flop' | 'turn' | 'river';
+
+/** A hand kept from the live odds calculator. Odds are worked out from the cards. */
+export interface SavedHand {
+  id: string;
+  sessionId: string;
+  /** Five cards, flop first, e.g. "Kc8d5s4h2c". */
+  board: string;
+  seats: { playerId: string; name: string; nickname: string | null; cards: string }[];
+  /** Null means nobody was all in. */
+  allInStreet: AllInStreet | null;
+  pot: number | null;
+  createdAt: string;
+}
+
 // ---- Angles ----
 // Mirrors server/src/types/angles.ts EXACTLY. Derived on read from existing rows;
 // no grinder/bankroll metrics anywhere in this contract (DECISIONS D-002).

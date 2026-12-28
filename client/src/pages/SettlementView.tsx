@@ -18,6 +18,7 @@ import { buildNightCardScene } from '@/lib/shareCard';
 import { displayName } from '@/lib/displayName';
 import ShareCardButton from '@/components/share/ShareCardButton';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import NightHands from '@/components/odds/NightHands';
 import NightHeadline from '@/components/session/NightHeadline';
 import NightResultsBoard from '@/components/session/NightResultsBoard';
 import NightStory from '@/components/session/NightStory';
@@ -174,6 +175,10 @@ const SettlementView = () => {
       {results.length > 0 && (
         <NightResultsBoard rows={results} currency={currency} title="Final results" />
       )}
+
+      <ErrorBoundary title="The hands broke" description="The rest of the night is fine." retryInPlace>
+        <NightHands sessionId={session.id} currency={currency} canDelete={canEdit} />
+      </ErrorBoundary>
 
       <NightStory summary={summary} loading={summaryLoading} currency={currency} />
 

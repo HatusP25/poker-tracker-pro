@@ -117,7 +117,7 @@ const Settings = () => {
         toast.success('Import completed successfully', {
           description:
             `Imported: ${imported.groups} groups, ${imported.players} players, ` +
-            `${imported.sessions} sessions, ${imported.rebuyEvents} rebuys, ` +
+            `${imported.sessions} sessions, ${imported.rebuyEvents} rebuys, ${imported.savedHands} hands, ` +
             `${imported.playerNotes} notes, ${imported.templates} templates, ` +
             `${imported.prizePools} prize pools`,
         });
@@ -534,10 +534,10 @@ const Settings = () => {
                   <div className="text-sm">
                     <p className="font-semibold text-destructive">Warning: Replace Mode</p>
                     <p className="text-muted-foreground">
-                      Every session, rebuy, note, template and prize pool belonging to the groups in
-                      the backup file will be permanently deleted and rebuilt from the file. Groups
-                      that aren't in the file are left alone. You'll see exactly which groups
-                      are affected before anything is deleted.
+                      Every session, rebuy, saved hand, note, template and prize pool belonging to
+                      the groups in the backup file will be permanently deleted and rebuilt from the
+                      file. Groups that aren't in the file are left alone. You'll see exactly which
+                      groups are affected before anything is deleted.
                     </p>
                   </div>
                 </div>
@@ -609,8 +609,8 @@ const Settings = () => {
                       {pendingReplace?.scope.groupNames.length === 1
                         ? 'this group'
                         : 'these groups'}
-                      , prize pools included, will be deleted and rebuilt from the backup file. This
-                      cannot be undone.
+                      , saved hands and prize pools included, will be deleted and rebuilt from the
+                      backup file. This cannot be undone.
                     </p>
                     <ul className="list-disc list-inside font-medium text-foreground">
                       {pendingReplace?.scope.groupNames.map((name) => (

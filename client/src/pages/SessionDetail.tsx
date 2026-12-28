@@ -33,6 +33,8 @@ import { useSession, useDeleteSession, useRestoreSession } from '@/hooks/useSess
 import { useSessionSummary } from '@/hooks/useSessionSummary';
 import { useBelt } from '@/hooks/useInsights';
 import BalanceIndicator from '@/components/sessions/BalanceIndicator';
+import ErrorBoundary from '@/components/ErrorBoundary';
+import NightHands from '@/components/odds/NightHands';
 import NightHeadline from '@/components/session/NightHeadline';
 import NightResultsBoard from '@/components/session/NightResultsBoard';
 import NightStory from '@/components/session/NightStory';
@@ -57,9 +59,10 @@ import type { Settlement } from '@/types';
  * from the other two because they stuffed a name *and* a coloured amount into
  * the slot the others used for a short numeral.
  *
- * It is four now, and they are in the order someone actually reads them: what
+ * It is five at most now, and they are in the order someone actually reads them: what
  * happened (the headline), how it finished (the board), who owes whom (the
- * settlement — the bit that gets screenshotted), and what it meant (the story).
+ * settlement — the bit that gets screenshotted), the hands somebody saved, and what
+ * it meant (the story).
  */
 
 const SessionDetail = () => {
@@ -341,7 +344,12 @@ const SessionDetail = () => {
         </Card>
       )}
 
-      {/* 4 — What it meant. */}
+      {/* 4 — The hands worth remembering, when somebody saved any. */}
+      <ErrorBoundary title="The hands broke" description="The rest of the night is fine." retryInPlace>
+        <NightHands sessionId={session.id} currency={currency} live={isLive} canDelete={canEdit && !isDeleted} />
+      </ErrorBoundary>
+
+      {/* 5 — What it meant. */}
       <NightStory summary={summary} loading={summaryLoading} currency={currency} />
 
       {/* Delete Confirmation Dialog */}

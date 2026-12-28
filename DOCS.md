@@ -54,7 +54,9 @@ Poker Tracker Pro is a full-stack web application for tracking poker sessions, m
 
 - **Hand Odds** - Exact Texas Hold'em all-in odds on the live session screen, cards up only
   - Also its own page, `/odds`, with the group's players and unnamed guests
-  - Runs in the browser (`client/src/lib/odds/`, in a Web Worker); no API, nothing stored
+  - Runs in the browser (`client/src/lib/odds/`, in a Web Worker); the odds are never stored
+- **Saved Hands** - Keep a finished hand on a live night: cards, when the money went in, optional pot
+  - Listed on the live, night and settlement pages; a finished night picks a Hand of the Night
 - **Session Summary Analytics** - Shows ranking changes, highlights, streaks, and milestones
   - Displayed on Settlement page after live sessions
   - Displayed on Session Detail page for historical sessions
@@ -170,7 +172,7 @@ After each session (live or historical), view:
 ### Prize Pool
 
 A yearly pot: every buy-in adds a contribution, paid on top of it, and the top three share it at the
-end. The app only counts the money; see [D-017](docs/DECISIONS.md).
+end. The app only counts the money; see [D-018](docs/DECISIONS.md).
 
 - **Settings** — one pool per year, added, edited and deleted in Editor mode.
 - **Live night and settlement** — what each player owes tonight, apart from the payments.
@@ -381,6 +383,13 @@ only path that computes settlements and enforces zero-sum.
 > Single-session endpoints (`/stats/sessions/:id/stats`, `/stats/sessions/:id/balance-check`) are
 > deliberately exempt — they are asked about one specific session, including one still in progress.
 
+#### Saved Hands
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/sessions/:sessionId/hands` | The night's hands, newest first, with player names |
+| POST | `/sessions/:sessionId/hands` | Save `{ board, seats: [{ playerId, cards }], allInStreet, pot }` on a live night; 201, or 200 if already saved |
+| DELETE | `/sessions/:sessionId/hands/:handId` | Delete a hand for good |
+
 #### Prize Pools
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -412,13 +421,13 @@ soft-deleted sessions into live statistics. v2 covers every model in `BACKED_UP_
 
 ```jsonc
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "exportDate": "2026-07-30T00:00:00.000Z",
   "scope": { "groupIds": ["..."] },   // groups this file covers = blast radius of a replace
   "data": {
     "groups": [], "players": [], "sessions": [], "entries": [],
     "rebuyEvents": [], "playerNotes": [], "templates": [],
-    "seasons": [], "prizePools": []
+    "seasons": [], "savedHands": [], "prizePools": []
   }
 }
 ```
@@ -429,10 +438,12 @@ Import modes:
   **Scoped**: groups absent from the file are never touched. Refused for v1 files (they cannot
   restore what the delete removes) and for files naming no groups.
 
-`prizePools` is optional, so v2 files written before that table still import. Every other list is
-required.
-Because `replace` deletes a group's pools, validating a file with no `prizePools` array returns a
-warning first.
+2.1.0 added `savedHands`. A 2.0.0 file is still valid, but `replace` is refused if it would delete saved
+hands.
+
+`prizePools` is optional in every version, 2.1.0 included, because files were written before that table
+existed. Every other list is required, `savedHands` from 2.1.0 on. Because `replace` deletes a group's
+pools, validating a file with no `prizePools` array returns a warning first.
 
 v1 files still import in `merge` mode; `validateBackup` returns a warning listing everything
 they cannot restore.

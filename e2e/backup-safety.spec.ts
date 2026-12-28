@@ -28,13 +28,15 @@ test('replace restore is gated behind typing the group name', async ({ page, req
 
   await page.goto('/settings');
   await page.getByRole('radio', { name: /Replace/ }).check();
-  await expect(page.getByText(/^Every session, .* belonging to the groups/)).toContainText('prize pool');
+  await expect(page.getByText(/^Every session, .* belonging to the groups/)).toContainText(
+    'saved hand, note, template and prize pool'
+  );
   await chooseBackupFile(page, backup);
 
   // The confirmation dialog names the affected group, and the action is disabled.
   const confirm = page.getByRole('button', { name: 'Replace permanently' });
   await expect(page.getByText('Permanently replace these groups?')).toBeVisible();
-  await expect(page.getByRole('alertdialog')).toContainText('prize pools included');
+  await expect(page.getByRole('alertdialog')).toContainText('saved hands and prize pools included');
   await expect(page.getByRole('listitem').filter({ hasText: 'Replace Gate Group' })).toBeVisible();
   await expect(confirm).toBeDisabled();
 

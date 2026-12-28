@@ -20,6 +20,7 @@ const emptyV2 = () => ({
     playerNotes: [],
     templates: [],
     seasons: [],
+    savedHands: [],
     prizePools: [],
   },
 });
@@ -92,6 +93,14 @@ describe('validateBackup', () => {
     }
   );
 
+  it('requires savedHands from the version that introduced them, not before', () => {
+    const backup = emptyV2();
+    delete (backup.data as any).savedHands;
+
+    expect(validateBackup(backup).errors.join(' ')).toContain('savedHands');
+    expect(validateBackup({ ...backup, version: '2.0.0' }).valid).toBe(true);
+  });
+
   describe('prize pools are optional — v2 files written before them lack the array', () => {
     const withoutPools = () => {
       const backup = emptyV2();
@@ -104,6 +113,13 @@ describe('validateBackup', () => {
 
       expect(result.valid).toBe(true);
       expect(result.errors).toEqual([]);
+      expect(result.warnings.join(' ')).toMatch(/does not contain prize pools/i);
+    });
+
+    it.each(['2.0.0', '2.1.0'])('accepts a %s file without them', (version) => {
+      const result = validateBackup({ ...withoutPools(), version });
+
+      expect(result.valid).toBe(true);
       expect(result.warnings.join(' ')).toMatch(/does not contain prize pools/i);
     });
 

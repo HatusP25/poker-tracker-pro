@@ -21,6 +21,17 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
   Settings card.
 - Backups include pools. A backup without them warns that a replace restore removes the group's pools.
 
+### 2026-12-27 — Save the big hands, and a Hand of the Night
+
+- **Save hand** appears in the live odds calculator once the river is in. Say when the money went in and,
+  if you like, how big the pot was.
+- **The hands** of a night show on the live screen, the night's page and the settlement page, with how the
+  odds swung and who got fucked. When the night ends, the biggest pot is the **Hand of the Night**; with
+  no pots, the longest shot that came in.
+- A night with dozens of hands stays short: one row per hand, biggest pots first, and a tap for the cards.
+- Saving the same hand from two phones keeps one. Editors can delete a hand.
+- Hands are in backups. A "replace" restore from an older file is refused if it would delete hands.
+
 ### 2026-12-25 — Poker Wrapped waits for its release
 
 - **The show ships hidden.** Until someone presses "Release it" on the Poker Wrapped card in Settings,

@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePoolStanding, usePrizePools } from '@/hooks/usePrizePool';
 import { parseLocalDate } from '@/lib/dateUtils';
-import { isPoolFinal, poolFooter, poolsInWindow } from '@/lib/prizePool';
+import { isPoolFinal, poolDatesNote, poolFooter, poolsInWindow } from '@/lib/prizePool';
 import type { DateWindow } from '@/lib/season';
 import { cn } from '@/lib/utils';
 import { formatMoney, moneyTextClass } from '@/lib/viz';
@@ -21,11 +21,16 @@ const PAID_PLACES = 3;
  * One pool as the server has it: what has collected and who would be paid today.
  * Nothing here is recounted or re-ranked.
  */
-const PoolStandingCard = ({ pool, currency }: { pool: PrizePool; currency?: string | null }) => {
+const PoolStandingCard = ({
+  pool,
+  window,
+  currency,
+}: { pool: PrizePool } & Pick<PrizePoolCardProps, 'window' | 'currency'>) => {
   const { data: standing } = usePoolStanding(pool.groupId, pool.id);
 
   if (!standing) return null;
 
+  const datesNote = poolDatesNote(pool, window);
   const money = (value: number) => formatMoney(value, { currency, decimals: 2 });
   // Tied players share a place number, so this can be more than three rows.
   const paid = standing.ranked.filter((row) => row.place! <= PAID_PLACES);
@@ -82,6 +87,7 @@ const PoolStandingCard = ({ pool, currency }: { pool: PrizePool; currency?: stri
 
             <div className="space-y-1 border-t pt-3 text-label-sm text-muted-foreground tnum">
               <p>{poolFooter(standing)}</p>
+              {datesNote && <p>{datesNote}</p>}
               <p>Regulars only, so this can differ from the podium.</p>
               {(pool.trophyCost > 0 || standing.unassigned > 0) && (
                 <p>
@@ -108,7 +114,7 @@ const PrizePoolCard = ({ groupId, window, currency }: PrizePoolCardProps) => {
   return (
     <>
       {poolsInWindow(pools, window).map((pool) => (
-        <PoolStandingCard key={pool.id} pool={pool} currency={currency} />
+        <PoolStandingCard key={pool.id} pool={pool} window={window} currency={currency} />
       ))}
     </>
   );

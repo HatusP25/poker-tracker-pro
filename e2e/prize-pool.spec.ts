@@ -197,7 +197,10 @@ test('a calendar-year pool shows in a season that starts a week into it', async 
 
   await page.goto('/stats');
   await expect(page.getByText(/^Season 3 ·/)).toBeVisible();
-  await expect(page.getByTestId('prize-pool-card')).toContainText('$1.00');
+  const card = page.getByTestId('prize-pool-card');
+  await expect(card).toContainText('$1.00');
+  // The podium covers fewer days than the pool, so the card says which it counts.
+  await expect(card).toContainText('Counts the nights from');
 });
 
 test('a bad answer about the pool leaves the rest of the night working', async ({ page, request }) => {
@@ -232,4 +235,49 @@ test('Settings says when the pools could not be loaded', async ({ page, request 
   await expect(settings).not.toContainText('No prize pool yet.');
   await expect(settings.getByLabel('Starts')).toHaveValue('');
   await expect(settings.getByLabel('Ends')).toHaveValue('');
+});
+
+test('a night shows its saved hands and its pool, and a backup carries both', async ({ page, request }) => {
+  const seed = await seedGroup(request, `E2E Pool And Hands ${NOW}`, ['Ana', 'Luis'], 5);
+  const pool = await request.post('/api/prize-pools', {
+    data: { groupId: seed.groupId, startDate: isoDay(-30), endDate: isoDay(30) },
+  });
+  expect(pool.ok(), await pool.text()).toBeTruthy();
+  const sessionId = await startNight(request, seed);
+  const [ana, luis] = seed.players;
+  const hand = await request.post(`/api/sessions/${sessionId}/hands`, {
+    data: {
+      board: '2s7d3c9hKs',
+      seats: [{ playerId: ana.id, cards: 'AsAh' }, { playerId: luis.id, cards: 'KdKc' }],
+      allInStreet: 'preflop',
+      pot: 10,
+    },
+  });
+  expect(hand.ok(), await hand.text()).toBeTruthy();
+  await selectGroupInBrowser(page, { id: seed.groupId, name: 'E2E Both', defaultBuyIn: 5 });
+
+  await page.goto(`/live/${sessionId}`);
+  await expect(page.getByTestId('prize-pool-night')).toContainText('collect $1.00 tonight');
+  await expect(page.getByText('1 saved')).toBeVisible();
+
+  const ended = await request.post(`/api/live-sessions/${sessionId}/end`, {
+    data: {
+      endTime: '23:00',
+      cashOuts: [{ playerId: ana.id, cashOut: 0 }, { playerId: luis.id, cashOut: 10 }],
+    },
+  });
+  expect(ended.ok(), await ended.text()).toBeTruthy();
+  await page.goto(`/live/${sessionId}/settlement`);
+  await expect(page.getByTestId('prize-pool-night')).toContainText('collect $1.00 tonight');
+  await expect(page.getByTestId('hand-of-the-night')).toContainText('$10 pot');
+
+  const backup = await (await request.get(`/api/backup/export/${seed.groupId}`)).body();
+  await page.goto('/settings');
+  await page.getByRole('checkbox', { name: /skip/i }).uncheck();
+  await page.locator('#backup-file-input').setInputFiles({
+    name: 'poker-backup.json',
+    mimeType: 'application/json',
+    buffer: backup,
+  });
+  await expect(page.getByText(/^Imported: .* 1 hands, .* 1 prize pools$/)).toBeVisible();
 });

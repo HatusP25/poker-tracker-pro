@@ -11,13 +11,18 @@ import { coerceBackupRow, type BackedUpModel } from './backupRows';
  * `deletedAt`, resurrecting soft-deleted sessions into the live statistics.
  *
  * v2 covers every model in BACKED_UP_MODELS (backupRows.ts) and every field needed to
- * reconstruct a group exactly. `prizePools` is optional: v2 files written before the
- * table existed lack it and must still import.
+ * reconstruct a group exactly.
  * v1 files are still readable, but are refused in `replace` mode: a replace deletes
  * rows that a v1 file provably cannot restore.
+ *
+ * 2.1.0 (2026-12-27) added saved hands. A 2.0.0 file is still complete for its time,
+ * so it stays valid; only a `replace` that would lose hands is refused.
+ *
+ * `prizePools` (2026-12-28) is optional in every version: 2.0.0 and 2.1.0 files were
+ * both written without it. A `replace` from one removes the pools, with a warning.
  */
 
-export const BACKUP_VERSION = '2.0.0';
+export const BACKUP_VERSION = '2.1.0';
 
 export interface BackupData {
   version: string;
@@ -34,7 +39,9 @@ export interface BackupData {
     playerNotes?: any[];
     templates?: any[];
     seasons?: any[];
-    // Also absent on v2 files written before prize pools.
+    // 2.1.0 onwards.
+    savedHands?: any[];
+    // Absent on any file written before prize pools, 2.1.0 ones included.
     prizePools?: any[];
   };
 }
@@ -52,6 +59,7 @@ export interface ImportReport {
     sessions: number;
     entries: number;
     rebuyEvents: number;
+    savedHands: number;
     playerNotes: number;
     templates: number;
     seasons: number;
@@ -63,6 +71,7 @@ export interface ImportReport {
     sessions: number;
     entries: number;
     rebuyEvents: number;
+    savedHands: number;
     playerNotes: number;
     templates: number;
     seasons: number;
@@ -77,6 +86,7 @@ const emptyTally = (): ImportReport['imported'] => ({
   sessions: 0,
   entries: 0,
   rebuyEvents: 0,
+  savedHands: 0,
   playerNotes: 0,
   templates: 0,
   seasons: 0,
@@ -87,6 +97,10 @@ const emptyTally = (): ImportReport['imported'] => ({
 const CORE_ARRAYS = ['groups', 'players', 'sessions', 'entries'] as const;
 /** Arrays added in v2. Their absence is exactly what made v1 lossy. */
 const V2_ARRAYS = ['rebuyEvents', 'playerNotes', 'templates', 'seasons'] as const;
+
+/** Written before hands could be saved, so having none in the file is not an error. */
+const predatesSavedHands = (version: string | undefined): boolean =>
+  isLegacyBackup(version) || version === '2.0.0';
 
 /**
  * True for backups written by the pre-2026-07-30 exporter (version 1.x).
@@ -127,6 +141,14 @@ export function collectBackupGroupIds(backup: BackupData): string[] {
   return [...ids];
 }
 
+/**
+ * Finds a hand by id or by its cards. The cards only count when the row has them all:
+ * Prisma ignores undefined, so a damaged row would otherwise match every hand there is.
+ */
+const sameHand = (id: string, { sessionId, board, seats }: Record<string, any>) => ({
+  OR: [{ id }, ...(sessionId && board && seats ? [{ sessionId, board, seats }] : [])],
+});
+
 export class BackupService {
   /**
    * Export a single group, or the whole database when no groupId is given.
@@ -146,6 +168,7 @@ export class BackupService {
       sessions,
       entries,
       rebuyEvents,
+      savedHands,
       playerNotes,
       templates,
       seasons,
@@ -158,6 +181,7 @@ export class BackupService {
       prisma.session.findMany({ where: byGroup }),
       prisma.sessionEntry.findMany({ where: viaSession }),
       prisma.rebuyEvent.findMany({ where: viaSession }),
+      prisma.savedHand.findMany({ where: viaSession }),
       prisma.playerNote.findMany({ where: viaPlayer }),
       prisma.sessionTemplate.findMany({ where: byGroup }),
       prisma.season.findMany({ where: byGroup }),
@@ -177,6 +201,7 @@ export class BackupService {
         playerNotes,
         templates,
         seasons,
+        savedHands,
         prizePools,
       },
     };
@@ -219,6 +244,9 @@ export class BackupService {
         if (!Array.isArray(backup.data[key])) {
           errors.push(`Missing or invalid ${key} array`);
         }
+      }
+      if (!predatesSavedHands(backup.version) && !Array.isArray(backup.data.savedHands)) {
+        errors.push('Missing or invalid savedHands array');
       }
       // Not in V2_ARRAYS: absent is fine, but it has to be said before a replace.
       if (backup.data.prizePools === undefined) {
@@ -292,6 +320,17 @@ export class BackupService {
       return report;
     }
 
+    if (options.mode === 'replace' && !Array.isArray(backup.data.savedHands)) {
+      const atRisk = await prisma.savedHand.count({ where: { session: { groupId: { in: groupIds } } } });
+      if (atRisk > 0) {
+        report.errors.push(
+          `Refusing to run a "replace" restore: this backup is from before hands could be saved, ` +
+            `so it would delete ${atRisk} saved hand(s) it cannot restore. Use "merge" instead.`
+        );
+        return report;
+      }
+    }
+
     const { skipDuplicates } = options;
 
     /**
@@ -326,6 +365,7 @@ export class BackupService {
             // Scoped to this backup's groups only. Children first for FK order.
             // Any group NOT in this backup is left completely untouched.
             const inScope = { in: groupIds };
+            await tx.savedHand.deleteMany({ where: { session: { groupId: inScope } } });
             await tx.rebuyEvent.deleteMany({ where: { session: { groupId: inScope } } });
             await tx.sessionEntry.deleteMany({ where: { session: { groupId: inScope } } });
             await tx.playerNote.deleteMany({ where: { player: { groupId: inScope } } });
@@ -345,7 +385,7 @@ export class BackupService {
             model: BackedUpModel;
             rows: any[];
             label: (row: any) => string;
-            find: (id: string) => Promise<unknown>;
+            find: (id: string, row: any) => Promise<unknown>;
             update: (id: string, data: any) => Promise<unknown>;
             create: (data: any) => Promise<unknown>;
           }> = [
@@ -404,6 +444,17 @@ export class BackupService {
               create: (data) => tx.rebuyEvent.create({ data }),
             },
             {
+              kind: 'savedHands',
+              model: 'SavedHand',
+              rows: backup.data.savedHands ?? [],
+              label: (r) => `Hand ${r.id}`,
+              // A hand deleted and saved again has a new id but the same cards. Creating
+              // it would break the unique index, which aborts the whole restore.
+              find: (id, row) => tx.savedHand.findFirst({ where: sameHand(id, row) }),
+              update: (id, data) => tx.savedHand.updateMany({ where: sameHand(id, data), data }),
+              create: (data) => tx.savedHand.create({ data }),
+            },
+            {
               kind: 'playerNotes',
               model: 'PlayerNote',
               rows: backup.data.playerNotes ?? [],
@@ -437,7 +488,7 @@ export class BackupService {
               await upsert(
                 step.kind,
                 step.label(row),
-                () => step.find(row.id),
+                () => step.find(row.id, row),
                 // Never rewrite a primary key on update.
                 () => step.update(row.id, coerceBackupRow(step.model, row, { omitId: true })),
                 () => step.create(coerceBackupRow(step.model, row))

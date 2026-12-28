@@ -12,15 +12,18 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ## 2026-12-28 — Annual prize pool
 
-**Why** User request: something to win at the end of the season. See DECISIONS D-017.
+**Why** User request: something to win at the end of the season. See DECISIONS D-018.
 
 **What**
 - `PrizePool` model, migration `20261228120000_add_prize_pool` (creates the table, writes no rows).
 - `services/prizePoolRules.ts` (pure: buy-in count, total, ranking, payout), `prizePoolService`,
   `/api/prize-pools`. `normaliseRange` and `findOverlap` in `seasonRules.ts` now serve pools too.
-- Backups carry `prizePools`, optional on import so older v2 files still restore.
+- Backups carry `prizePools`, optional on import in every version (2.1.0 files without it exist). The
+  refusal to replace away saved hands is unchanged.
 - Client: `components/prize-pool/` (Settings card, night card on the live and settlement screens,
   Standings card), `lib/prizePool.ts`, `hooks/usePrizePool.ts`. The figures come from the server.
+- Standings shows a pool in every season it shares a day with, and says which nights it counts when its
+  dates are not the season's.
 - `settlementService` is untouched.
 
 **Test fix (71d28d6)** Integration requests got a stray 404 in about one run in eight. Supertest
@@ -28,10 +31,28 @@ listens on a random wildcard port and calls `127.0.0.1`; macOS also lets another
 port on `127.0.0.1`, and then that program answers. `tests/integration/setup.ts` now calls `::1` where
 the machine has it.
 
-**Status** On branch `claude/annual-prize-pool-b81419`; not merged or deployed.
+**Status** On branch `claude/annual-prize-pool-b81419`, with `main` (saved hands) merged in; not merged
+into `main` or deployed.
 
-**Verification** Server unit 433 ✓, integration 231 ✓, client 579 ✓, e2e 42 ✓, both typechecks and the
-production build ✓.
+**Verification** (merged with saved hands) Server unit 459 ✓, integration 249 ✓, client 603 ✓, e2e 52 ✓,
+both typechecks and the production build ✓.
+
+## 2026-12-27 — Saved hands and Hand of the Night
+
+**Why** User request: keep the hands put into the odds calculator during a night. See DECISIONS D-017.
+
+**What**
+- Migration `20261227180000_add_saved_hands` creates one table and touches nothing else.
+- Server: `handRules` (validation, and a fixed card and seat order so the unique index recognises the same
+  hand), `handService`, and `GET`/`POST`/`DELETE /api/sessions/:id/hands`.
+- Backups: format 2.1.0 adds `savedHands`; 2.0.0 files stay valid. A hand deleted and saved again is
+  matched by its cards, because a unique violation would abort the whole restore.
+- Client: `lib/odds/savedHand.ts`, `savedVerdict` (judges only from the all-in onward), `useSavedHands`,
+  `SaveHand` and `NightHands`. Odds are recounted in the existing worker, one hand at a time.
+- E2E card helpers moved to `e2e/handHelpers.ts`.
+
+**Verification** Server unit 420 ✓, integration 205 ✓, client 579 ✓, e2e 42 ✓ (six new), both
+typechecks ✓.
 
 ## 2026-12-25 — Poker Wrapped release switch
 

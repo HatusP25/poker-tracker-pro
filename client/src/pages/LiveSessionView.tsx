@@ -23,6 +23,7 @@ import CashOutDialog from '@/components/live/CashOutDialog';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import PlayerStandingCard from '@/components/live/PlayerStandingCard';
 import HandOdds from '@/components/odds/HandOdds';
+import NightHands from '@/components/odds/NightHands';
 import RebuyItinerary from '@/components/live/RebuyItinerary';
 import PrizePoolNightCard from '@/components/prize-pool/PrizePoolNightCard';
 import { parseLocalDate } from '@/lib/dateUtils';
@@ -190,7 +191,12 @@ const LiveSessionView = () => {
       </Card>
 
       <ErrorBoundary title="Hand odds broke" description="The night is fine. Nothing was lost." retryInPlace>
-        <HandOdds entries={session.entries} />
+        <HandOdds
+          sessionId={session.id}
+          entries={session.entries}
+          currency={session.group?.currency}
+          canSave={canEdit}
+        />
       </ErrorBoundary>
 
       {/* Current Standings */}
@@ -226,6 +232,10 @@ const LiveSessionView = () => {
       {/* Money for the yearly pool, on top of the buy-ins — no part of the pot */}
       <ErrorBoundary title="The prize pool broke" description="The night is fine. Nothing was lost." retryInPlace>
         <PrizePoolNightCard sessionId={session.id} currency={session.group?.currency} live />
+      </ErrorBoundary>
+
+      <ErrorBoundary title="The hands broke" description="The night is fine. Nothing was lost." retryInPlace>
+        <NightHands sessionId={session.id} currency={session.group?.currency} live canDelete={canEdit} />
       </ErrorBoundary>
 
       {/* Rebuy History */}

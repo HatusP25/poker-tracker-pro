@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils';
 import type { Street, StreetOdds } from '@/lib/odds/equity';
 import { formatShare } from '@/lib/odds/verdict';
 
-const STREET_LABELS: Record<Street, string> = {
+export const STREET_LABELS: Record<Street, string> = {
   preflop: 'Pre-flop',
   flop: 'Flop',
   turn: 'Turn',

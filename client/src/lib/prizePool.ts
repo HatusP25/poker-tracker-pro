@@ -1,4 +1,4 @@
-import { parseLocalDate } from './dateUtils';
+import { formatLocalDate, parseLocalDate } from './dateUtils';
 import { seasonWindow, toDateParam, type DateWindow, type SeasonPeriod } from './season';
 import type { PoolStanding, PrizePool } from '@/types';
 
@@ -71,6 +71,19 @@ export function poolsInWindow<T extends Pick<PrizePool, 'startDate' | 'endDate'>
   return pools
     .filter((p) => (!to || day(p.startDate) <= to) && (!from || day(p.endDate) >= from))
     .sort((a, b) => day(a.startDate).localeCompare(day(b.startDate)));
+}
+
+/** Which nights the pool counts, when they are not the same days as the season's. */
+export function poolDatesNote(
+  pool: Pick<PrizePool, 'startDate' | 'endDate'>,
+  window: DateWindow
+): string | null {
+  const sameDays =
+    day(pool.startDate) === toDateParam(window.start) &&
+    day(pool.endDate) === toDateParam(window.end);
+  if (sameDays) return null;
+  const [from, to] = [pool.startDate, pool.endDate].map((d) => formatLocalDate(d, 'MMM dd, yyyy'));
+  return `Counts the nights from ${from} to ${to}.`;
 }
 
 /** Over once the last day is, on the viewer's calendar. */

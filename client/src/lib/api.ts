@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Season, Group, Player, PlayerNote, Session, PlayerStats, LeaderboardEntry, LeaderboardTimeframe, DashboardStats, GroupRecords, HeadToHeadResponse, PlayerForm, SeasonRecap, BeltLineage, AchievementsResponse, GroupAnglesResponse, WrappedResponse, PrizePool, NightContributions, PoolStanding } from '@/types';
+import type { AllInStreet, SavedHand, Season, Group, Player, PlayerNote, Session, PlayerStats, LeaderboardEntry, LeaderboardTimeframe, DashboardStats, GroupRecords, HeadToHeadResponse, PlayerForm, SeasonRecap, BeltLineage, AchievementsResponse, GroupAnglesResponse, WrappedResponse, PrizePool, NightContributions, PoolStanding } from '@/types';
 
 // Shared secret for mutating requests. Only present when the deployment sets one
 // (see server/src/middleware/requireApiKey.ts); local dev leaves it undefined and
@@ -229,6 +229,21 @@ export const templatesApi = {
 };
 
 // Live Sessions
+export const handsApi = {
+  list: (sessionId: string) => api.get<SavedHand[]>(`/sessions/${sessionId}/hands`),
+  /** 201 when it is new, 200 when that hand was already there. */
+  save: (
+    sessionId: string,
+    data: {
+      board: string;
+      seats: { playerId: string; cards: string }[];
+      allInStreet: AllInStreet | null;
+      pot: number | null;
+    }
+  ) => api.post<SavedHand>(`/sessions/${sessionId}/hands`, data),
+  delete: (sessionId: string, handId: string) => api.delete(`/sessions/${sessionId}/hands/${handId}`),
+};
+
 export const liveSessionsApi = {
   start: (data: {
     groupId: string;

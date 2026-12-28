@@ -1,14 +1,20 @@
 import { memo, useMemo, useState } from 'react';
 import { ChevronRight, Spade } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { toSavedCards } from '@/lib/odds/savedHand';
 import type { SessionEntry } from '@/types';
 import HandHeadline from './HandHeadline';
 import HandInput from './HandInput';
 import HandTable from './HandTable';
+import SaveHand from './SaveHand';
 import { useHand } from './useHand';
 
 interface HandOddsProps {
+  sessionId: string;
   entries?: SessionEntry[];
+  currency?: string | null;
+  /** Viewers can count a hand, but not keep it. */
+  canSave: boolean;
 }
 
 /**
@@ -19,7 +25,7 @@ interface HandOddsProps {
  *
  * Memoised because the live screen re-renders every second for its clock.
  */
-const HandOdds = memo(({ entries }: HandOddsProps) => {
+const HandOdds = memo(({ sessionId, entries, currency, canSave }: HandOddsProps) => {
   const [open, setOpen] = useState(false);
   const everyone = useMemo(
     () => (entries ?? []).map((e) => ({ id: e.playerId, name: e.player?.name ?? 'Player', left: !!e.cashedOutAt })),
@@ -29,6 +35,9 @@ const HandOdds = memo(({ entries }: HandOddsProps) => {
   const { seats } = hand.state;
   // Whoever cashed out can't be in a hand, unless they already were in this one.
   const choices = everyone.filter((p) => !p.left || seats.some((s) => s.playerId === p.id));
+
+  const finished = hand.state.active === null && toSavedCards(hand.state) !== null;
+  const nightTotal = (entries ?? []).reduce((sum, e) => sum + e.buyIn, 0);
 
   return (
     <>
@@ -63,7 +72,11 @@ const HandOdds = memo(({ entries }: HandOddsProps) => {
           </div>
           {seats.length > 0 && (
             <div className="border-t bg-card px-4 py-3">
-              <HandInput hand={hand} />
+              {canSave && finished ? (
+                <SaveHand hand={hand} sessionId={sessionId} currency={currency} nightTotal={nightTotal} />
+              ) : (
+                <HandInput hand={hand} />
+              )}
             </div>
           )}
         </DialogContent>
