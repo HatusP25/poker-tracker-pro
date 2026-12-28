@@ -20,6 +20,7 @@ const emptyV2 = () => ({
     playerNotes: [],
     templates: [],
     seasons: [],
+    savedHands: [],
   },
 });
 
@@ -90,6 +91,14 @@ describe('validateBackup', () => {
       expect(result.errors.join(' ')).toContain(key);
     }
   );
+
+  it('requires savedHands from the version that introduced them, not before', () => {
+    const backup = emptyV2();
+    delete (backup.data as any).savedHands;
+
+    expect(validateBackup(backup).errors.join(' ')).toContain('savedHands');
+    expect(validateBackup({ ...backup, version: '2.0.0' }).valid).toBe(true);
+  });
 
   describe('legacy v1 files', () => {
     it('accepts them — a v1 backup is still restorable, just not complete', () => {

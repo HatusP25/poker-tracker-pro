@@ -1,4 +1,6 @@
+import type { AllInStreet } from '@/types';
 import type { Street, StreetOdds } from './equity';
+import { fromAllIn } from './savedHand';
 
 /** One decimal, with 0% and 100% kept for hands that are actually over. */
 export function formatShare(share: number): string {
@@ -32,7 +34,8 @@ const MATERIAL_TIE = 0.02;
 /** Shares are sums of fractions, so equal hands can differ in the last bit. */
 const EPSILON = 1e-9;
 
-const finalLine = (streets: StreetOdds[], names: string[]): string => {
+/** `partial` when the streets start at the all-in, so nothing can be said about earlier ones. */
+const finalLine = (streets: StreetOdds[], names: string[], partial = false): string => {
   const river = streets[streets.length - 1].players;
   const winners = river.flatMap((p, i) => (p.share > 0 ? [i] : []));
   if (winners.length > 1) {
@@ -41,6 +44,9 @@ const finalLine = (streets: StreetOdds[], names: string[]): string => {
 
   const [winner] = winners;
   const earlier = streets.slice(0, -1);
+  if (earlier.length === 0) {
+    return `The money went in with every card out, and ${names[winner]} had it. That’s just a bad call.`;
+  }
 
   // The most painful moment: the highest any loser got before it went wrong.
   let peak = { share: 0, loser: -1, street: 'preflop' as Street };
@@ -57,9 +63,15 @@ const finalLine = (streets: StreetOdds[], names: string[]): string => {
     ({ players }) => players[winner].share >= Math.max(...players.map((p) => p.share)) - EPSILON
   );
   return neverBehind
-    ? `${names[winner]} was never behind and got there. No miracle, no excuses.`
+    ? partial
+      ? `${names[winner]} was never behind once the money was in. No miracle, no excuses.`
+      : `${names[winner]} was never behind and got there. No miracle, no excuses.`
     : `${names[winner]} came from behind and took it. Lucky bastard.`;
 };
+
+/** The line for a finished hand, judged only from when the money went in. */
+export const savedVerdict = (streets: StreetOdds[], allIn: AllInStreet | null, names: string[]): string =>
+  finalLine(fromAllIn(streets, allIn), names, allIn !== null && allIn !== 'preflop');
 
 /** The one line above the odds. `names` is in the same order as the players. */
 export function verdict(streets: StreetOdds[], names: string[]): string {

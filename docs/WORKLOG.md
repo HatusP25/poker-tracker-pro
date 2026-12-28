@@ -10,6 +10,23 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-27 — Saved hands and Hand of the Night
+
+**Why** User request: keep the hands put into the odds calculator during a night. See DECISIONS D-017.
+
+**What**
+- Migration `20261227180000_add_saved_hands` creates one table and touches nothing else.
+- Server: `handRules` (validation, and a fixed card and seat order so the unique index recognises the same
+  hand), `handService`, and `GET`/`POST`/`DELETE /api/sessions/:id/hands`.
+- Backups: format 2.1.0 adds `savedHands`; 2.0.0 files stay valid. A hand deleted and saved again is
+  matched by its cards, because a unique violation would abort the whole restore.
+- Client: `lib/odds/savedHand.ts`, `savedVerdict` (judges only from the all-in onward), `useSavedHands`,
+  `SaveHand` and `NightHands`. Odds are recounted in the existing worker, one hand at a time.
+- E2E card helpers moved to `e2e/handHelpers.ts`.
+
+**Verification** Server unit 420 ✓, integration 205 ✓, client 579 ✓, e2e 42 ✓ (six new), both
+typechecks ✓.
+
 ## 2026-12-25 — Poker Wrapped release switch
 
 - **What:** `Group.wrappedEnabled` (default false; migration `20261225220000_add_group_wrapped_enabled`

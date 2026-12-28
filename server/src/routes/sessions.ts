@@ -11,6 +11,7 @@ import {
   restoreSession,
   updateSettlementPaid,
 } from '../controllers/sessionController';
+import { deleteHand, getHands, saveHand } from '../controllers/handController';
 
 const router = Router();
 
@@ -28,6 +29,11 @@ router.patch('/:id/restore', restoreSession);
 router.post('/:sessionId/entries', addSessionEntry);
 router.patch('/entries/:entryId', updateSessionEntry);
 router.delete('/entries/:entryId', deleteSessionEntry);
+
+// Hands saved from the live odds calculator
+router.get('/:sessionId/hands', getHands);
+router.post('/:sessionId/hands', saveHand);
+router.delete('/:sessionId/hands/:handId', deleteHand);
 
 // Settlement paid/pending status
 router.patch('/:sessionId/settlements/:index', updateSettlementPaid);

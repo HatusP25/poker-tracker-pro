@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseCards, type Card } from './cards';
 import { allStreets } from './equity';
-import { formatShare, verdict } from './verdict';
+import { formatShare, savedVerdict, verdict } from './verdict';
 
 const say = (names: string[], h: string[], b: string) =>
   verdict(allStreets(h.map((s) => parseCards(s) as [Card, Card]), parseCards(b)), names);
@@ -79,6 +79,32 @@ describe('verdict', () => {
     const three = say(['Ana', 'Beto', 'Caro'], ['As Kd', 'Ah Kc', 'Qs Qd'], 'Ac 7d 3c 9h Js');
     expect(three).toMatch(/Ana and Beto/);
     expect(three).not.toMatch(/Caro/);
+  });
+});
+
+describe('savedVerdict', () => {
+  // Aces against kings: 81% before the flop, a king on the flop.
+  const streets = allStreets([parseCards('As Ah'), parseCards('Kd Kc')] as [Card, Card][], parseCards('Ks 7d 3c 9h 2s'));
+  const names = ['Ana', 'Beto'];
+
+  it('is a bad beat only if the money was in before it went wrong', () => {
+    expect(savedVerdict(streets, 'preflop', names)).toMatch(/^Bad beat! Ana was 81% before the flop/);
+    expect(savedVerdict(streets, 'turn', names)).toBe(
+      'Beto was never behind once the money was in. No miracle, no excuses.'
+    );
+  });
+
+  it('tells no comeback story when every card was out', () => {
+    expect(savedVerdict(streets, 'river', names)).toMatch(/every card out, and Beto had it/);
+  });
+
+  it('looks at the whole hand when nobody was all in', () => {
+    expect(savedVerdict(streets, null, names)).toBe(verdict(streets, names));
+  });
+
+  it('still calls a split on the river a split', () => {
+    const split = allStreets([parseCards('As Kd'), parseCards('Ah Kc')] as [Card, Card][], parseCards('2s 7d 3c 9h Js'));
+    expect(savedVerdict(split, 'river', names)).toMatch(/^Split pot/);
   });
 });
 
