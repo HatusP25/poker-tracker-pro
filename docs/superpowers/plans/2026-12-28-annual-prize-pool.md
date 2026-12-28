@@ -243,7 +243,7 @@ export function isPoolFinal(pool: Pick<PrizePool, 'startDate' | 'endDate'>, now:
   - Fields: start, end, contribution, standard buy-in, trophy cost, three percentages. Create, edit and delete only when `canEdit`; delete asks for confirmation.
   - Always show the past-nights line when the count is above zero. When editing, also show: `Changing this recalculates the whole pool.`
 - [ ] **Step 6: Implement `PrizePoolCard`** on Standings, below the summary line and above the podium.
-  - Show it only when the scope is a season or year, for each pool whose `startDate` is inside its window.
+  - Show it only when the scope is a season or year, for each pool whose dates overlap its window.
   - Title `2027 prize pool` from the start year, plus `Final` when `isPoolFinal`. Rows show place, name, balance and prize. Footer: `Needs 7 of 20 nights · Pedro is 2 short`.
   - Add `Regulars only, so this can differ from the podium.` Show the trophy cost when above zero, and `$X unassigned` when there are fewer than three qualifiers.
   - Query keys `['sessions', groupId, 'prize-pools']` and `['sessions', groupId, 'prize-pools', poolId]`, so session edits refresh them; `staleTime: 0`. Pool mutations invalidate the first key and `['live-session']`.

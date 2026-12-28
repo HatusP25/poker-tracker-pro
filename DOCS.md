@@ -174,8 +174,8 @@ end. The app only counts the money; see [D-017](docs/DECISIONS.md).
 
 - **Settings** — one pool per year, added, edited and deleted in Editor mode.
 - **Live night and settlement** — what each player owes tonight, apart from the payments.
-- **Standings** — the total, who would be paid today and who is short of nights. Shown for a season or
-  calendar year in which the pool starts, and marked "Final" after its end date.
+- **Standings** — the total, who would be paid today and who is short of nights. Shown in every
+  season or calendar year that shares a day with the pool, and marked "Final" after its end date.
 
 ### Statistics Dashboard
 
@@ -407,8 +407,8 @@ to 100. Dates are whole UTC days, and two pools of a group cannot share a day.
 **Backup format v2** (since 2026-07-30). v1 exported only groups, players, sessions and
 entries, so an export → replace-restore round trip permanently destroyed rebuy events, player
 notes, templates, settlements and session status — and dropped `deletedAt`, resurrecting
-soft-deleted sessions into live statistics. v2 covers all seven models plus every session
-lifecycle field:
+soft-deleted sessions into live statistics. v2 covers every model in `BACKED_UP_MODELS`
+(`server/src/services/backupRows.ts`) plus every session lifecycle field:
 
 ```jsonc
 {
@@ -429,7 +429,8 @@ Import modes:
   **Scoped**: groups absent from the file are never touched. Refused for v1 files (they cannot
   restore what the delete removes) and for files naming no groups.
 
-`seasons` and `prizePools` are optional, so v2 files written before those tables still import.
+`prizePools` is optional, so v2 files written before that table still import. Every other list is
+required.
 Because `replace` deletes a group's pools, validating a file with no `prizePools` array returns a
 warning first.
 

@@ -1,11 +1,12 @@
 import { parseLocalDate } from './dateUtils';
-import { seasonWindow, toDateParam, type SeasonPeriod } from './season';
+import { seasonWindow, toDateParam, type DateWindow, type SeasonPeriod } from './season';
 import type { PoolStanding, PrizePool } from '@/types';
 
 /**
- * The client's side of the annual prize pool: which dates to suggest, when a
- * pool is over, what the form may send and how the card's footer reads. Money,
- * ranking and the minimum nights are the server's and are never recounted here.
+ * The client's side of the annual prize pool: which dates to suggest, which
+ * pools a season shows, when a pool is over, what the form may send and how the
+ * card's footer reads. Money, ranking and the minimum nights are the server's
+ * and are never recounted here.
  *
  * "Today" is the viewer's clock, as for seasons (lib/season.ts).
  */
@@ -37,6 +38,9 @@ export function defaultPoolDates(current: SeasonPeriod, now: Date): PoolDates {
   return { startDate: toDateParam(start)!, endDate: toDateParam(end)! };
 }
 
+/** The calendar day of a stored date. */
+const day = (date: string): string => date.slice(0, 10);
+
 /** The default, unless a pool already holds some of those days: then after the latest pool. */
 export function suggestPoolDates(
   current: SeasonPeriod,
@@ -44,7 +48,6 @@ export function suggestPoolDates(
   pools: readonly Pick<PrizePool, 'startDate' | 'endDate'>[]
 ): PoolDates {
   const suggested = defaultPoolDates(current, now);
-  const day = (date: string) => date.slice(0, 10);
   const taken = pools.some(
     (p) => day(p.startDate) <= suggested.endDate && day(p.endDate) >= suggested.startDate
   );
@@ -52,6 +55,22 @@ export function suggestPoolDates(
 
   const latest = pools.map((p) => day(p.endDate)).sort().at(-1)!;
   return yearAfter(parseLocalDate(latest));
+}
+
+/**
+ * The pools that share at least one day with the window, oldest first. Sharing
+ * is enough, so a yearly pool still shows in a season that starts late or in
+ * either half of the year. Only calendar days are compared.
+ */
+export function poolsInWindow<T extends Pick<PrizePool, 'startDate' | 'endDate'>>(
+  pools: readonly T[],
+  window: DateWindow
+): T[] {
+  const from = toDateParam(window.start);
+  const to = toDateParam(window.end);
+  return pools
+    .filter((p) => (!to || day(p.startDate) <= to) && (!from || day(p.endDate) >= from))
+    .sort((a, b) => day(a.startDate).localeCompare(day(b.startDate)));
 }
 
 /** Over once the last day is, on the viewer's calendar. */

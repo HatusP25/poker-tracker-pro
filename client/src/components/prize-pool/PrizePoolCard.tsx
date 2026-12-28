@@ -2,15 +2,15 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePoolStanding, usePrizePools } from '@/hooks/usePrizePool';
 import { parseLocalDate } from '@/lib/dateUtils';
-import { isPoolFinal, poolFooter } from '@/lib/prizePool';
-import { inWindow, type DateWindow } from '@/lib/season';
+import { isPoolFinal, poolFooter, poolsInWindow } from '@/lib/prizePool';
+import type { DateWindow } from '@/lib/season';
 import { cn } from '@/lib/utils';
 import { formatMoney, moneyTextClass } from '@/lib/viz';
 import type { PrizePool } from '@/types';
 
 interface PrizePoolCardProps {
   groupId: string;
-  /** The season or year on screen; a pool belongs to the one it starts in. */
+  /** The season or year on screen; a pool shows in every one it touches. */
   window: DateWindow;
   currency?: string | null;
 }
@@ -101,17 +101,15 @@ const PoolStandingCard = ({ pool, currency }: { pool: PrizePool; currency?: stri
   );
 };
 
-/** The pools that start inside the window. A group with none sees nothing. */
+/** The pools that touch the window. A group with none sees nothing. */
 const PrizePoolCard = ({ groupId, window, currency }: PrizePoolCardProps) => {
   const { data: pools = [] } = usePrizePools(groupId);
 
   return (
     <>
-      {pools
-        .filter((pool) => inWindow(pool.startDate, window))
-        .map((pool) => (
-          <PoolStandingCard key={pool.id} pool={pool} currency={currency} />
-        ))}
+      {poolsInWindow(pools, window).map((pool) => (
+        <PoolStandingCard key={pool.id} pool={pool} currency={currency} />
+      ))}
     </>
   );
 };

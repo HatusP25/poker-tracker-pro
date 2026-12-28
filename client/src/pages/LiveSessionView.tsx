@@ -224,7 +224,9 @@ const LiveSessionView = () => {
       </Card>
 
       {/* Money for the yearly pool, on top of the buy-ins — no part of the pot */}
-      <PrizePoolNightCard sessionId={session.id} currency={session.group?.currency} live />
+      <ErrorBoundary title="The prize pool broke" description="The night is fine. Nothing was lost." retryInPlace>
+        <PrizePoolNightCard sessionId={session.id} currency={session.group?.currency} live />
+      </ErrorBoundary>
 
       {/* Rebuy History */}
       <RebuyItinerary

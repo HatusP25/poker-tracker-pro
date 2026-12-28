@@ -3,6 +3,7 @@ import {
   defaultPoolDates,
   isPoolFinal,
   poolFooter,
+  poolsInWindow,
   readPoolForm,
   suggestPoolDates,
   type PoolDraft,
@@ -90,6 +91,42 @@ describe('suggestPoolDates', () => {
       startDate: '2029-01-01',
       endDate: '2029-12-31',
     });
+  });
+});
+
+describe('poolsInWindow', () => {
+  const y2027 = pool('2027-01-01', '2027-12-31');
+  const windowOf = (from: string, to: string) => custom(from, to).window;
+
+  it('shows a calendar-year pool in a season that starts later', () => {
+    expect(poolsInWindow([y2027], windowOf('2027-01-08', '2027-12-31'))).toEqual([y2027]);
+  });
+
+  it('shows a calendar-year pool in both halves of the year', () => {
+    expect(poolsInWindow([y2027], windowOf('2027-01-01', '2027-06-30'))).toEqual([y2027]);
+    expect(poolsInWindow([y2027], windowOf('2027-07-01', '2027-12-31'))).toEqual([y2027]);
+  });
+
+  it('keeps a calendar-year pool to its own calendar year', () => {
+    expect(poolsInWindow([y2027], yearWindow(2026))).toEqual([]);
+    expect(poolsInWindow([y2027], yearWindow(2027))).toEqual([y2027]);
+    expect(poolsInWindow([y2027], yearWindow(2028))).toEqual([]);
+  });
+
+  it('counts a single shared day, on either edge', () => {
+    expect(poolsInWindow([y2027], windowOf('2026-07-01', '2027-01-01'))).toEqual([y2027]);
+    expect(poolsInWindow([y2027], windowOf('2027-12-31', '2028-06-30'))).toEqual([y2027]);
+    expect(poolsInWindow([y2027], windowOf('2026-07-01', '2026-12-31'))).toEqual([]);
+    expect(poolsInWindow([y2027], windowOf('2028-01-01', '2028-06-30'))).toEqual([]);
+  });
+
+  it('shows every pool the season touches, oldest first', () => {
+    const y2028 = pool('2028-01-01', '2028-12-31');
+    const y2029 = pool('2029-01-01', '2029-12-31');
+    const pools = [y2029, y2028, y2027];
+    expect(poolsInWindow(pools, windowOf('2027-07-01', '2028-06-30'))).toEqual([y2027, y2028]);
+    // The query cache owns the list.
+    expect(pools).toEqual([y2029, y2028, y2027]);
   });
 });
 

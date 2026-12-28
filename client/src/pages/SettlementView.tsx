@@ -17,6 +17,7 @@ import { buildNightShareInput, nightCardFilename } from '@/lib/nightShareData';
 import { buildNightCardScene } from '@/lib/shareCard';
 import { displayName } from '@/lib/displayName';
 import ShareCardButton from '@/components/share/ShareCardButton';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import NightHeadline from '@/components/session/NightHeadline';
 import NightResultsBoard from '@/components/session/NightResultsBoard';
 import NightStory from '@/components/session/NightStory';
@@ -166,7 +167,9 @@ const SettlementView = () => {
       </Card>
 
       {/* Its own card on purpose: the pool is not one of the payments above. */}
-      <PrizePoolNightCard sessionId={session.id} currency={currency} />
+      <ErrorBoundary title="The prize pool broke" description="The rest of the night is fine." retryInPlace>
+        <PrizePoolNightCard sessionId={session.id} currency={currency} />
+      </ErrorBoundary>
 
       {results.length > 0 && (
         <NightResultsBoard rows={results} currency={currency} title="Final results" />

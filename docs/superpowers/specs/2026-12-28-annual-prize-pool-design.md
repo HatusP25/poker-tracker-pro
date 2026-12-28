@@ -104,7 +104,7 @@ One new table, `PrizePool`: `id`, `groupId`, `startDate`, `endDate`, `contributi
   Ana    2 buy-ins   $1.00
   Luis   1 buy-in    $0.50
   ```
-- **Standings:** a card shown when a pool starts inside the selected season.
+- **Standings:** a card for each pool that shares a day with the selected season, oldest first.
 
   ```
   2027 prize pool                    $87.50

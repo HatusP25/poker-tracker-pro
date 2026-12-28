@@ -59,7 +59,8 @@ const Field = ({
  * kept; the server recounts the money from the saved nights.
  */
 const PrizePoolManager = ({ groupId, canEdit }: PrizePoolManagerProps) => {
-  const { data: pools = [], isLoading } = usePrizePools(groupId);
+  const { data: loadedPools, isLoading } = usePrizePools(groupId);
+  const pools = loadedPools ?? [];
   const { data: seasons } = useSeasons(groupId);
   const { data: sessions } = useSessionsByGroup(groupId);
   // The group kept in context can be stale; this is the server's copy.
@@ -80,7 +81,10 @@ const PrizePoolManager = ({ groupId, canEdit }: PrizePoolManagerProps) => {
     ...(editing
       ? draftOf(editing)
       : {
-          ...suggestPoolDates(currentPeriod(seasons, now), now, pools),
+          // Without the list, a suggestion could land on a pool nobody can see here.
+          ...(loadedPools
+            ? suggestPoolDates(currentPeriod(seasons, now), now, loadedPools)
+            : { startDate: '', endDate: '' }),
           contribution: '0.50',
           baseBuyIn: group ? String(group.defaultBuyIn) : '',
           trophyCost: '0',
@@ -138,6 +142,10 @@ const PrizePoolManager = ({ groupId, canEdit }: PrizePoolManagerProps) => {
       <CardContent className="space-y-6">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
+        ) : !loadedPools ? (
+          <p role="alert" className="text-sm text-destructive">
+            The prize pools couldn't be loaded. Reload the page to try again.
+          </p>
         ) : pools.length === 0 ? (
           <p className="text-sm text-muted-foreground">No prize pool yet.</p>
         ) : (

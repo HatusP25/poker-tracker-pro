@@ -181,3 +181,55 @@ test('no pool, no card', async ({ page, request }) => {
   await expect(page.getByText(/ranked by total balance/)).toBeVisible();
   await expect(page.getByTestId('prize-pool-card')).toHaveCount(0);
 });
+
+test('a calendar-year pool shows in a season that starts a week into it', async ({ page, request }) => {
+  const seed = await seedGroup(request, `E2E Pool Late Season ${NOW}`, ['Ana', 'Luis'], 5);
+  const season = await request.post('/api/seasons', {
+    data: { groupId: seed.groupId, name: 'Season 3', startDate: isoDay(-23), endDate: isoDay(30) },
+  });
+  expect(season.ok(), await season.text()).toBeTruthy();
+  const pool = await request.post('/api/prize-pools', {
+    data: { groupId: seed.groupId, startDate: isoDay(-30), endDate: isoDay(30) },
+  });
+  expect(pool.ok(), await pool.text()).toBeTruthy();
+  await recordNight(request, seed);
+  await selectGroupInBrowser(page, { id: seed.groupId, name: 'E2E Late Season', defaultBuyIn: 5 });
+
+  await page.goto('/stats');
+  await expect(page.getByText(/^Season 3 ·/)).toBeVisible();
+  await expect(page.getByTestId('prize-pool-card')).toContainText('$1.00');
+});
+
+test('a bad answer about the pool leaves the rest of the night working', async ({ page, request }) => {
+  const seed = await seedGroup(request, `E2E Pool Broken ${NOW}`, ['Ana', 'Luis'], 5);
+  const sessionId = await startNight(request, seed);
+  await selectGroupInBrowser(page, { id: seed.groupId, name: 'E2E Broken', defaultBuyIn: 5 });
+  // No list of players is something the card cannot draw.
+  await page.route(/\/api\/prize-pools\/sessions\//, (route) => route.fulfill({ json: { total: 1 } }));
+
+  await page.goto(`/live/${sessionId}`);
+  await expect(page.getByText('The prize pool broke')).toBeVisible();
+  await expect(page.getByText('Current Standings')).toBeVisible();
+
+  await page.getByRole('button', { name: 'End Session' }).click();
+  await page.getByTestId('cashout-input-Ana').fill('0');
+  await page.getByTestId('cashout-input-Luis').fill('10');
+  await page.getByRole('button', { name: 'End Session' }).last().click();
+
+  await expect(page).toHaveURL(/\/settlement$/);
+  await expect(page.getByText('The prize pool broke')).toBeVisible();
+  await expect(page.getByText('Final results')).toBeVisible();
+});
+
+test('Settings says when the pools could not be loaded', async ({ page, request }) => {
+  const seed = await seedGroup(request, `E2E Pool Unloaded ${NOW}`, ['Ana', 'Luis'], 5);
+  await selectGroupInBrowser(page, { id: seed.groupId, name: 'E2E Unloaded', defaultBuyIn: 5 });
+  await page.route(/\/api\/prize-pools\/groups\//, (route) => route.fulfill({ status: 500, json: {} }));
+
+  await page.goto('/settings');
+  const settings = page.getByTestId('prize-pool-settings');
+  await expect(settings.getByRole('alert')).toContainText("The prize pools couldn't be loaded.");
+  await expect(settings).not.toContainText('No prize pool yet.');
+  await expect(settings.getByLabel('Starts')).toHaveValue('');
+  await expect(settings.getByLabel('Ends')).toHaveValue('');
+});
