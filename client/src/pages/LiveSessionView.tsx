@@ -24,6 +24,7 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import PlayerStandingCard from '@/components/live/PlayerStandingCard';
 import HandOdds from '@/components/odds/HandOdds';
 import RebuyItinerary from '@/components/live/RebuyItinerary';
+import PrizePoolNightCard from '@/components/prize-pool/PrizePoolNightCard';
 import { parseLocalDate } from '@/lib/dateUtils';
 import type { SessionEntry } from '@/types';
 
@@ -221,6 +222,9 @@ const LiveSessionView = () => {
           ))}
         </CardContent>
       </Card>
+
+      {/* Money for the yearly pool, on top of the buy-ins — no part of the pot */}
+      <PrizePoolNightCard sessionId={session.id} currency={session.group?.currency} live />
 
       {/* Rebuy History */}
       <RebuyItinerary

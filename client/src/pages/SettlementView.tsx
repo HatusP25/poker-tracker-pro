@@ -21,6 +21,7 @@ import NightHeadline from '@/components/session/NightHeadline';
 import NightResultsBoard from '@/components/session/NightResultsBoard';
 import NightStory from '@/components/session/NightStory';
 import SettlementList from '@/components/session/SettlementList';
+import PrizePoolNightCard from '@/components/prize-pool/PrizePoolNightCard';
 import NightTitleChips from '@/components/session/NightTitleChips';
 
 /**
@@ -163,6 +164,9 @@ const SettlementView = () => {
           />
         </div>
       </Card>
+
+      {/* Its own card on purpose: the pool is not one of the payments above. */}
+      <PrizePoolNightCard sessionId={session.id} currency={currency} />
 
       {results.length > 0 && (
         <NightResultsBoard rows={results} currency={currency} title="Final results" />

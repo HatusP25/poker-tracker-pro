@@ -359,6 +359,54 @@ export interface Season {
   updatedAt: string;
 }
 
+// ---- Prize pool (mirrors server/src/services/prizePoolRules.ts) ----
+export interface PrizePool {
+  id: string;
+  groupId: string;
+  startDate: string;
+  endDate: string;
+  contribution: number;
+  baseBuyIn: number;
+  trophyCost: number;
+  firstPct: number;
+  secondPct: number;
+  thirdPct: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlayerContribution {
+  playerId: string;
+  playerName: string;
+  buyIns: number;
+  amount: number;
+}
+
+export interface NightContributions {
+  total: number;
+  players: PlayerContribution[];
+}
+
+export interface PoolRow {
+  playerId: string;
+  playerName: string;
+  balance: number;
+  nights: number;
+  nightsShort: number;
+  place: number | null;
+  prize: number;
+}
+
+export interface PoolStanding {
+  total: number;
+  prizeMoney: number;
+  unassigned: number;
+  nights: number;
+  minNights: number;
+  ranked: PoolRow[];
+  short: PoolRow[];
+}
+
 // ---- Angles ----
 // Mirrors server/src/types/angles.ts EXACTLY. Derived on read from existing rows;
 // no grinder/bankroll metrics anywhere in this contract (DECISIONS D-002).

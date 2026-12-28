@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Season, Group, Player, PlayerNote, Session, PlayerStats, LeaderboardEntry, LeaderboardTimeframe, DashboardStats, GroupRecords, HeadToHeadResponse, PlayerForm, SeasonRecap, BeltLineage, AchievementsResponse, GroupAnglesResponse, WrappedResponse } from '@/types';
+import type { Season, Group, Player, PlayerNote, Session, PlayerStats, LeaderboardEntry, LeaderboardTimeframe, DashboardStats, GroupRecords, HeadToHeadResponse, PlayerForm, SeasonRecap, BeltLineage, AchievementsResponse, GroupAnglesResponse, WrappedResponse, PrizePool, NightContributions, PoolStanding } from '@/types';
 
 // Shared secret for mutating requests. Only present when the deployment sets one
 // (see server/src/middleware/requireApiKey.ts); local dev leaves it undefined and
@@ -171,6 +171,27 @@ export const seasonsApi = {
   update: (id: string, data: { name?: string; startDate?: string; endDate?: string }) =>
     api.patch<Season>(`/seasons/${id}`, data),
   delete: (id: string) => api.delete(`/seasons/${id}`),
+};
+
+// Prize pools. A field left out of `create` takes the server's default.
+type PrizePoolInput = Partial<
+  Pick<
+    PrizePool,
+    'contribution' | 'baseBuyIn' | 'trophyCost' | 'firstPct' | 'secondPct' | 'thirdPct'
+  >
+>;
+
+export const prizePoolsApi = {
+  getByGroup: (groupId: string) => api.get<PrizePool[]>(`/prize-pools/groups/${groupId}`),
+  create: (data: PrizePoolInput & { groupId: string; startDate: string; endDate: string }) =>
+    api.post<PrizePool>('/prize-pools', data),
+  update: (id: string, data: PrizePoolInput & { startDate?: string; endDate?: string }) =>
+    api.patch<PrizePool>(`/prize-pools/${id}`, data),
+  delete: (id: string) => api.delete(`/prize-pools/${id}`),
+  getStanding: (id: string) => api.get<PoolStanding>(`/prize-pools/${id}/standing`),
+  // Null when no pool covers the night.
+  getNight: (sessionId: string) =>
+    api.get<NightContributions | null>(`/prize-pools/sessions/${sessionId}`),
 };
 
 // Backup
