@@ -20,6 +20,7 @@ const emptyV2 = () => ({
     playerNotes: [],
     templates: [],
     seasons: [],
+    prizePools: [],
   },
 });
 
@@ -90,6 +91,39 @@ describe('validateBackup', () => {
       expect(result.errors.join(' ')).toContain(key);
     }
   );
+
+  describe('prize pools are optional — v2 files written before them lack the array', () => {
+    const withoutPools = () => {
+      const backup = emptyV2();
+      delete (backup.data as any).prizePools;
+      return backup;
+    };
+
+    it('accepts a v2 backup without prizePools, warning what a replace would remove', () => {
+      const result = validateBackup(withoutPools());
+
+      expect(result.valid).toBe(true);
+      expect(result.errors).toEqual([]);
+      expect(result.warnings.join(' ')).toMatch(/does not contain prize pools/i);
+    });
+
+    it('does not warn when the array is present, even if empty', () => {
+      expect(validateBackup(emptyV2()).warnings.join(' ')).not.toMatch(/prize pool/i);
+    });
+
+    it.each([null, {}, 'pools'])('rejects a prizePools of %j', (value) => {
+      const backup = emptyV2();
+      (backup.data as any).prizePools = value;
+
+      const result = validateBackup(backup);
+      expect(result.valid).toBe(false);
+      expect(result.errors.join(' ')).toContain('prizePools');
+    });
+
+    it('does not add the warning on top of the version 1 warning', () => {
+      expect(validateBackup(emptyV1()).warnings.join(' ')).not.toMatch(/prize pool/i);
+    });
+  });
 
   describe('legacy v1 files', () => {
     it('accepts them — a v1 backup is still restorable, just not complete', () => {

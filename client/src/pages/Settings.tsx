@@ -117,7 +117,8 @@ const Settings = () => {
           description:
             `Imported: ${imported.groups} groups, ${imported.players} players, ` +
             `${imported.sessions} sessions, ${imported.rebuyEvents} rebuys, ` +
-            `${imported.playerNotes} notes, ${imported.templates} templates`,
+            `${imported.playerNotes} notes, ${imported.templates} templates, ` +
+            `${imported.prizePools} prize pools`,
         });
 
         // Reload page to refresh data
