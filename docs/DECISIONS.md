@@ -291,3 +291,26 @@ something a person decided, so it fits D-004. The show's own numbers are still c
 
 **Consequences:** This hides a surprise; it is not access control. The app has no logins, so anyone in
 Editor mode can press the switch or preview the show. The older recap card on Insights stays visible.
+
+---
+
+## D-017 — The prize pool is counted, not collected (2026-12-28, accepted)
+
+**Context:** The owner wants the 2027 season to end with something to win: every buy-in adds $0.50 to a
+pool that buys a trophy and pays first, second and third.
+
+**Decision:** The contribution is paid **on top** of the buy-in ($5.50 handed over, $5 in chips). One
+row per year stores the settings; the total, the ranking and the prizes are computed on read (D-004).
+To be paid, a player needs a third of the pool's nights. Ties share the prizes of the places they
+occupy. A deactivated player's contributions stay in the pool, but they cannot place (D-010).
+
+**Alternatives rejected:**
+- *Store each contribution as a payment.* It would show who paid, but it has to be kept in step with
+  every buy-in edit and drifts towards the ledger D-001 rejects.
+- *Type in a total each night.* Easy to forget or get wrong.
+
+**Consequences:** This does not reverse D-001: the contribution is settled on the night and nothing is
+carried over. The app moves and holds no money, tracks nobody's payment and assumes the cash was
+collected; someone in the group keeps it. Editing, reopening or deleting a night moves the pool, a
+finished year's included. Settlements, profit, the zero-sum check and statistics never see the
+contributions.

@@ -10,6 +10,17 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-28 — A yearly prize pool
+
+- **Every buy-in can add to a pot for the year.** Set it up in Settings: $0.50 per buy-in unless you
+  change it, paid on top, with a trophy cost and a 50/30/20 split that you can edit.
+- The live night and the settlement show what each player owes, apart from the payments.
+- Standings shows the total and who would be paid today. A player needs a third of the year's nights,
+  and ties share.
+- The app only counts; someone in the group keeps the cash. A group with no pool sees only the new
+  Settings card.
+- Backups include pools. A backup without them warns that a replace restore removes the group's pools.
+
 ### 2026-12-25 — Poker Wrapped waits for its release
 
 - **The show ships hidden.** Until someone presses "Release it" on the Poker Wrapped card in Settings,

@@ -167,6 +167,16 @@ After each session (live or historical), view:
 - **Active Streaks**: Win/loss streaks (minimum 2 games)
 - **Milestones**: Best session ever, total games (10/25/50/100), profit thresholds ($50/$100/$250/$500), first time top 3
 
+### Prize Pool
+
+A yearly pot: every buy-in adds a contribution, paid on top of it, and the top three share it at the
+end. The app only counts the money; see [D-017](docs/DECISIONS.md).
+
+- **Settings** — one pool per year, added, edited and deleted in Editor mode.
+- **Live night and settlement** — what each player owes tonight, apart from the payments.
+- **Standings** — the total, who would be paid today and who is short of nights. Shown for a season or
+  calendar year in which the pool starts, and marked "Final" after its end date.
+
 ### Statistics Dashboard
 
 - Player leaderboards with sortable columns
@@ -371,6 +381,21 @@ only path that computes settlements and enforces zero-sum.
 > Single-session endpoints (`/stats/sessions/:id/stats`, `/stats/sessions/:id/balance-check`) are
 > deliberately exempt — they are asked about one specific session, including one still in progress.
 
+#### Prize Pools
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/prize-pools/groups/:groupId` | Get a group's pools, newest first |
+| POST | `/prize-pools` | Create a pool; `{ groupId, startDate, endDate }`, optionally the settings below |
+| PATCH | `/prize-pools/:id` | Update dates or settings (the group cannot change) |
+| DELETE | `/prize-pools/:id` | Delete a pool's settings; no night is touched |
+| GET | `/prize-pools/:id/standing` | `{ total, prizeMoney, unassigned, nights, minNights, ranked, short }` |
+| GET | `/prize-pools/sessions/:sessionId` | One night's `{ total, players }`, live or finished; `null` if no pool covers it or it is deleted |
+
+Settings and their defaults: `contribution` (0.50), `baseBuyIn` (the group's `defaultBuyIn`, copied at
+creation), `trophyCost` (0), `firstPct` / `secondPct` / `thirdPct` (50 / 30 / 20). Amounts are whole
+cents, `contribution` and `baseBuyIn` at least one cent. The percentages are whole numbers adding up
+to 100. Dates are whole UTC days, and two pools of a group cannot share a day.
+
 #### Backup & Restore
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -392,7 +417,8 @@ lifecycle field:
   "scope": { "groupIds": ["..."] },   // groups this file covers = blast radius of a replace
   "data": {
     "groups": [], "players": [], "sessions": [], "entries": [],
-    "rebuyEvents": [], "playerNotes": [], "templates": []
+    "rebuyEvents": [], "playerNotes": [], "templates": [],
+    "seasons": [], "prizePools": []
   }
 }
 ```
@@ -402,6 +428,10 @@ Import modes:
 - **`replace`** — deletes everything belonging to the groups in the file, then imports.
   **Scoped**: groups absent from the file are never touched. Refused for v1 files (they cannot
   restore what the delete removes) and for files naming no groups.
+
+`seasons` and `prizePools` are optional, so v2 files written before those tables still import.
+Because `replace` deletes a group's pools, validating a file with no `prizePools` array returns a
+warning first.
 
 v1 files still import in `merge` mode; `validateBackup` returns a warning listing everything
 they cannot restore.
@@ -429,6 +459,7 @@ model Group {
   updatedAt    DateTime  @updatedAt
   players      Player[]
   sessions     Session[]
+  prizePools   PrizePool[]
 }
 ```
 
@@ -476,6 +507,29 @@ model SessionEntry {
   player    Player   @relation(...)
 
   @@unique([sessionId, playerId])
+}
+```
+
+#### PrizePool
+One year's settings. Nothing that has collected is stored.
+
+```prisma
+model PrizePool {
+  id           String   @id @default(cuid())
+  groupId      String
+  startDate    DateTime
+  endDate      DateTime
+  contribution Float    @default(0.5)
+  baseBuyIn    Float
+  trophyCost   Float    @default(0)
+  firstPct     Int      @default(50)
+  secondPct    Int      @default(30)
+  thirdPct     Int      @default(20)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  group        Group    @relation(..., onDelete: Cascade)
+
+  @@index([groupId, startDate])
 }
 ```
 
@@ -539,6 +593,48 @@ Minimizes transactions using greedy algorithm:
 2. Separate debtors (negative) and creditors (positive)
 3. Match largest debts with largest credits
 4. Continue until all balanced
+
+### Prize Pool
+
+Pure functions in `/server/src/services/prizePoolRules.ts`, worked in whole cents. The client displays
+the results and never recounts them.
+
+**Counting buy-ins** (one player, one night, `base` = the pool's `baseBuyIn`):
+
+- Each rebuy observed live counts one, whatever its amount.
+- The opening buy-in is the entry's `buyIn` minus those rebuys. It counts one, or, above `base`, one
+  plus one for each further `base` or part of it. Derived rebuy rows are ignored.
+
+| Night, base $5 | Buy-ins | At $0.50 |
+|---|---|---|
+| Opens with $5 | 1 | $0.50 |
+| Opens with $10 | 2 | $1.00 |
+| Opens with $10, live rebuy of $5 | 3 | $1.50 |
+| Opens with $5, live rebuy of $20 | 2 | $1.00 |
+| Typed in later as $17 | 4 | $2.00 |
+
+**Known limit:** a night typed in later only has a total, so one large rebuy counts as several: a $5
+buy-in and a single $20 rebuy, entered as $25, count 5 rather than 2.
+
+This count is separate from the rebuy counts used by statistics.
+
+**The total** is buy-ins × `contribution` over completed, non-deleted nights dated within the pool,
+deactivated players included. A live night shows its own contributions but joins the total only when
+it ends.
+
+**Who wins**
+
+- Active players are ranked by net balance over those nights. A negative balance can still place.
+- **Minimum nights** = a third of the pool's nights so far, rounded up, at least 1. Standings has its
+  own floor, so the two podiums can differ.
+
+**Payout**
+
+- Prize money = total − `trophyCost`, never below zero, split by the three percentages. Second and
+  third round down to the cent; first takes the remainder.
+- Tied players share equally the prizes of the places they occupy; spare cents go one each in name
+  order.
+- A place with no qualifying player is reported as `unassigned`, for the group to decide.
 
 ---
 

@@ -13,6 +13,7 @@ A comprehensive poker session tracking and analytics application for home game e
 - **Hand Odds**: Exact all-in odds for the hand being played, street by street
 - **Session Analytics**: Ranking changes, highlights, streaks, and milestones
 - **Settlement Calculator**: Minimizes transactions when settling up
+- **Prize Pool**: A little on top of every buy-in builds a yearly pot for the top three
 - **Player Statistics**: ROI, win rate, streaks, and comprehensive metrics
 - **7 Interactive Charts**: Profit trends, player comparisons, and more
 - **Insights**: Hall of Fame records, rivalries, form & momentum, season recap, and Poker Wrapped: a full-screen animated year in review
