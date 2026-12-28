@@ -118,6 +118,7 @@ test.describe('saved hands on a phone', () => {
     await page.addInitScript(() => localStorage.setItem('userRole', 'VIEWER'));
     await page.reload();
 
+    await page.getByTestId('saved-hand').getByRole('button', { name: /Bob beat Alice/ }).click();
     await expect(page.getByTestId('saved-hand')).toContainText('every card out, and Bob had it');
     await expect(page.getByRole('button', { name: /Delete the hand/ })).toHaveCount(0);
     await page.getByRole('button', { name: /Hand odds/ }).click();
@@ -143,10 +144,39 @@ test.describe('saved hands on a phone', () => {
     });
     await page.reload();
     await expect(page.getByTestId('saved-hand')).toHaveCount(2);
+    await expect(page.getByTestId('saved-hand').first()).toContainText('Alice v Bob');
+    await page.getByTestId('saved-hand').first().getByRole('button').click();
     await expect(page.getByTestId('saved-hand').first()).toContainText('$30 pot');
+    await expect(page.getByTestId('saved-hand').first().getByRole('img', { name: / of (spades|hearts|diamonds|clubs)/ })).toHaveCount(9);
     await expect(page.getByTestId('saved-hand').first()).not.toContainText('…');
     await expect(page.getByTestId('standing-Alice')).toBeVisible();
   });
+});
+
+test('a night with fifty hands stays short until asked', async ({ page, request }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const { players } = await openLiveNight(page, request, ['Alice', 'Bob']);
+  const nightId = page.url().split('/live/')[1];
+  const seats = [{ playerId: players[0].id, cards: 'AsAh' }, { playerId: players[1].id, cards: 'KdKc' }];
+  // One turn doesn't leave fifty rivers, so the turn moves too. Pots of 1 to 50.
+  const rivers = [...'23456789TJQ'].flatMap((r) => [...'hc'].map((s) => r + s)).filter((c) => c !== '3c');
+  for (let i = 0; i < 50; i++) {
+    const board = `2s7d3c${['4d', '5d', '6d'][Math.floor(i / 20)]}${rivers[i % 20]}`;
+    const res = await request.post(`/api/sessions/${nightId}/hands`, { data: { board, seats, allInStreet: 'preflop', pot: i + 1 } });
+    expect(res.status()).toBe(201);
+  }
+  const cashOuts = players.map((p) => ({ playerId: p.id, cashOut: 100 }));
+  expect((await request.post(`/api/live-sessions/${nightId}/end`, { data: { endTime: '23:00', cashOuts } })).ok()).toBe(true);
+
+  await page.goto(`/live/${nightId}/settlement`);
+  await expect(page.getByTestId('hand-of-the-night')).toContainText('$50 pot');
+  await expect(page.getByTestId('saved-hand')).toHaveCount(5);
+  await expect(page.getByTestId('saved-hand').first()).toContainText('$49');
+  await expect(page.getByTestId('saved-hand').first()).toContainText('won from');
+  await page.getByRole('button', { name: 'Show all 50 hands' }).click();
+  await expect(page.getByTestId('saved-hand')).toHaveCount(49);
+  await expect(page.getByTestId('saved-hand').last()).toContainText('$1');
+  await noSidewaysScroll(page);
 });
 
 test('the hand odds page has nowhere to save', async ({ page, request }) => {

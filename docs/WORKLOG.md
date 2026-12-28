@@ -24,7 +24,7 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
   `SaveHand` and `NightHands`. Odds are recounted in the existing worker, one hand at a time.
 - E2E card helpers moved to `e2e/handHelpers.ts`.
 
-**Verification** Server unit 420 ✓, integration 205 ✓, client 578 ✓, e2e 41 ✓ (five new), both
+**Verification** Server unit 420 ✓, integration 205 ✓, client 579 ✓, e2e 42 ✓ (six new), both
 typechecks ✓.
 
 ## 2026-12-25 — Poker Wrapped release switch

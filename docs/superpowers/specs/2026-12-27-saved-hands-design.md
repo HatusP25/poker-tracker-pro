@@ -58,8 +58,16 @@ Hatus  7♦ 6♦   19% → 100%   Straight
 Beto   A♠ A♥   81% → 0%     Pair of aces
 All in before the flop. Beto got absolutely fucked.
 -----------------------------------------------
-(the other hands, newest first)          [trash]
+Sofi beat Carol                       $290  v
+All in on the turn · won from 26.9%
+(four more like it)
+          [ Show all 50 hands ]
 ```
+
+- Only the Hand of the Night is open. The others are one row each and open on a tap, which is also where
+  the delete button is. Five show until "Show all": tried with 50 hands, full cards took 21 phone screens
+  and buried the story of the night; this takes one.
+- Biggest pots first on a finished night, newest first on a live one.
 
 - Percentages run from the street the money went in to the river. "No all-in" hands start pre-flop.
 - With no hands saved, nothing is shown.

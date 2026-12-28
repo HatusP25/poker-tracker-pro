@@ -1,5 +1,5 @@
-import { memo, useState } from 'react';
-import { Trash2, Trophy } from 'lucide-react';
+import { memo, useMemo, useState } from 'react';
+import { ChevronDown, Trash2, Trophy } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,7 +16,7 @@ import { useDeleteHand, useSavedHandOdds, useSavedHands } from '@/hooks/useSaved
 import { displayName } from '@/lib/displayName';
 import { cardName, rankLabel, rankOf, suitOf, SUIT_SYMBOLS, type Card as CardId } from '@/lib/odds/cards';
 import type { StreetOdds } from '@/lib/odds/equity';
-import { cardsOf, fromAllIn, handOfTheNight } from '@/lib/odds/savedHand';
+import { biggestPotFirst, cardsOf, fromAllIn, handOfTheNight } from '@/lib/odds/savedHand';
 import { formatShare, savedVerdict } from '@/lib/odds/verdict';
 import { cn } from '@/lib/utils';
 import { formatMoney } from '@/lib/viz';
@@ -29,6 +29,12 @@ const ALL_IN: Record<AllInStreet, string> = {
   turn: 'All in on the turn',
   river: 'All in on the river',
 };
+
+/** Rows shown before "Show all". A long night saves dozens, and the rest of it matters too. */
+const FOLD_AT = 5;
+
+const potText = (pot: number, currency?: string | null) =>
+  formatMoney(pot, { currency, decimals: Number.isInteger(pot) ? 0 : 2 });
 
 const SmallCard = ({ card }: { card: CardId }) => (
   <span
@@ -44,7 +50,7 @@ const SmallCard = ({ card }: { card: CardId }) => (
   </span>
 );
 
-interface HandRowProps {
+interface HandProps {
   hand: SavedHand;
   /** Undefined while counting, null when it couldn't be counted. */
   odds: StreetOdds[] | null | undefined;
@@ -53,7 +59,8 @@ interface HandRowProps {
   onDelete?: () => void;
 }
 
-const HandRow = ({ hand, odds, best, currency, onDelete }: HandRowProps) => {
+/** Every card, how the odds swung, and the line. */
+const FullHand = ({ hand, odds, best, currency, onDelete }: HandProps) => {
   const names = hand.seats.map(displayName);
   const streets = odds && fromAllIn(odds, hand.allInStreet);
   const start = streets?.[0].players;
@@ -61,9 +68,9 @@ const HandRow = ({ hand, odds, best, currency, onDelete }: HandRowProps) => {
   const board = cardsOf(hand.board);
 
   return (
-    <li
-      data-testid={best ? 'hand-of-the-night' : 'saved-hand'}
-      className={cn('space-y-3 rounded-lg border p-4', best && 'border-primary/60 bg-surface-2')}
+    <div
+      data-testid={best ? 'hand-of-the-night' : undefined}
+      className={cn('space-y-3', best && 'rounded-lg border border-primary/60 bg-surface-2 p-4')}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -74,7 +81,7 @@ const HandRow = ({ hand, odds, best, currency, onDelete }: HandRowProps) => {
               <>
                 {' · '}
                 <span className="font-semibold text-foreground tnum">
-                  {formatMoney(hand.pot, { currency, decimals: Number.isInteger(hand.pot) ? 0 : 2 })} pot
+                  {potText(hand.pot, currency)} pot
                 </span>
               </>
             )}
@@ -131,9 +138,65 @@ const HandRow = ({ hand, odds, best, currency, onDelete }: HandRowProps) => {
       </ul>
 
       {odds && <p className="text-label">{savedVerdict(odds, hand.allInStreet, names)}</p>}
+    </div>
+  );
+};
+
+/** One line per hand: who beat whom, from how far back, and for how much. Tap for the cards. */
+const HandRow = (props: HandProps) => {
+  const { hand, odds, currency } = props;
+  const [open, setOpen] = useState(false);
+  const names = hand.seats.map(displayName);
+  const streets = odds && fromAllIn(odds, hand.allInStreet);
+  const end = streets?.[streets.length - 1].players;
+  const winners = names.filter((_, i) => end && end[i].share > 0);
+  const losers = names.filter((_, i) => end && end[i].share === 0);
+  const from = streets && streets.length > 1 && winners.length === 1 && streets[0].players[names.indexOf(winners[0])].share;
+
+  return (
+    <li data-testid="saved-hand">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-3 rounded-md py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-label">
+            {winners.length === 0 ? (
+              names.join(' v ')
+            ) : winners.length > 1 ? (
+              `${winners.join(' and ')} split it`
+            ) : (
+              <>
+                <span className="font-semibold">{winners[0]}</span>
+                <span className="text-muted-foreground"> beat {losers.join(' and ')}</span>
+              </>
+            )}
+          </span>
+          <span className="block truncate text-caption text-muted-foreground">
+            {hand.allInStreet ? ALL_IN[hand.allInStreet] : 'No all-in'}
+            {typeof from === 'number' && (from === 1 ? ' · had it locked up' : ` · won from ${formatShare(from)}`)}
+          </span>
+        </span>
+        {hand.pot !== null && (
+          <span className="shrink-0 text-label font-semibold tnum">{potText(hand.pot, currency)}</span>
+        )}
+        <ChevronDown
+          className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')}
+          aria-hidden
+        />
+      </button>
+      {open && (
+        <div className="pb-4">
+          <FullHand {...props} />
+        </div>
+      )}
     </li>
   );
 };
+
+const NO_HANDS: SavedHand[] = [];
 
 interface NightHandsProps {
   sessionId: string;
@@ -149,17 +212,30 @@ interface NightHandsProps {
  * Memoised because the live screen re-renders every second for its clock.
  */
 const NightHands = memo(({ sessionId, currency, live = false, canDelete }: NightHandsProps) => {
-  const { data: hands = [], isError } = useSavedHands(sessionId, live);
-  const odds = useSavedHandOdds(hands);
+  const { data: hands = NO_HANDS, isError } = useSavedHands(sessionId, live);
+  // Newest first while playing; once it's over, what people come back for.
+  const ordered = useMemo(() => (live ? hands : biggestPotFirst(hands)), [hands, live]);
+  const odds = useSavedHandOdds(ordered);
   const deleteHand = useDeleteHand(sessionId);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   if (hands.length === 0) {
     return isError ? <p className="text-label text-muted-foreground">Couldn’t load the hands of this night.</p> : null;
   }
 
   const bestId = live ? null : handOfTheNight(hands, odds);
-  const inOrder = [...hands].sort((a, b) => Number(b.id === bestId) - Number(a.id === bestId));
+  const best = ordered.find((h) => h.id === bestId);
+  const others = ordered.filter((h) => h !== best);
+  // Never hide a single hand behind a button that takes as much room.
+  const shown = showAll || others.length <= FOLD_AT + 1 ? others : others.slice(0, FOLD_AT);
+  const propsOf = (hand: SavedHand): HandProps => ({
+    hand,
+    odds: odds.get(hand.id),
+    best: hand === best,
+    currency,
+    onDelete: canDelete ? () => setDeleting(hand.id) : undefined,
+  });
 
   return (
     <Card className="p-5 sm:p-6">
@@ -167,18 +243,26 @@ const NightHands = memo(({ sessionId, currency, live = false, canDelete }: Night
         <h2 className="font-display text-lg font-semibold tracking-tight">The hands</h2>
         <span className="text-label-sm text-muted-foreground">{hands.length} saved</span>
       </div>
-      <ul className="mt-4 space-y-3">
-        {inOrder.map((hand) => (
-          <HandRow
-            key={hand.id}
-            hand={hand}
-            odds={odds.get(hand.id)}
-            best={hand.id === bestId}
-            currency={currency}
-            onDelete={canDelete ? () => setDeleting(hand.id) : undefined}
-          />
-        ))}
-      </ul>
+      {best && (
+        <div className="mt-4">
+          <FullHand {...propsOf(best)} />
+        </div>
+      )}
+      {!best && !live && (
+        <p className="mt-4 animate-pulse text-label text-muted-foreground">Picking the Hand of the Night…</p>
+      )}
+      {shown.length > 0 && (
+        <ul className="mt-2 divide-y divide-border/70">
+          {shown.map((hand) => (
+            <HandRow key={hand.id} {...propsOf(hand)} />
+          ))}
+        </ul>
+      )}
+      {shown.length < others.length && (
+        <Button variant="outline" className="mt-3 h-11 w-full" onClick={() => setShowAll(true)}>
+          Show all {hands.length} hands
+        </Button>
+      )}
 
       <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>

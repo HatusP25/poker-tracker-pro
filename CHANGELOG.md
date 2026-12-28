@@ -17,6 +17,7 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 - **The hands** of a night show on the live screen, the night's page and the settlement page, with how the
   odds swung and who got fucked. When the night ends, the biggest pot is the **Hand of the Night**; with
   no pots, the longest shot that came in.
+- A night with dozens of hands stays short: one row per hand, biggest pots first, and a tap for the cards.
 - Saving the same hand from two phones keeps one. Editors can delete a hand.
 - Hands are in backups. A "replace" restore from an older file is refused if it would delete hands.
 

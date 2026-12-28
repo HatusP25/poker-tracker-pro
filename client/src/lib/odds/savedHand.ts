@@ -47,6 +47,10 @@ export const handKey = (state: HandState): string | null => {
 export const fromAllIn = (streets: StreetOdds[], allIn: AllInStreet | null): StreetOdds[] =>
   allIn === null ? streets : streets.slice(streets.findIndex((s) => s.street === allIn));
 
+/** Hands with no pot go last; equal ones stay in the order they came. */
+export const biggestPotFirst = (hands: SavedHand[]): SavedHand[] =>
+  [...hands].sort((a, b) => (b.pot ?? 0) - (a.pot ?? 0));
+
 /** Past any real chance, so split pots come last. */
 const SPLIT = 2;
 

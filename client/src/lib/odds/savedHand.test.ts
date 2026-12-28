@@ -3,7 +3,7 @@ import type { SavedHand } from '@/types';
 import { parseCards, type Card } from './cards';
 import { allStreets, type StreetOdds } from './equity';
 import { handReducer, emptyHand, type HandState } from './handState';
-import { fromAllIn, handKey, handOfTheNight, savedKey, toReady, toSavedCards } from './savedHand';
+import { biggestPotFirst, fromAllIn, handKey, handOfTheNight, savedKey, toReady, toSavedCards } from './savedHand';
 
 const saved = (id: string, over: Partial<SavedHand> = {}): SavedHand => ({
   id,
@@ -60,6 +60,13 @@ describe('fromAllIn', () => {
   });
   it('is the whole hand without an all-in', () => {
     expect(fromAllIn(streets, null)).toHaveLength(4);
+  });
+});
+
+describe('biggestPotFirst', () => {
+  it('sorts by pot, hands without one last, ties as they came', () => {
+    const hands = [saved('1'), saved('2', { pot: 20 }), saved('3', { pot: 90 }), saved('4', { pot: 20 }), saved('5')];
+    expect(biggestPotFirst(hands).map((h) => h.id)).toEqual(['3', '2', '4', '1', '5']);
   });
 });
 
