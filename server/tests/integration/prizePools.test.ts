@@ -133,6 +133,47 @@ describe('prize pool settings', () => {
     expect(res.status).toBe(400);
   });
 
+  it.each<[string, Record<string, unknown>]>([
+    ['a contribution below one cent', { contribution: 0.004 }],
+    ['a contribution with half a cent', { contribution: 0.505 }],
+    ['a trophy cost with a fraction of a cent', { trophyCost: 10.001 }],
+    ['a base buy-in with a fraction of a cent', { baseBuyIn: 5.005 }],
+  ])('rejects %s on create and on edit', async (_label, terms) => {
+    const { group } = await seedGroup();
+    const res = await makePool(group.id, terms);
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/cent/i);
+
+    const pool = await makePool(group.id);
+    const edit = await request(app).patch(`/api/prize-pools/${pool.body.id}`).send(terms);
+    expect(edit.status).toBe(400);
+    expect(edit.body.message).toMatch(/cent/i);
+  });
+
+  it('accepts whole cents that floating point cannot hold exactly', async () => {
+    const { group } = await seedGroup();
+    const res = await makePool(group.id, { contribution: 0.29, trophyCost: 1.1, baseBuyIn: 0.01 });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ contribution: 0.29, trophyCost: 1.1, baseBuyIn: 0.01 });
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ['an unreadable start date', { startDate: 'nope' }],
+    ['an unreadable end date', { endDate: 'nope' }],
+    ['reversed dates', { startDate: '2027-12-31', endDate: '2027-01-01' }],
+  ])('names the prize pool, not a season, for %s', async (_label, dates) => {
+    const { group } = await seedGroup();
+    const res = await makePool(group.id, dates);
+    expect(res.body.message).toMatch(/prize pool/i);
+    expect(res.body.message).not.toMatch(/season/i);
+
+    const pool = await makePool(group.id);
+    const edit = await request(app).patch(`/api/prize-pools/${pool.body.id}`).send(dates);
+    expect(edit.body.message).toMatch(/prize pool/i);
+    expect(edit.body.message).not.toMatch(/season/i);
+  });
+
   it('rejects a missing or unknown group', async () => {
     expect((await makePool('nope')).status).toBe(400);
     const missing = await request(app)

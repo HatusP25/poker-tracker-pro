@@ -52,16 +52,19 @@ const asDate = (value: Date | string, label: string): Date => {
  */
 export function normaliseRange(
   startInput: Date | string,
-  endInput: Date | string
+  endInput: Date | string,
+  label = 'Season'
 ): { start: Date; end: Date } {
-  const start = asDate(startInput, 'Season start');
-  const end = asDate(endInput, 'Season end');
+  const start = asDate(startInput, `${label} start`);
+  const end = asDate(endInput, `${label} end`);
 
   start.setUTCHours(0, 0, 0, 0);
   end.setUTCHours(23, 59, 59, 999);
 
   if (end.getTime() < start.getTime()) {
-    throw new ValidationError('Season end must be on or after the season start');
+    throw new ValidationError(
+      `${label} end must be on or after the ${label.toLowerCase()} start`
+    );
   }
 
   return { start, end };

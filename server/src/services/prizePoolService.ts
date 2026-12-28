@@ -35,18 +35,22 @@ type PoolInput = Partial<PoolTerms> & {
 const isAmount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
+/** A finite amount with no fraction of a cent; the tolerance lets 0.29 or 1.1 through. */
+const isWholeCents = (value: unknown): value is number =>
+  isAmount(value) && Math.abs(value * 100 - Math.round(value * 100)) < 1e-7;
+
 const isPercentage = (value: unknown): boolean =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100;
 
 const assertTerms = (terms: PoolTerms): void => {
-  if (!isAmount(terms.contribution) || terms.contribution <= 0) {
-    throw new ValidationError('Contribution must be a number above zero');
+  if (!isWholeCents(terms.contribution) || terms.contribution < 0.01) {
+    throw new ValidationError('Contribution must be at least one cent, in whole cents');
   }
-  if (!isAmount(terms.baseBuyIn) || terms.baseBuyIn <= 0) {
-    throw new ValidationError('Standard buy-in must be a number above zero');
+  if (!isWholeCents(terms.baseBuyIn) || terms.baseBuyIn < 0.01) {
+    throw new ValidationError('Standard buy-in must be at least one cent, in whole cents');
   }
-  if (!isAmount(terms.trophyCost) || terms.trophyCost < 0) {
-    throw new ValidationError('Trophy cost must be a number, zero or more');
+  if (!isWholeCents(terms.trophyCost) || terms.trophyCost < 0) {
+    throw new ValidationError('Trophy cost must be zero or more, in whole cents');
   }
   const split = [terms.firstPct, terms.secondPct, terms.thirdPct];
   if (!split.every(isPercentage) || split.reduce((sum, pct) => sum + pct, 0) !== 100) {
@@ -60,7 +64,7 @@ const poolRange = (startDate: unknown, endDate: unknown) => {
   if (!isDate(startDate) || !isDate(endDate)) {
     throw new ValidationError('A prize pool needs a start date and an end date');
   }
-  return normaliseRange(startDate as string | Date, endDate as string | Date);
+  return normaliseRange(startDate as string | Date, endDate as string | Date, 'Prize pool');
 };
 
 /** The supplied value, or the fallback only when none was supplied at all. */
