@@ -29,6 +29,7 @@ export const BACKED_UP_MODELS = [
   'PlayerNote',
   'SessionTemplate',
   'Season',
+  'PrizePool',
 ] as const;
 
 export type BackedUpModel = (typeof BACKED_UP_MODELS)[number];

@@ -20,10 +20,11 @@ model Group {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  players   Player[]
-  sessions  Session[]
-  templates SessionTemplate[]
-  seasons   Season[]
+  players    Player[]
+  sessions   Session[]
+  templates  SessionTemplate[]
+  seasons    Season[]
+  prizePools PrizePool[]
 
   @@map("groups")
 }
@@ -153,6 +154,28 @@ model Season {
   @@index([groupId])
   @@index([groupId, startDate])
   @@map("seasons")
+}
+
+// PrizePool - one year's pool settings. Only the settings are stored: what has
+// collected and who would win it are recounted from saved nights.
+model PrizePool {
+  id           String   @id @default(cuid())
+  groupId      String
+  startDate    DateTime
+  endDate      DateTime
+  contribution Float    @default(0.5)
+  baseBuyIn    Float
+  trophyCost   Float    @default(0)
+  firstPct     Int      @default(50)
+  secondPct    Int      @default(30)
+  thirdPct     Int      @default(20)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, startDate])
+  @@map("prize_pools")
 }
 
 // SessionTemplate - saved session configurations for quick entry

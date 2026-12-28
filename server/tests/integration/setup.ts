@@ -18,6 +18,7 @@ beforeEach(async () => {
   await prisma.sessionTemplate.deleteMany();
   await prisma.session.deleteMany();
   await prisma.player.deleteMany();
+  await prisma.prizePool.deleteMany();
   await prisma.group.deleteMany();
 });
 

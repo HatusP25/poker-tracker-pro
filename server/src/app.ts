@@ -15,6 +15,7 @@ import backupRoutes from './routes/backup';
 import templateRoutes from './routes/templates';
 import liveSessionRoutes from './routes/liveSessions';
 import seasonRoutes from './routes/seasons';
+import prizePoolRoutes from './routes/prizePools';
 
 const app: Express = express();
 
@@ -75,6 +76,7 @@ app.use('/api/backup', backupRoutes);
 app.use('/api/templates', templateRoutes);
 app.use('/api/live-sessions', liveSessionRoutes);
 app.use('/api/seasons', seasonRoutes);
+app.use('/api/prize-pools', prizePoolRoutes);
 
 // Serve static files in production
 if (process.env.NODE_ENV === 'production') {

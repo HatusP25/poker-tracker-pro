@@ -19,6 +19,9 @@ export interface SeasonRow {
   endDate: Date;
 }
 
+/** All the overlap rule needs; prize pools share it and have no name. */
+type DatedRow = Pick<SeasonRow, 'id' | 'startDate' | 'endDate'>;
+
 /** `YYYY-MM-DD`, the shape an <input type="date"> submits. */
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -65,16 +68,19 @@ export function normaliseRange(
 }
 
 /** Inclusive overlap: sharing even one day is a conflict. */
-export function overlaps(a: SeasonRow, b: SeasonRow): boolean {
+export function overlaps(a: DatedRow, b: DatedRow): boolean {
   return a.startDate.getTime() <= b.endDate.getTime() &&
     b.startDate.getTime() <= a.endDate.getTime();
 }
 
 /**
- * The first existing season a candidate would collide with, or null.
- * A season never conflicts with itself, so editing one in place is allowed.
+ * The first existing row a candidate would collide with, or null.
+ * A row never conflicts with itself, so editing one in place is allowed.
  */
-export function findOverlap(existing: SeasonRow[], candidate: SeasonRow): SeasonRow | null {
+export function findOverlap<T extends DatedRow>(
+  existing: T[],
+  candidate: DatedRow & { name?: string }
+): T | null {
   return existing.find((s) => s.id !== candidate.id && overlaps(s, candidate)) ?? null;
 }
 
