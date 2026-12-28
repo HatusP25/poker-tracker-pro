@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { describeReplaceScope, isReplaceConfirmed, type ReplaceScope } from '@/lib/backupScope';
 import WrappedRelease from '@/components/wrapped/WrappedRelease';
 import SeasonManager from '@/components/seasons/SeasonManager';
+import PrizePoolManager from '@/components/prize-pool/PrizePoolManager';
 
 const Settings = () => {
   const { selectedGroup, setSelectedGroup } = useGroupContext();
@@ -423,6 +424,10 @@ const Settings = () => {
       )}
 
       {selectedGroup && <SeasonManager groupId={selectedGroup.id} canEdit={canEdit} />}
+
+      {selectedGroup && (
+        <PrizePoolManager key={selectedGroup.id} groupId={selectedGroup.id} canEdit={canEdit} />
+      )}
 
       {selectedGroup && canEdit && <WrappedRelease groupId={selectedGroup.id} />}
 

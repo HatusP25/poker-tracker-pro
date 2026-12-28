@@ -1,0 +1,119 @@
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { usePoolStanding, usePrizePools } from '@/hooks/usePrizePool';
+import { parseLocalDate } from '@/lib/dateUtils';
+import { isPoolFinal, poolFooter } from '@/lib/prizePool';
+import { inWindow, type DateWindow } from '@/lib/season';
+import { cn } from '@/lib/utils';
+import { formatMoney, moneyTextClass } from '@/lib/viz';
+import type { PrizePool } from '@/types';
+
+interface PrizePoolCardProps {
+  groupId: string;
+  /** The season or year on screen; a pool belongs to the one it starts in. */
+  window: DateWindow;
+  currency?: string | null;
+}
+
+const PAID_PLACES = 3;
+
+/**
+ * One pool as the server has it: what has collected and who would be paid today.
+ * Nothing here is recounted or re-ranked.
+ */
+const PoolStandingCard = ({ pool, currency }: { pool: PrizePool; currency?: string | null }) => {
+  const { data: standing } = usePoolStanding(pool.groupId, pool.id);
+
+  if (!standing) return null;
+
+  const money = (value: number) => formatMoney(value, { currency, decimals: 2 });
+  // Tied players share a place number, so this can be more than three rows.
+  const paid = standing.ranked.filter((row) => row.place! <= PAID_PLACES);
+
+  return (
+    <Card data-testid="prize-pool-card">
+      <CardHeader className="flex-row items-center justify-between gap-4 space-y-0 pb-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <CardTitle className="tnum">
+            {parseLocalDate(pool.startDate).getFullYear()} prize pool
+          </CardTitle>
+          {isPoolFinal(pool, new Date()) && <Badge variant="secondary">Final</Badge>}
+        </div>
+        <p className="font-display text-display-4 tnum leading-none">{money(standing.total)}</p>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        {standing.nights === 0 ? (
+          <p className="text-label text-muted-foreground">It starts with the first night.</p>
+        ) : (
+          <>
+            {paid.length > 0 && (
+              // One grid for all rows, so names and money line up.
+              <ul className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-2.5 sm:gap-x-6">
+                {paid.map((row) => (
+                  <li
+                    key={row.playerId}
+                    className="col-span-4 grid items-baseline [grid-template-columns:subgrid]"
+                  >
+                    <span className="font-display text-label font-bold text-muted-foreground tnum">
+                      {row.place}
+                    </span>
+                    <span className="truncate text-label font-semibold">{row.playerName}</span>
+                    <span
+                      className={cn(
+                        'text-right text-label tnum',
+                        moneyTextClass(row.balance)
+                      )}
+                    >
+                      {formatMoney(row.balance, {
+                        currency,
+                        signed: true,
+                        // Cents decide the places, so they show when there are any.
+                        decimals: Number.isInteger(row.balance) ? 0 : 2,
+                      })}
+                    </span>
+                    <span className="text-right font-display text-label font-bold tnum">
+                      {money(row.prize)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="space-y-1 border-t pt-3 text-label-sm text-muted-foreground tnum">
+              <p>{poolFooter(standing)}</p>
+              <p>Regulars only, so this can differ from the podium.</p>
+              {(pool.trophyCost > 0 || standing.unassigned > 0) && (
+                <p>
+                  {[
+                    pool.trophyCost > 0 && `${money(pool.trophyCost)} trophy`,
+                    standing.unassigned > 0 && `${money(standing.unassigned)} unassigned`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              )}
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+/** The pools that start inside the window. A group with none sees nothing. */
+const PrizePoolCard = ({ groupId, window, currency }: PrizePoolCardProps) => {
+  const { data: pools = [] } = usePrizePools(groupId);
+
+  return (
+    <>
+      {pools
+        .filter((pool) => inWindow(pool.startDate, window))
+        .map((pool) => (
+          <PoolStandingCard key={pool.id} pool={pool} currency={currency} />
+        ))}
+    </>
+  );
+};
+
+export default PrizePoolCard;

@@ -13,6 +13,7 @@ import { useSessionsByGroup } from '@/hooks/useSessions';
 import { exportRankingsCSV } from '@/lib/export';
 import { cn } from '@/lib/utils';
 import { formatCount } from '@/lib/viz';
+import PrizePoolCard from '@/components/prize-pool/PrizePoolCard';
 import SeasonKickoff from '@/components/seasons/SeasonKickoff';
 import PodiumCard from '@/components/standings/PodiumCard';
 import StandingsCardList from '@/components/standings/StandingsCardList';
@@ -190,6 +191,11 @@ const StandingsTab = () => {
          * there are chips on the page to qualify. */}
         {isScoped(scope) && !noNights && ' · story lines are career-wide'}
       </p>
+
+      {/* Money for a year, so only a season or year scope has one to show. */}
+      {(scope.kind === 'season' || scope.kind === 'year') && (
+        <PrizePoolCard groupId={groupId} window={window} currency={currency} />
+      )}
 
       {noNights && (
         <Card>

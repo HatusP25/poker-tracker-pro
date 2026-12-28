@@ -69,3 +69,115 @@ test('a group without a pool sees nothing new', async ({ page, request }) => {
   await expect(page.getByText('Current Standings')).toBeVisible();
   await expect(page.getByTestId('prize-pool-night')).toHaveCount(0);
 });
+
+/** A season around today, so "the current season" holds the pool on any day of the year. */
+async function seedSeason(request: APIRequestContext, seed: SeededGroup) {
+  const res = await request.post('/api/seasons', {
+    data: { groupId: seed.groupId, name: 'Around today', startDate: isoDay(-60), endDate: isoDay(60) },
+  });
+  expect(res.ok(), await res.text()).toBeTruthy();
+}
+
+/** A finished night: Ana wins $5 from Luis. */
+async function recordNight(request: APIRequestContext, seed: SeededGroup) {
+  const [ana, luis] = seed.players;
+  const res = await request.post('/api/sessions', {
+    data: {
+      groupId: seed.groupId,
+      date: isoDay(0),
+      entries: [
+        { playerId: ana.id, buyIn: 5, cashOut: 10 },
+        { playerId: luis.id, buyIn: 5, cashOut: 0 },
+      ],
+    },
+  });
+  expect(res.ok(), await res.text()).toBeTruthy();
+}
+
+async function fillPoolDates(page: Page) {
+  const settings = page.getByTestId('prize-pool-settings');
+  await settings.getByLabel('Starts').fill(isoDay(-30));
+  await settings.getByLabel('Ends').fill(isoDay(30));
+  return settings;
+}
+
+test('a pool set up in Settings appears on Standings', async ({ page, request }) => {
+  const seed = await seedGroup(request, `E2E Pool Standings ${NOW}`, ['Ana', 'Luis'], 5);
+  await seedSeason(request, seed);
+  await selectGroupInBrowser(page, { id: seed.groupId, name: 'E2E Standings', defaultBuyIn: 5 });
+
+  await page.goto('/settings');
+  const settings = await fillPoolDates(page);
+  await expect(settings.getByLabel('Standard buy-in')).toHaveValue('5');
+  await settings.getByRole('button', { name: 'Add prize pool' }).click();
+  await expect(settings.getByRole('listitem')).toHaveCount(1);
+
+  await recordNight(request, seed);
+  await page.goto('/stats');
+
+  const card = page.getByTestId('prize-pool-card');
+  await expect(card).toContainText(`${isoDay(-30).slice(0, 4)} prize pool`);
+  // Two buy-ins at $0.50, half of it to the leader.
+  await expect(card).toContainText('$1.00');
+  await expect(card.getByRole('listitem').first()).toContainText(/1.*Ana.*\+\$5.*\$0\.50/);
+  await expect(card).toContainText('Needs 1 of 1 night');
+  await expect(card).not.toContainText('of 1 nights');
+  await expect(card).toContainText('$0.20 unassigned');
+  await expect(card).toContainText('Regulars only, so this can differ from the podium.');
+});
+
+test('Settings says how many past nights a pool would count', async ({ page, request }) => {
+  const seed = await seedGroup(request, `E2E Pool Past ${NOW}`, ['Ana', 'Luis'], 5);
+  await recordNight(request, seed);
+  await selectGroupInBrowser(page, { id: seed.groupId, name: 'E2E Past', defaultBuyIn: 5 });
+
+  await page.goto('/settings');
+  const settings = await fillPoolDates(page);
+  await expect(settings).toContainText('1 night already played will count.');
+});
+
+test('a pool can be edited and deleted, and a bad split is refused', async ({ page, request }) => {
+  const seed = await seedGroup(request, `E2E Pool Edit ${NOW}`, ['Ana', 'Luis'], 5);
+  await seedSeason(request, seed);
+  const created = await request.post('/api/prize-pools', {
+    data: { groupId: seed.groupId, startDate: isoDay(-30), endDate: isoDay(30) },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  await selectGroupInBrowser(page, { id: seed.groupId, name: 'E2E Edit', defaultBuyIn: 5 });
+
+  // No nights yet: the pool is there, beside the season's kickoff.
+  await page.goto('/stats');
+  const card = page.getByTestId('prize-pool-card');
+  await expect(card).toContainText('$0.00');
+  await expect(card).toContainText('It starts with the first night.');
+
+  await page.goto('/settings');
+  const settings = page.getByTestId('prize-pool-settings');
+  await settings.getByRole('button', { name: /^Edit/ }).click();
+  await expect(settings).toContainText('Changing this recalculates the whole pool.');
+  await settings.getByLabel('1st place %').fill('60');
+  await settings.getByRole('button', { name: 'Save pool' }).click();
+  await expect(settings.getByRole('alert')).toHaveText(
+    'The split must be whole percentages adding up to 100.'
+  );
+  await settings.getByLabel('2nd place %').fill('20');
+  await settings.getByRole('button', { name: 'Save pool' }).click();
+  await expect(settings.getByRole('listitem')).toContainText('60/20/20');
+
+  await settings.getByRole('button', { name: /^Delete/ }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('Saved nights are not affected.');
+  await page.getByRole('button', { name: 'Delete pool' }).click();
+  await expect(settings.getByRole('listitem')).toHaveCount(0);
+});
+
+test('no pool, no card', async ({ page, request }) => {
+  const seed = await seedGroup(request, `E2E Pool None ${NOW}`, ['Ana', 'Luis'], 5);
+  await recordNight(request, seed);
+  await selectGroupInBrowser(page, { id: seed.groupId, name: 'E2E None', defaultBuyIn: 5 });
+
+  const answered = page.waitForResponse((r) => r.url().includes('/api/prize-pools/groups/'));
+  await page.goto('/stats');
+  await answered;
+  await expect(page.getByText(/ranked by total balance/)).toBeVisible();
+  await expect(page.getByTestId('prize-pool-card')).toHaveCount(0);
+});
