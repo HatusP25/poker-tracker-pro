@@ -15,6 +15,8 @@ import type { Season } from '@/types';
 export interface DateWindow {
   start: Date | null;
   end: Date | null;
+  /** Stretches inside the window that belong to another season. */
+  except?: DateWindow[];
 }
 
 export interface SeasonPeriod {
@@ -40,10 +42,24 @@ export const seasonWindow = (season: Pick<Season, 'startDate' | 'endDate'>): Dat
   return { start: parseLocalDate(season.startDate), end };
 };
 
-export const yearWindow = (year: number): DateWindow => ({
-  start: new Date(year, 0, 1),
-  end: new Date(year, 11, 31, 23, 59, 59, 999),
-});
+/**
+ * A calendar year, without the days a season of the group's own covers: a night
+ * belongs to one season (D-018). One that runs over New Year ends the year early,
+ * so a past year's streaks stop there too. The server's rule is `isYearNight`.
+ */
+export const yearWindow = (
+  year: number,
+  seasons: readonly Season[] | undefined = []
+): DateWindow => {
+  const yearEnd = new Date(year, 11, 31, 23, 59, 59, 999);
+  const except = seasons.map(seasonWindow);
+  const next = except.find((w) => contains(yearEnd, w));
+  return {
+    start: new Date(year, 0, 1),
+    end: next ? new Date(next.start!.getTime() - 1) : yearEnd,
+    except,
+  };
+};
 
 export const yearLabel = (year: number): string => `${year} season`;
 
@@ -59,16 +75,18 @@ const customPeriod = (season: Season): SeasonPeriod => ({
   year: null,
 });
 
-const yearPeriod = (year: number): SeasonPeriod => ({
+const yearPeriod = (year: number, seasons: readonly Season[] | undefined): SeasonPeriod => ({
   value: `year:${year}`,
   label: yearLabel(year),
-  window: yearWindow(year),
+  window: yearWindow(year, seasons),
   seasonId: null,
   year,
 });
 
-const contains = (at: Date, { start, end }: DateWindow): boolean =>
-  (!start || at.getTime() >= start.getTime()) && (!end || at.getTime() <= end.getTime());
+const contains = (at: Date, { start, end, except }: DateWindow): boolean =>
+  (!start || at.getTime() >= start.getTime()) &&
+  (!end || at.getTime() <= end.getTime()) &&
+  !except?.some((w) => contains(at, w));
 
 /** Whether a stored session date falls in the window, by its calendar day. */
 export const inWindow = (date: string, window: DateWindow): boolean =>
@@ -79,7 +97,7 @@ export function currentPeriod(
   now: Date = new Date()
 ): SeasonPeriod {
   const custom = (seasons ?? []).find((s) => contains(now, seasonWindow(s)));
-  return custom ? customPeriod(custom) : yearPeriod(now.getFullYear());
+  return custom ? customPeriod(custom) : yearPeriod(now.getFullYear(), seasons);
 }
 
 /** A live night has no result yet, so it cannot open a season (D-006). */
@@ -106,7 +124,7 @@ export function listPeriods(
   const current = currentPeriod(seasons, now);
   if (current.year !== null) years.add(current.year);
 
-  return [...custom, ...[...years].map(yearPeriod)].sort(
+  return [...custom, ...[...years].map((y) => yearPeriod(y, seasons))].sort(
     (a, b) => b.window.start!.getTime() - a.window.start!.getTime()
   );
 }

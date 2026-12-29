@@ -88,7 +88,7 @@ const StandingsTab = () => {
   const [qualifiedOnly, setQualifiedOnly] = useState(true);
 
   const scope = useMemo(() => parseScopeValue(scopeRaw, seasons), [scopeRaw, seasons]);
-  const window = useMemo(() => scopeWindow(scope), [scope]);
+  const window = useMemo(() => scopeWindow(scope, new Date(), seasons), [scope, seasons]);
 
   // The floor is a fifth of the group's history *in this window*, so switching
   // to "This month" does not suddenly demand five nights nobody has played.

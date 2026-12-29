@@ -43,6 +43,8 @@ export const useSeasonScope = (groupId: string) => {
     value: isAllTime ? ALL_TIME : period.value,
     setValue: setPicked,
     window: isAllTime ? EVERYTHING : period.window,
+    /** Set only when the scope is a calendar year. */
+    year: isAllTime ? null : period.year,
     label: isAllTime ? 'All time' : period.label,
   };
 };

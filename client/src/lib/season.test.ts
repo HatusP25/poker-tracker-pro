@@ -6,6 +6,7 @@ import {
   listPeriods,
   pointsInWindow,
   toDateParam,
+  yearWindow,
 } from './season';
 import type { Season } from '@/types';
 
@@ -101,5 +102,33 @@ describe('toDateParam', () => {
   it('writes the local calendar day', () => {
     expect(toDateParam(new Date(2027, 11, 31, 23, 59, 59))).toBe('2027-12-31');
     expect(toDateParam(null)).toBeUndefined();
+  });
+});
+
+describe('a season that starts before New Year', () => {
+  const early = season('s27', '2027 season', '2026-12-28', '2027-12-31');
+  const spring = season('sp', 'Spring', '2026-03-01', '2026-05-31');
+  const nights = [night('2026-06-01'), night('2026-12-28')];
+  const today = new Date(2026, 11, 28, 20, 0);
+
+  it('is the current season from its first day', () => {
+    expect(currentPeriod([early], today).value).toBe('season:s27');
+    expect(currentPeriod([early], new Date(2026, 11, 27, 23, 59)).value).toBe('year:2026');
+  });
+
+  it('puts its nights in one season, not in the old year as well', () => {
+    const periods = listPeriods([early], nights, today);
+    expect(periods.map((p) => p.value)).toEqual(['season:s27', 'year:2026']);
+    for (const { date } of nights) {
+      expect(periods.filter((p) => inWindow(date, p.window))).toHaveLength(1);
+    }
+  });
+
+  it('closes the old year the day before, and leaves gaps for seasons inside it', () => {
+    const window = yearWindow(2026, [early, spring]);
+    expect(toDateParam(window.end)).toBe('2026-12-27');
+    expect(inWindow('2026-02-28T00:00:00.000Z', window)).toBe(true);
+    expect(inWindow('2026-04-01T00:00:00.000Z', window)).toBe(false);
+    expect(inWindow('2026-06-01T00:00:00.000Z', window)).toBe(true);
   });
 });

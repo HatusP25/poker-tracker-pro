@@ -4,7 +4,7 @@ import { NightTitle } from '../types/banter';
 import { withDerivedRebuyEvents } from '../utils/rebuys';
 import { filterRowsToActive, fetchActivePlayerIds } from './activeRoster';
 import { COMPLETED_SESSION_FILTER } from './statsRules';
-import { seasonRangeFor } from './seasonRules';
+import { sameSeason } from './seasonRules';
 import {
   computeRankings,
   sessionsUpTo,
@@ -103,9 +103,8 @@ export class SessionSummaryService {
     // from the unfiltered history, as the standings board does.
     // Ranks are the season's (D-013); streaks and milestones stay career-long.
     const seasons = await prisma.season.findMany({ where: { groupId } });
-    const { start: seasonStart } = seasonRangeFor(seasons, session.date);
     const thisSeason = (all: SummarySessionRow[]) =>
-      all.filter((s) => new Date(s.date) >= seasonStart);
+      all.filter((s) => sameSeason(seasons, session.date, new Date(s.date)));
     const rankingsAsOf = (exclusive: boolean) =>
       computeRankings(
         sessionsUpTo(thisSeason(activeRows), cutoff, exclusive),

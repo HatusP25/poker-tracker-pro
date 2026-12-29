@@ -356,14 +356,14 @@ only path that computes settlements and enforces zero-sum.
 #### Statistics
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/stats/players/:id/stats` | Get player statistics (optional `from` and `to`, inclusive `YYYY-MM-DD`, for one season) |
+| GET | `/stats/players/:id/stats` | Get player statistics (optional `from` and `to`, inclusive `YYYY-MM-DD`, or `year`, for one season) |
 | GET | `/stats/groups/:groupId/leaderboard` | Get leaderboard (active players only) |
 | GET | `/stats/groups/:groupId/dashboard` | Get dashboard stats |
 | GET | `/stats/sessions/:sessionId/summary` | Get session summary analytics |
 | GET | `/stats/groups/:groupId/records` | Get Hall of Fame records |
 | GET | `/stats/groups/:groupId/head-to-head` | Get rivalries / head-to-head (optional `playerA`, `playerB`) |
 | GET | `/stats/groups/:groupId/form` | Get form & momentum board |
-| GET | `/stats/groups/:groupId/season` | Get season recap (optional `year`) |
+| GET | `/stats/groups/:groupId/season` | Get season recap (optional `year` or `seasonId`; a year leaves out nights in a group-defined season) |
 | GET | `/stats/groups/:groupId/wrapped` | Poker Wrapped show data (optional `year` or `seasonId`; defaults to the latest year played) |
 | GET | `/stats/groups/:groupId/belt` | Get The Belt lineage (derived; head-to-head succession, forfeited after three missed nights in a row) |
 | GET | `/stats/groups/:groupId/achievements` | Get per-player achievements + catalog + recent unlocks (derived) |

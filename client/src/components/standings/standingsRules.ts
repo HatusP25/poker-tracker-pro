@@ -90,11 +90,16 @@ export type StandingsScope =
  * The four timeframes reproduce `statsRules.getTimeframeStart` exactly, so
  * switching a group between the two sources of truth cannot move a night.
  * Seasons are inclusive of their last day: a night stored at midnight on the
- * closing date belongs to the season that closes on it.
+ * closing date belongs to the season that closes on it. A year needs the group's
+ * own `seasons` too, because their nights are not the year's.
  */
-export function scopeWindow(scope: StandingsScope, now: Date = new Date()): DateWindow {
+export function scopeWindow(
+  scope: StandingsScope,
+  now: Date = new Date(),
+  seasons?: readonly Season[]
+): DateWindow {
   if (scope.kind === 'season') return seasonWindow(scope.season);
-  if (scope.kind === 'year') return yearWindow(scope.year);
+  if (scope.kind === 'year') return yearWindow(scope.year, seasons);
 
   switch (scope.timeframe) {
     case 'year':

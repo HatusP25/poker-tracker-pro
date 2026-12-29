@@ -10,6 +10,21 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-28 — One night, one season
+
+**Why** The group starts its 2027 season on 28 December. A calendar year still counted every night to 31
+December, so nights in the overlap counted twice. See DECISIONS D-018.
+
+**What**
+- Server: `seasonRules` gains `isYearNight`, `sameSeason` (replaces `seasonRangeFor`), `yearEnd` and
+  `seasonEndingIn`; used by the recap, Wrapped, the night summary and `GET /stats/players/:id/stats`,
+  which now takes `year`.
+- Client: `yearWindow` takes the group's seasons. Changing a season now refreshes `['stats']` too.
+- No migration and no writes to sessions.
+
+**Verification** Server unit 423 ✓, integration 210 ✓, client 583 ✓, e2e 43 ✓ (one new), both
+typechecks ✓.
+
 ## 2026-12-27 — Saved hands and Hand of the Night
 
 **Why** User request: keep the hands put into the odds calculator during a night. See DECISIONS D-017.

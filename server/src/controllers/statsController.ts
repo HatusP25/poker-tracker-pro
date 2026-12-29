@@ -9,6 +9,13 @@ import { ValidationError } from '../utils/validators';
 import { normaliseRange } from '../services/seasonRules';
 import { LeaderboardTimeframe } from '../types';
 
+const parseYear = (value: unknown): number | undefined => {
+  if (value === undefined) return undefined;
+  const year = typeof value === 'string' ? Number.parseInt(value, 10) : NaN;
+  if (!(year >= 1970 && year <= 9999)) throw new ValidationError('year must be a four-digit year');
+  return year;
+};
+
 const VALID_LEADERBOARD_TIMEFRAMES: LeaderboardTimeframe[] = ['all', 'year', 'month', 'week'];
 
 export const getPlayerStats = async (req: Request, res: Response, next: NextFunction) => {
@@ -23,7 +30,7 @@ export const getPlayerStats = async (req: Request, res: Response, next: NextFunc
       }
       range = normaliseRange(from, to);
     }
-    const stats = await statsService.getPlayerStats(id, range);
+    const stats = await statsService.getPlayerStats(id, range, parseYear(req.query.year));
     res.json(stats);
   } catch (error) {
     next(error);
@@ -179,11 +186,7 @@ export const getGroupWrapped = async (req: Request, res: Response, next: NextFun
   try {
     const { groupId } = req.params;
     const seasonId = typeof req.query.seasonId === 'string' ? req.query.seasonId : undefined;
-    const year =
-      typeof req.query.year === 'string' ? Number.parseInt(req.query.year, 10) : undefined;
-    if (year !== undefined && !(year >= 1970 && year <= 9999)) {
-      throw new ValidationError('year must be a four-digit year');
-    }
+    const year = parseYear(req.query.year);
     res.json(await wrappedService.getWrapped(groupId, { seasonId, year }));
   } catch (error) {
     next(error);
