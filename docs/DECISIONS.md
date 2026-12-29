@@ -357,3 +357,27 @@ carried over. The app moves and holds no money, tracks nobody's payment and assu
 collected; someone in the group keeps it. Editing, reopening or deleting a night moves the pool, a
 finished year's included. Settlements, profit, the zero-sum check and statistics never see the
 contributions.
+
+## D-020 — A season can be decided by points, with a leader to hunt (2026-12-29, accepted)
+
+**Context:** The owner wants the season to be a race, like a football league, instead of a sum of money won.
+One huge night should not decide the year, and the lead should change hands.
+
+**Decision:** Each season is decided by money or by points (`Season.scoring`). On points, a night with N
+players pays N to first, one fewer for each place below and 1 to last; level results share the average of
+their places. From the season's 11th night, everyone who finishes above the season's leader earns 1 extra
+point, if the leader plays. Level on points, more nights won and then more money decide. Points are computed on read (D-004)
+by one set of functions, and every screen that names a season's leader uses them. A prize pool follows the
+season its first day falls in. Existing seasons stay on money; a new one copies the latest one's choice.
+
+**Alternatives rejected:**
+- *Split the year into quarters, or drop each player's worst nights.* More rules to explain; the owner wants
+  every night to count.
+- *Store the points of each night.* Correcting an old night would leave wrong points behind it.
+- *Switch by a fixed date in the code.* It would change every group.
+
+**Consequences:** Turning up matters most: a missed night earns 0 and last place still earns 1. A big table
+is worth more than a small one. Correcting, adding or deleting an old night recounts the season from there,
+so later hunt points can move. Switching a season recounts all of it, and switching back restores the money
+ranking. Deactivating a player hides them and moves nobody else's points. Money, settlements, The Belt,
+records, rivalries and streaks never see points.

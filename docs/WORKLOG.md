@@ -10,6 +10,35 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-29 — Season points and the leader hunt
+
+**Why** User request: a season that is a race, where one huge night does not decide the year. See DECISIONS
+D-020.
+
+**What**
+- `Season.scoring`, migration `20261229120000_add_season_scoring` (one column, default `MONEY`; no backfill).
+- `services/seasonPointsRules.ts` (pure: places, hunt, table), `seasonPointsService`,
+  `GET /api/stats/seasons/:seasonId/points`. The night summary, recap, Wrapped and prize pool rank with the
+  same functions.
+- Client: `useSeasonPoints`, `lib/seasonPoints.ts`, `components/season-points/` (hunt card, points earned),
+  the switch in Settings. The figures come from the server.
+- `refreshResults` refreshes everything counted from nights together, player story lines included. The night
+  list and the seasons are checked again on every page, since another phone may have changed them.
+- Without the seasons, a year is not ranked: Standings, the player card and the Race for #1 offer a retry,
+  and the Dashboard points to Standings.
+- `shareCard.ts` shrinks a long line, then cuts the name, never the label or the figure.
+- `index.html` is sent with `no-cache`; it used to be cached for a day, old bundles with it.
+- Backups carry `scoring`; validating a file whose seasons lack it returns a warning.
+- `settlementService`, profits, The Belt, records, rivalries and streaks are untouched.
+
+**Status** On branch `claude/annual-prize-pool-b81419`, with the prize pool; not merged into `main` or
+deployed.
+
+**Verification** Server unit 515 ✓, integration 280 ✓, client 664 ✓, e2e 70 ✓, both typechecks and the
+production build ✓.
+
+---
+
 ## 2026-12-28 — Annual prize pool
 
 **Why** User request: something to win at the end of the season. See DECISIONS D-019.

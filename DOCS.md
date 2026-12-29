@@ -179,6 +179,18 @@ changed, paid on top, and the top three share it at the end. The app only counts
 - **Standings** — the total, who would be paid today and who is short of nights. Shown in every
   season or calendar year that shares a day with the pool, and marked "Final" after its end date.
 
+### Season Points
+
+A season is decided by money or by points; see [D-020](docs/DECISIONS.md). [The rules](#season-points-1) are
+the same wherever they are used.
+
+- **Settings, seasons** — "Decided by" on a new season, which starts on the latest season's choice, and a
+  switch on each existing one. Switching recounts the whole season.
+- **Standings, Dashboard, player card, Race for #1, recap, Poker Wrapped** — ranked by points, with the money
+  beside them where there is room. Calendar years, "All time" and the other ranges stay on money.
+- **Live night** — "Leader to hunt", from the season's 11th night, when the leader is at the table.
+- **After the night** — what each player earned, such as "4 + 1 hunt".
+
 ### Statistics Dashboard
 
 - Player leaderboards with sortable columns
@@ -375,6 +387,7 @@ only path that computes settlements and enforces zero-sum.
 | GET | `/stats/groups/:groupId/form` | Get form & momentum board |
 | GET | `/stats/groups/:groupId/season` | Get season recap (optional `year` or `seasonId`; a year leaves out nights in a group-defined season) |
 | GET | `/stats/groups/:groupId/wrapped` | Poker Wrapped show data (optional `year` or `seasonId`; defaults to the latest year played) |
+| GET | `/stats/seasons/:seasonId/points` | A group-defined season's points: `{ seasonId, nights, table, hunted }`. Counted whatever decides the season; `table` marks deactivated players with `isActive` |
 | GET | `/stats/groups/:groupId/belt` | Get The Belt lineage (derived; head-to-head succession, forfeited after three missed nights in a row) |
 | GET | `/stats/groups/:groupId/achievements` | Get per-player achievements + catalog + recent unlocks (derived) |
 | GET | `/stats/groups/:groupId/angles` | Get the whole angles matrix: day/venue/table-size splits, attendance, droughts, rebuy dollars, early departures, night ranks, co-attendance, rivalries and each player's scored story angles (derived, one full-history pass; active players only) |
@@ -389,6 +402,12 @@ only path that computes settlements and enforces zero-sum.
 | GET | `/sessions/:sessionId/hands` | The night's hands, newest first, with player names |
 | POST | `/sessions/:sessionId/hands` | Save `{ board, seats: [{ playerId, cards }], allInStreet, pot }` on a live night; 201, or 200 if already saved |
 | DELETE | `/sessions/:sessionId/hands/:handId` | Delete a hand for good |
+
+#### Seasons
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/seasons` | Create a season; `{ groupId, name, startDate, endDate }`, optionally `scoring` (`MONEY` or `POINTS`; the latest season's when left out) |
+| PATCH | `/seasons/:id` | Update the name, dates or `scoring` |
 
 #### Prize Pools
 | Method | Endpoint | Description |
@@ -444,6 +463,9 @@ hands.
 `prizePools` is optional in every version, 2.1.0 included, because files were written before that table
 existed. Every other list is required, `savedHands` from 2.1.0 on. Because `replace` deletes a group's
 pools, validating a file with no `prizePools` array returns a warning first.
+
+A season without `scoring`, from a file written before points, is restored by `replace` as `MONEY`.
+Validating the file returns a warning first.
 
 v1 files still import in `merge` mode; `validateBackup` returns a warning listing everything
 they cannot restore.
@@ -631,6 +653,8 @@ it ends.
 **Who wins**
 
 - Active players are ranked by net balance over those nights. A negative balance can still place.
+- If the pool's first day falls in a season decided by points, they are ranked by points instead, counted
+  over the pool's own nights. Keep the pool's dates equal to the season's, or the two tables can differ.
 - **Minimum nights** = a third of the pool's nights so far, rounded up, at least 1. Standings has its
   own floor, so the two podiums can differ.
 
@@ -640,7 +664,24 @@ it ends.
   third round down to the cent; first takes the remainder.
 - Tied players share equally the prizes of the places they occupy; spare cents go one each in name
   order.
+- With points, tied means level on points, nights won and money.
 - A place with no qualifying player is reported as `unassigned`, for the group to decide.
+
+### Season Points
+
+Pure functions in `/server/src/services/seasonPointsRules.ts`. Nothing is stored, and the client displays the
+results without recounting them.
+
+- **Places** — by cash-out minus everything bought in, in whole cents. With N players, first earns N and last
+  earns 1. Level results share the average of the places they occupy: two tied for first of five get 4.5.
+- **Leader hunt** — from the season's 11th night, everyone whose result is above the leader's earns 1 more, if
+  the leader plays. The leader is whoever is first before that night; if first is still level after every
+  tiebreak, nobody is hunted.
+- **Tiebreaks** — points, then nights won (a shared first counts), then money.
+- **Order** — nights count by date, then by when they were created, so correcting an old one can move later
+  hunt points.
+- Every completed night counts, and a missed one earns 0. Guests score. Deactivated players are hidden, but
+  nobody else's points move.
 
 ---
 

@@ -10,6 +10,21 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-29 — A season decided by points
+
+- **A season can be decided by points instead of money.** First earns a point for every player at the
+  table, each place below one fewer, and last earns 1. Every finished night counts.
+- **Hunt the leader.** From the season's 11th night, everyone who finishes above the season's leader earns
+  1 extra point. The live night shows who to hunt when the leader is playing.
+- Standings, the Dashboard, player cards, the Race for #1, the recap, Poker Wrapped and the prize pool all
+  name the same leader. The night's page shows what each player earned.
+- Existing seasons stay by money until someone switches them in Settings. A new season copies the latest
+  one's choice.
+- When the seasons or the points can't be loaded, pages say so instead of ranking by money.
+- Long names no longer hide the amounts on a phone or run off the shared images.
+- After an update, phones get the new version the next time they open the app, not up to a day later.
+- Restoring a backup from before this in replace mode warns that its seasons go back to money.
+
 ### 2026-12-28 — A yearly prize pool
 
 - **Buy-ins can add to a pot for the year.** Set it up in Settings: $0.50, unless you change it, for

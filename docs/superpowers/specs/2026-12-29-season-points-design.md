@@ -1,6 +1,6 @@
 # Season points, with the leader hunt
 
-**Status:** approved by the owner 2026-12-29. Ships together with the
+**Status:** built (approved by the owner 2026-12-29). Ships together with the
 [annual prize pool](2026-12-28-annual-prize-pool-design.md).
 
 ## Why
