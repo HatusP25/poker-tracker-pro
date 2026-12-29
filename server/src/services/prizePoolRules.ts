@@ -1,8 +1,6 @@
-import { deriveRebuyAmounts } from '../utils/rebuys';
-
 /**
- * Pure rules for the annual prize pool: every buy-in adds a fixed contribution,
- * paid on top of it, and the year's top three share what has collected.
+ * Pure rules for the annual prize pool: every base amount bought in adds a
+ * fixed contribution, paid on top of it, and the year's top three share what has collected.
  *
  * Nothing here is stored — the figures are recounted from saved nights, so a
  * corrected night corrects the pool. Money is worked in whole cents and returned
@@ -31,7 +29,6 @@ export interface PoolEntryRow {
 export interface PoolNightRow {
   sessionId: string;
   entries: PoolEntryRow[];
-  rebuyEvents: { playerId: string; amount: number; derived: boolean }[];
 }
 
 export interface PlayerContribution {
@@ -70,25 +67,21 @@ const toCents = (amount: number): number => Math.round(amount * 100);
 const fromCents = (cents: number): number => cents / 100;
 
 /**
- * How many buy-ins a player paid for on one night. Each rebuy observed live
- * counts once, whatever its size; what is left of the total is the opening
- * buy-in, counted in standard buy-ins and never as less than one.
+ * How many buy-ins a player paid for on one night: their total, rebuys included,
+ * in base amounts. Part of one counts as a whole one, and nobody pays for less
+ * than one.
  */
-export function countBuyIns(buyIn: number, observedRebuys: number[], baseBuyIn: number): number {
-  const opening = buyIn - observedRebuys.reduce((sum, amount) => sum + amount, 0);
-  return observedRebuys.length + 1 + deriveRebuyAmounts(opening, baseBuyIn).length;
+export function countBuyIns(buyIn: number, baseBuyIn: number): number {
+  return Math.max(1, Math.ceil(toCents(buyIn) / toCents(baseBuyIn)));
 }
 
-/** What each player owes the pool for one night. Derived rebuy rows only restate the total. */
+/** What each player owes the pool for one night. */
 export function nightContributions(night: PoolNightRow, terms: PoolTerms): NightContributions {
   const contributionCents = toCents(terms.contribution);
   let totalCents = 0;
 
   const players = night.entries.map(({ playerId, playerName, buyIn }) => {
-    const observed = night.rebuyEvents
-      .filter((r) => r.playerId === playerId && !r.derived)
-      .map((r) => r.amount);
-    const buyIns = countBuyIns(buyIn, observed, terms.baseBuyIn);
+    const buyIns = countBuyIns(buyIn, terms.baseBuyIn);
     const cents = buyIns * contributionCents;
     totalCents += cents;
     return { playerId, playerName, buyIns, amount: fromCents(cents) };

@@ -204,7 +204,7 @@ describe('readPoolForm', () => {
       'Per buy-in must be at least one cent, in whole cents.'
     );
     expect(errorFor({ baseBuyIn: '' })).toBe(
-      'Standard buy-in must be at least one cent, in whole cents.'
+      '"For every" must be at least one cent, in whole cents.'
     );
     expect(errorFor({ trophyCost: '' })).toBe('Trophy cost must be zero or more, in whole cents.');
     expect(errorFor({ trophyCost: '-1' })).toBe('Trophy cost must be zero or more, in whole cents.');

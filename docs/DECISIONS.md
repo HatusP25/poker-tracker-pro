@@ -338,10 +338,11 @@ Full design: [docs/superpowers/specs/2026-12-28-one-night-one-season-design.md](
 
 ## D-019 — The prize pool is counted, not collected (2026-12-28, accepted)
 
-**Context:** The owner wants the 2027 season to end with something to win: every buy-in adds $0.50 to a
+**Context:** The owner wants the 2027 season to end with something to win: every $10 bought in adds $0.50 to a
 pool that buys a trophy and pays first, second and third.
 
-**Decision:** The contribution is paid **on top** of the buy-in ($5.50 handed over, $5 in chips). One
+**Decision:** The contribution is paid **on top** of the buy-in ($10.50 handed over, $10 in chips). It is
+charged on the night's total, rebuys included, and part of a ten counts as a whole one. One
 row per year stores the settings; the total, the ranking and the prizes are computed on read (D-004).
 To be paid, a player needs a third of the pool's nights. Ties share the prizes of the places they
 occupy. A deactivated player's contributions stay in the pool, but they cannot place (D-010).

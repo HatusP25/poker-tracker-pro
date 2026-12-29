@@ -28,23 +28,17 @@ const entry = (name: string, profit = 0, over: Partial<PoolEntryRow> = {}): Pool
 /** A deactivated player who only pads the pool to a round figure. */
 const filler = (buyIns: number) => entry('Zed', 0, { isActive: false, buyIn: 5 * buyIns });
 
-const night = (entries: PoolEntryRow[], rebuyEvents: PoolNightRow['rebuyEvents'] = []): PoolNightRow => ({
-  sessionId: 's1',
-  entries,
-  rebuyEvents,
-});
+const night = (entries: PoolEntryRow[]): PoolNightRow => ({ sessionId: 's1', entries });
 
 const summary = (rows: { playerName: string; place: number | null; prize: number }[]) =>
   rows.map((r) => [r.playerName, r.place, r.prize]);
 
 describe('countBuyIns', () => {
   it.each([
-    [5, [], 1], [10, [], 2], [15, [5], 3], [25, [20], 2], [17, [], 4],
-    [3, [], 1],
-    [5, [5], 2], // total edited down to its rebuys: still one opening buy-in
-    [4, [5], 2],
-  ])('countBuyIns(%d, %j) at base 5 is %d', (buyIn, observed, expected) =>
-    expect(countBuyIns(buyIn, observed, 5)).toBe(expected));
+    [5, 10, 1], [10, 10, 1], [15, 10, 2], [20, 10, 2], [20.01, 10, 3], [3, 10, 1], [0, 10, 1],
+    [17, 5, 4],
+  ])('countBuyIns(%d, %d) is %d', (buyIn, base, expected) =>
+    expect(countBuyIns(buyIn, base)).toBe(expected));
 });
 
 describe('minimumNights', () => {
@@ -53,30 +47,24 @@ describe('minimumNights', () => {
 });
 
 describe('nightContributions', () => {
-  it('ignores derived rebuy rows', () => {
-    const result = nightContributions(
-      night([entry('Ana', 0, { buyIn: 10 })], [{ playerId: 'ana', amount: 5, derived: true }]),
-      terms()
-    );
+  it('owes the same for $20 typed in as for four $5 buy-ins rebought live, in entry order', () => {
+    const entries = [entry('Luis', 0, { buyIn: 20 }), entry('Ana')];
+    // What a live night saves beside the totals; the pool must not read it.
+    const liveRows = {
+      rebuyEvents: [5, 5, 5].map((amount) => ({ playerId: 'luis', amount, derived: false })),
+    };
 
-    expect(result.players).toEqual([{ playerId: 'ana', playerName: 'Ana', buyIns: 2, amount: 1 }]);
-    expect(result.total).toBe(1);
-  });
+    const typed = nightContributions(night(entries), terms({ baseBuyIn: 10 }));
+    const live = nightContributions({ ...night(entries), ...liveRows }, terms({ baseBuyIn: 10 }));
 
-  it('counts each live rebuy once, for the player who made it, in entry order', () => {
-    const result = nightContributions(
-      night(
-        [entry('Luis', 0, { buyIn: 25 }), entry('Ana')],
-        [{ playerId: 'luis', amount: 20, derived: false }]
-      ),
-      terms()
-    );
-
-    expect(result.players.map((p) => [p.playerName, p.buyIns, p.amount])).toEqual([
-      ['Luis', 2, 1],
-      ['Ana', 1, 0.5],
-    ]);
-    expect(result.total).toBe(1.5);
+    expect(live).toEqual(typed);
+    expect(typed).toEqual({
+      total: 1.5,
+      players: [
+        { playerId: 'luis', playerName: 'Luis', buyIns: 2, amount: 1 },
+        { playerId: 'ana', playerName: 'Ana', buyIns: 1, amount: 0.5 },
+      ],
+    });
   });
 });
 

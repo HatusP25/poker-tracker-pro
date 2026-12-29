@@ -46,11 +46,26 @@ const draftOf = (pool: PrizePool): PoolDraft => ({
 const Field = ({
   name,
   label,
+  help,
   ...input
-}: { name: keyof PoolDraft; label: string } & InputHTMLAttributes<HTMLInputElement>) => (
+}: {
+  name: keyof PoolDraft;
+  label: string;
+  help?: string;
+} & InputHTMLAttributes<HTMLInputElement>) => (
   <div className="min-w-0 space-y-1.5">
     <Label htmlFor={`pool-${name}`}>{label}</Label>
-    <Input id={`pool-${name}`} className="tnum" {...input} />
+    <Input
+      id={`pool-${name}`}
+      className="tnum"
+      aria-describedby={help ? `pool-${name}-help` : undefined}
+      {...input}
+    />
+    {help && (
+      <p id={`pool-${name}-help`} className="text-xs text-muted-foreground">
+        {help}
+      </p>
+    )}
   </div>
 );
 
@@ -229,7 +244,14 @@ const PrizePoolManager = ({ groupId, canEdit }: PrizePoolManagerProps) => {
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="Per buy-in" type="number" step="0.01" min="0.01" {...bind('contribution')} />
-              <Field label="Standard buy-in" type="number" step="0.01" min="0.01" {...bind('baseBuyIn')} />
+              <Field
+                label="For every"
+                help="Bought in on the night, rebuys included. Part of one counts as a whole one."
+                type="number"
+                step="0.01"
+                min="0.01"
+                {...bind('baseBuyIn')}
+              />
               <Field label="Trophy cost" type="number" step="0.01" min="0" {...bind('trophyCost')} />
             </div>
             <div className="grid grid-cols-3 gap-3">

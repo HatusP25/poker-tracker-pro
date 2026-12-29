@@ -47,7 +47,7 @@ const assertTerms = (terms: PoolTerms): void => {
     throw new ValidationError('Contribution must be at least one cent, in whole cents');
   }
   if (!isWholeCents(terms.baseBuyIn) || terms.baseBuyIn < 0.01) {
-    throw new ValidationError('Standard buy-in must be at least one cent, in whole cents');
+    throw new ValidationError('"For every" must be at least one cent, in whole cents');
   }
   if (!isWholeCents(terms.trophyCost) || terms.trophyCost < 0) {
     throw new ValidationError('Trophy cost must be zero or more, in whole cents');
@@ -85,7 +85,6 @@ const NIGHT_INCLUDE = {
     include: { player: { select: { name: true, isActive: true } } },
     orderBy: { player: { name: 'asc' } },
   },
-  rebuyEvents: { select: { playerId: true, amount: true, derived: true } },
 } as const;
 
 const toNightRow = (session: {
@@ -96,7 +95,6 @@ const toNightRow = (session: {
     cashOut: number;
     player: { name: string; isActive: boolean };
   }[];
-  rebuyEvents: PoolNightRow['rebuyEvents'];
 }): PoolNightRow => ({
   sessionId: session.id,
   entries: session.entries.map(({ playerId, buyIn, cashOut, player }) => ({
@@ -106,7 +104,6 @@ const toNightRow = (session: {
     buyIn,
     cashOut,
   })),
-  rebuyEvents: session.rebuyEvents,
 });
 
 export class PrizePoolService {

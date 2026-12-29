@@ -108,7 +108,7 @@ test('a pool set up in Settings appears on Standings', async ({ page, request })
 
   await page.goto('/settings');
   const settings = await fillPoolDates(page);
-  await expect(settings.getByLabel('Standard buy-in')).toHaveValue('5');
+  await expect(settings.getByLabel('For every')).toHaveValue('5');
   await settings.getByRole('button', { name: 'Add prize pool' }).click();
   await expect(settings.getByRole('listitem')).toHaveCount(1);
 

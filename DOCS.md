@@ -171,8 +171,8 @@ After each session (live or historical), view:
 
 ### Prize Pool
 
-A yearly pot: every buy-in adds a contribution, paid on top of it, and the top three share it at the
-end. The app only counts the money; see [D-018](docs/DECISIONS.md).
+A yearly pot: every $10 bought in adds $0.50, paid on top, and the top three share it at the
+end. The app only counts the money; see [D-019](docs/DECISIONS.md).
 
 - **Settings** — one pool per year, added, edited and deleted in Editor mode.
 - **Live night and settlement** — what each player owes tonight, apart from the payments.
@@ -611,22 +611,16 @@ Minimizes transactions using greedy algorithm:
 Pure functions in `/server/src/services/prizePoolRules.ts`, worked in whole cents. The client displays
 the results and never recounts them.
 
-**Counting buy-ins** (one player, one night, `base` = the pool's `baseBuyIn`):
+**Counting buy-ins** (one player, one night, `base` = the pool's `baseBuyIn`): the entry's total
+`buyIn`, rebuys included, divided by `base` and rounded up, at least 1.
 
-- Each rebuy observed live counts one, whatever its amount.
-- The opening buy-in is the entry's `buyIn` minus those rebuys. It counts one, or, above `base`, one
-  plus one for each further `base` or part of it. Derived rebuy rows are ignored.
-
-| Night, base $5 | Buy-ins | At $0.50 |
+| Total bought in, base $10 | Buy-ins | At $0.50 |
 |---|---|---|
-| Opens with $5 | 1 | $0.50 |
-| Opens with $10 | 2 | $1.00 |
-| Opens with $10, live rebuy of $5 | 3 | $1.50 |
-| Opens with $5, live rebuy of $20 | 2 | $1.00 |
-| Typed in later as $17 | 4 | $2.00 |
-
-**Known limit:** a night typed in later only has a total, so one large rebuy counts as several: a $5
-buy-in and a single $20 rebuy, entered as $25, count 5 rather than 2.
+| $5 | 1 | $0.50 |
+| $10 | 1 | $0.50 |
+| $15 | 2 | $1.00 |
+| $20 | 2 | $1.00 |
+| $25 | 3 | $1.50 |
 
 This count is separate from the rebuy counts used by statistics.
 

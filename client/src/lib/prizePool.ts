@@ -128,7 +128,7 @@ export function readPoolForm(
   }
   const baseBuyIn = amount(draft.baseBuyIn);
   if (!isWholeCents(baseBuyIn) || baseBuyIn < 0.01) {
-    return { error: 'Standard buy-in must be at least one cent, in whole cents.' };
+    return { error: '"For every" must be at least one cent, in whole cents.' };
   }
   const trophyCost = amount(draft.trophyCost);
   if (!isWholeCents(trophyCost) || trophyCost < 0) {

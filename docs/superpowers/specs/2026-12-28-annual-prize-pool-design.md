@@ -3,11 +3,12 @@
 **Approved by the user 2026-12-28.** Nothing is built yet.
 
 ## Why
-Dylan wants the 2027 season to end with something to win. Every buy-in puts $0.50 into a pool that
+The owner wants the 2027 season to end with something to win. Every $10 bought in puts $0.50 into a pool that
 buys a small trophy and pays first, second and third at the end of the year.
 
 ## Decided by the user
-- $0.50 per buy-in, across the year. It is paid **on top**: a player hands over $5.50 and gets $5 in chips.
+- $0.50 for every $10 bought in, rebuys included, across the year. It is paid **on top**: a player
+  hands over $10.50 and gets $10 in chips.
 - Prizes go to first, second and third, and there is a trophy.
 - To win, a player must have played **a third of the year's nights**.
 
@@ -36,24 +37,19 @@ The user was told 1 was the pick and carried on with it.
 ## Rules
 
 ### Counting buy-ins
-For each player on a night, with `base` = the pool's standard buy-in:
+For each player on a night, with `base` = the pool's standard buy-in (the group's, $10): the night's
+total buy-in, rebuys included, divided by `base` and rounded up, at least 1, in whole cents. Part of
+a ten counts as a whole one.
 
-- `units(x) = 1 + deriveRebuyAmounts(x, base).length`, and 1 when `x <= base`.
-- Rebuys observed live (`derived = false`) count one each, whatever their amount. The opening buy-in
-  is `buyIn - sum(observed)` and counts as `units(opening)`.
-- With no observed rebuys, the count is `units(buyIn)`. Derived rows are ignored, since they only
-  restate the total.
-
-| Night, base $5 | Buy-ins | Pool |
+| Total bought in, base $10 | Buy-ins | Pool |
 |---|---|---|
-| Opens with $5 | 1 | $0.50 |
-| Opens with $10 | 2 | $1.00 |
-| Opens with $10, live rebuy of $5 | 3 | $1.50 |
-| Opens with $5, live rebuy of $20 | 2 | $1.00 |
-| Typed in later as $17 | 4 | $2.00 |
+| $5 | 1 | $0.50 |
+| $10 | 1 | $0.50 |
+| $15 | 2 | $1.00 |
+| $20 | 2 | $1.00 |
+| $25 | 3 | $1.50 |
 
-This is separate from `resolveRebuyCount`, whose results must not change. Known limit: a night typed
-in later only has a total, so a single $20 rebuy there counts as four.
+This is separate from `resolveRebuyCount`, whose results must not change.
 
 ### The pool total
 Sum of buy-ins × contribution over nights that are COMPLETED, not deleted (D-006) and dated within
@@ -117,7 +113,7 @@ One new table, `PrizePool`: `id`, `groupId`, `startDate`, `endDate`, `contributi
   After the end date it reads "Final". It is still computed, so a later correction still shows.
 
 ## Testing
-- Unit: every row of the counting table, `ceil` at 1/3/4/20 nights, ties, cents, trophy above the
+- Unit: the counting by total, `ceil` at 1/3/4/20 nights, ties, cents, trophy above the
   pool, fewer than three qualifiers, deactivated contributor.
 - Integration: settings validation and overlap; editing, reopening and deleting a night moves the
   pool; old and new backups import; settlements and stats are identical with and without a pool.
