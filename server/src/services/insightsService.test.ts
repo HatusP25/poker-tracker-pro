@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { computeRecords, computeSeasonRecap, type SessionRow } from './insightsService';
 import { filterRowsToActive } from './activeRoster';
+import { computeSeasonPoints } from './seasonPointsRules';
 
 // Helper to build a session row. rebuys = number of rebuy events for that player.
 const makeSession = (
@@ -241,5 +242,91 @@ describe('night-level totals survive deactivation', () => {
   it('still reports the winner from the active roster only', () => {
     const narrowed = computeRecords(filterRowsToActive([fiveHanded], stillHere));
     expect(narrowed.biggestWin?.playerId).toBe('a');
+  });
+});
+
+describe('recap of a points season', () => {
+  const night = (id: string, date: string, results: Record<string, number>) =>
+    makeSession(
+      id,
+      `${date}T00:00:00.000Z`,
+      Object.entries(results).map(([playerName, profit]) => ({
+        playerId: playerName.toLowerCase(),
+        playerName,
+        buyIn: 100,
+        cashOut: 100 + profit,
+        rebuys: 0,
+      }))
+    );
+  const table = (rows: SessionRow[]) =>
+    computeSeasonPoints(
+      rows.map((r) => ({
+        sessionId: r.id,
+        date: new Date(r.date),
+        createdAt: new Date(r.date),
+        entries: r.entries,
+      }))
+    ).table;
+
+  // Bo makes the most money on one huge night; Ana finishes above Bo on the other two.
+  const rows = [
+    night('s1', '2027-01-01', { Bo: 0, Ana: 5, Cleo: -5 }),
+    night('s2', '2027-01-08', { Bo: 0, Ana: 5, Cleo: -5 }),
+    night('s3', '2027-01-15', { Bo: 100, Ana: -40, Cleo: -60 }),
+  ];
+  // By money Cleo, Ana, Bo; by points Cleo, Bo, Ana.
+  const before = [
+    night('p1', '2026-01-01', { Cleo: 10, Bo: 5, Ana: -15 }),
+    night('p2', '2026-01-08', { Cleo: 10, Bo: 5, Ana: -15 }),
+    night('p3', '2026-01-15', { Cleo: 40, Ana: 30, Bo: -70 }),
+  ];
+
+  it('crowns the points leader, in points', () => {
+    const recap = computeSeasonRecap(rows, [], 'League', { period: table(rows) });
+
+    expect(recap.scoring).toBe('POINTS');
+    expect(recap.champion).toEqual({ playerId: 'ana', playerName: 'Ana', value: 8 });
+    expect(recap.bestSingleNight).toMatchObject({ playerName: 'Bo', value: 100 });
+  });
+
+  it('crowns the money leader of the same nights in a money season', () => {
+    const recap = computeSeasonRecap(rows, before, 'League');
+
+    expect(recap.scoring).toBe('MONEY');
+    expect(recap.champion).toEqual({ playerId: 'bo', playerName: 'Bo', value: 100 });
+    expect(recap.biggestMover).toMatchObject({ playerName: 'Bo', positionsGained: 2 });
+  });
+
+  it('ranks each season by its own scoring for the biggest mover', () => {
+    const period = table(rows);
+
+    // Third on points last season, second on money.
+    expect(
+      computeSeasonRecap(rows, before, 'League', { period, previous: table(before) }).biggestMover
+    ).toMatchObject({ playerName: 'Ana', positionsGained: 2 });
+    expect(computeSeasonRecap(rows, before, 'League', { period }).biggestMover).toMatchObject({
+      playerName: 'Ana',
+      positionsGained: 1,
+    });
+    // A money season after a points one.
+    expect(
+      computeSeasonRecap(rows, before, 'League', { previous: table(before) }).biggestMover
+    ).toMatchObject({ playerName: 'Bo', positionsGained: 1 });
+  });
+
+  it('hides a deactivated leader without moving anyone’s points', () => {
+    const active = filterRowsToActive(rows, new Set(['bo', 'cleo']), { dropEmpty: false });
+
+    expect(computeSeasonRecap(active, [], 'League', { period: table(rows) }).champion).toMatchObject({
+      playerName: 'Bo',
+      value: 7,
+    });
+  });
+
+  it('is a points season before its first night', () => {
+    expect(computeSeasonRecap([], [], 'League', { period: [] })).toMatchObject({
+      scoring: 'POINTS',
+      champion: null,
+    });
   });
 });

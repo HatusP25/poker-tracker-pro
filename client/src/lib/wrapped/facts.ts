@@ -1,5 +1,6 @@
-import type { WrappedPlayer, WrappedResponse } from '@/types';
-import { firstName, plural } from './copy';
+import type { WrappedPlayer, WrappedRace, WrappedResponse } from '@/types';
+import { firstName, plural, type Money } from './copy';
+import { formatPoints } from '@/lib/seasonPoints';
 import { parseLocalDate } from '@/lib/dateUtils';
 
 /** Things the payload already knows but doesn't say out loud. All pure. */
@@ -66,9 +67,55 @@ export function heroOrZero(
   return best;
 }
 
-/** The single night which, erased, would have handed the year to somebody else. */
+/** What a player finished on, in whatever decided the season. */
+export const finalFigure = (data: WrappedResponse, player: WrappedPlayer, money: Money): string =>
+  data.scoring === 'POINTS' ? formatPoints(player.points ?? 0) : money(player.profit, true);
+
+/** What the title was won with, and by how much. */
+export function championLine(data: WrappedResponse, money: Money): string {
+  const [champion] = data.players;
+  const figure = finalFigure(data, champion, money);
+  if (data.championIds.length > 1) return `Nothing between them: ${figure} each`;
+
+  const byPoints = data.scoring === 'POINTS';
+  const score = (p: WrappedPlayer) => (byPoints ? (p.points ?? 0) : p.profit);
+  const rest = data.players.filter((p) => p.rank > 1);
+  const clear = rest.length ? score(champion) - score(rest[0]) : 0;
+  if (clear > 0) {
+    return `${figure}, and ${byPoints ? formatPoints(clear) : money(clear)} clear of everybody else`;
+  }
+  // Level on points is not level: nights won, then money, split them.
+  const level = byPoints ? rest.filter((p) => score(p) === score(champion)) : [];
+  if (level.length) {
+    return `${figure}, level with ${listOf(level.map((p) => firstName(p.name)))}, and it took a fucking tiebreak`;
+  }
+  return `${figure} over ${plural(champion.nights, 'night')}`;
+}
+
+/** Whoever won the most money, which in a points season need not be the champion. */
+export function richest(data: WrappedResponse): string[] {
+  const top = Math.max(0, ...data.players.map((p) => p.profit));
+  return top > 0 ? data.players.filter((p) => p.profit === top).map((p) => p.playerId) : [];
+}
+
+const NAMED_LINES = 5;
+
+/**
+ * Whose lines carry a name in the race: the first five, plus anyone the words
+ * beside it name, or only the player being followed.
+ */
+export const namedLines = (
+  race: WrappedRace,
+  { focus, also = [] }: { focus?: string; also?: string[] } = {}
+): Set<string> =>
+  new Set(focus ? [focus] : [...race.series.slice(0, NAMED_LINES).map((s) => s.playerId), ...also]);
+
+/**
+ * The single night which, erased, would have handed the year to somebody else.
+ * It reasons from money, so it has nothing to say when points decide.
+ */
 export function whatIf(data: WrappedResponse): { date: string; championId: string } | null {
-  if (data.championIds.length !== 1) return null;
+  if (data.scoring === 'POINTS' || data.championIds.length !== 1) return null;
   const champion = data.players[0];
   let best: { date: string; championId: string; worth: number } | null = null;
   data.race.dates.forEach((date, i) => {

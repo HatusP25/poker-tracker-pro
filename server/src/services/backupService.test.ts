@@ -21,6 +21,7 @@ const emptyV2 = () => ({
     templates: [],
     seasons: [],
     savedHands: [],
+    prizePools: [],
   },
 });
 
@@ -98,6 +99,57 @@ describe('validateBackup', () => {
 
     expect(validateBackup(backup).errors.join(' ')).toContain('savedHands');
     expect(validateBackup({ ...backup, version: '2.0.0' }).valid).toBe(true);
+  });
+
+  it('warns when a season does not say what decides it', () => {
+    const backup = emptyV2();
+    backup.data.seasons = [{ id: 's1', scoring: 'POINTS' }, { id: 's2' }];
+    const result = validateBackup(backup);
+    expect(result.valid).toBe(true);
+    expect(result.warnings.join(' ')).toMatch(/decided by money/i);
+
+    backup.data.seasons = [{ id: 's1', scoring: 'POINTS' }];
+    expect(validateBackup(backup).warnings.join(' ')).not.toMatch(/decided by money/i);
+  });
+
+  describe('prize pools are optional — v2 files written before them lack the array', () => {
+    const withoutPools = () => {
+      const backup = emptyV2();
+      delete (backup.data as any).prizePools;
+      return backup;
+    };
+
+    it('accepts a v2 backup without prizePools, warning what a replace would remove', () => {
+      const result = validateBackup(withoutPools());
+
+      expect(result.valid).toBe(true);
+      expect(result.errors).toEqual([]);
+      expect(result.warnings.join(' ')).toMatch(/does not contain prize pools/i);
+    });
+
+    it.each(['2.0.0', '2.1.0'])('accepts a %s file without them', (version) => {
+      const result = validateBackup({ ...withoutPools(), version });
+
+      expect(result.valid).toBe(true);
+      expect(result.warnings.join(' ')).toMatch(/does not contain prize pools/i);
+    });
+
+    it('does not warn when the array is present, even if empty', () => {
+      expect(validateBackup(emptyV2()).warnings.join(' ')).not.toMatch(/prize pool/i);
+    });
+
+    it.each([null, {}, 'pools'])('rejects a prizePools of %j', (value) => {
+      const backup = emptyV2();
+      (backup.data as any).prizePools = value;
+
+      const result = validateBackup(backup);
+      expect(result.valid).toBe(false);
+      expect(result.errors.join(' ')).toContain('prizePools');
+    });
+
+    it('does not add the warning on top of the version 1 warning', () => {
+      expect(validateBackup(emptyV1()).warnings.join(' ')).not.toMatch(/prize pool/i);
+    });
   });
 
   describe('legacy v1 files', () => {

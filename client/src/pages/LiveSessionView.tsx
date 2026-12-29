@@ -25,6 +25,8 @@ import PlayerStandingCard from '@/components/live/PlayerStandingCard';
 import HandOdds from '@/components/odds/HandOdds';
 import NightHands from '@/components/odds/NightHands';
 import RebuyItinerary from '@/components/live/RebuyItinerary';
+import PrizePoolNightCard from '@/components/prize-pool/PrizePoolNightCard';
+import LeaderHuntCard from '@/components/season-points/LeaderHuntCard';
 import { parseLocalDate } from '@/lib/dateUtils';
 import type { SessionEntry } from '@/types';
 
@@ -189,6 +191,10 @@ const LiveSessionView = () => {
         </CardHeader>
       </Card>
 
+      <ErrorBoundary title="The leader hunt broke" description="The night is fine. Nothing was lost." retryInPlace>
+        <LeaderHuntCard session={session} />
+      </ErrorBoundary>
+
       <ErrorBoundary title="Hand odds broke" description="The night is fine. Nothing was lost." retryInPlace>
         <HandOdds
           sessionId={session.id}
@@ -227,6 +233,16 @@ const LiveSessionView = () => {
           ))}
         </CardContent>
       </Card>
+
+      {/* Money for the yearly pool, on top of the buy-ins — no part of the pot */}
+      <ErrorBoundary title="The prize pool broke" description="The night is fine. Nothing was lost." retryInPlace>
+        <PrizePoolNightCard
+          sessionId={session.id}
+          entries={session.entries}
+          currency={session.group?.currency}
+          live
+        />
+      </ErrorBoundary>
 
       <ErrorBoundary title="The hands broke" description="The night is fine. Nothing was lost." retryInPlace>
         <NightHands sessionId={session.id} currency={session.group?.currency} live canDelete={canEdit} />

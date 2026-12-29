@@ -1,19 +1,22 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarPlus, CalendarRange, Trophy, Users } from 'lucide-react';
-import { buttonVariants } from '@/components/ui/button';
+import { CalendarPlus, CalendarRange, RefreshCw, Trophy, Users } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useGroupContext } from '@/context/GroupContext';
 import { useGroupAngles } from '@/hooks/useAngles';
 import { usePlayersByGroup } from '@/hooks/usePlayers';
+import { useSeasonPoints } from '@/hooks/useSeasonPoints';
 import { useSeasonPeriods } from '@/hooks/useSeasonScope';
 import { useSessionsByGroup } from '@/hooks/useSessions';
 import { exportRankingsCSV } from '@/lib/export';
 import { cn } from '@/lib/utils';
 import { formatCount } from '@/lib/viz';
+import PrizePoolCard from '@/components/prize-pool/PrizePoolCard';
 import SeasonKickoff from '@/components/seasons/SeasonKickoff';
+import SeasonsFailedCard from '@/components/seasons/SeasonsFailedCard';
 import PodiumCard from '@/components/standings/PodiumCard';
 import StandingsCardList from '@/components/standings/StandingsCardList';
 import StandingsControls from '@/components/standings/StandingsControls';
@@ -31,6 +34,7 @@ import {
   scopePhrase,
   scopeWindow,
   sortByKey,
+  sortsFor,
   toLeaderboardEntries,
   type SortDirection,
   type StandingsSortKey,
@@ -68,6 +72,17 @@ import {
  */
 const RUNNER_UP_STAGGER = ['stagger-2', 'stagger-3'] as const;
 
+const BoardSkeleton = () => (
+  <>
+    <Skeleton className="h-52 w-full rounded-lg" />
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Skeleton className="h-40 rounded-lg" />
+      <Skeleton className="h-40 rounded-lg" />
+    </div>
+    <Skeleton className="h-64 w-full rounded-lg" />
+  </>
+);
+
 const StandingsTab = () => {
   const { selectedGroup } = useGroupContext();
   const groupId = selectedGroup?.id ?? '';
@@ -75,20 +90,32 @@ const StandingsTab = () => {
 
   const { data: sessions, isLoading: loadingSessions } = useSessionsByGroup(groupId);
   const { data: players, isLoading: loadingPlayers } = usePlayersByGroup(groupId, true);
-  const { seasons, periods, current, lastPlayed, isLoading: loadingSeasons } =
-    useSeasonPeriods(groupId);
+  const {
+    seasons,
+    periods,
+    current,
+    lastPlayed,
+    isLoading: loadingSeasons,
+    seasonsFailed,
+    refetchSeasons,
+  } = useSeasonPeriods(groupId);
   const { data: angles } = useGroupAngles(groupId);
 
   // Null follows the current season, so the board starts over on its own.
   const [picked, setPicked] = useState<string | null>(null);
   const scopeRaw = picked ?? current.value;
-  const [sort, setSort] = useState<StandingsSortKey>('balance');
+  // Null is whatever decides the season on screen: points or money.
+  const [sort, setSort] = useState<StandingsSortKey | null>(null);
   const [direction, setDirection] = useState<SortDirection>('desc');
   const [showDetail, setShowDetail] = useState(false);
   const [qualifiedOnly, setQualifiedOnly] = useState(true);
 
   const scope = useMemo(() => parseScopeValue(scopeRaw, seasons), [scopeRaw, seasons]);
   const window = useMemo(() => scopeWindow(scope, new Date(), seasons), [scope, seasons]);
+
+  const points = useSeasonPoints(scope.kind === 'season' ? scope.season : undefined);
+  const table = points.data?.table;
+  const shownSort = sortByKey(sort, points.decidesByPoints);
 
   // The floor is a fifth of the group's history *in this window*, so switching
   // to "This month" does not suddenly demand five nights nobody has played.
@@ -101,10 +128,11 @@ const StandingsTab = () => {
         players,
         window,
         minGames: qualifiedOnly ? threshold : 1,
-        sort,
+        points: table,
+        sort: shownSort.key,
         direction,
       }),
-    [sessions, players, window, qualifiedOnly, threshold, sort, direction]
+    [sessions, players, window, qualifiedOnly, threshold, table, shownSort.key, direction]
   );
 
   // The leader picks their angle first, then the board fills downwards without
@@ -122,6 +150,15 @@ const StandingsTab = () => {
   const podium = board.rows.slice(0, 3);
   const rest = board.rows.slice(3);
   const runnersUp = podium.slice(1);
+
+  const handleScopeChange = (value: string) => {
+    setPicked(value);
+    // Every season opens on what decides it, best first; any other ordering is kept.
+    if (sort === null || sort === 'balance' || sort === 'points') {
+      setSort(null);
+      setDirection('desc');
+    }
+  };
 
   const handleSortChange = (key: StandingsSortKey) => {
     setSort(key);
@@ -144,12 +181,7 @@ const StandingsTab = () => {
     return (
       <div className="space-y-4">
         <Skeleton className="h-9 w-full max-w-xl" />
-        <Skeleton className="h-52 w-full rounded-lg" />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Skeleton className="h-40 rounded-lg" />
-          <Skeleton className="h-40 rounded-lg" />
-        </div>
-        <Skeleton className="h-64 w-full rounded-lg" />
+        <BoardSkeleton />
       </div>
     );
   }
@@ -157,25 +189,68 @@ const StandingsTab = () => {
   // Nothing has been played in this window: the podium, the table and the
   // "not at the table" list would all be a way of saying that three times.
   const noNights = board.sessionCount === 0;
+  const withoutPoints = points.decidesByPoints && !table;
+  // The plain ranges, such as "All time", need no season.
+  const withoutSeasons = seasonsFailed && !scopeRaw.startsWith('range:');
+
+  const controls = (
+    <StandingsControls
+      scope={scopeRaw}
+      onScopeChange={handleScopeChange}
+      periods={periods}
+      sorts={sortsFor(points.decidesByPoints)}
+      sort={shownSort.key}
+      onSortChange={handleSortChange}
+      direction={direction}
+      onDirectionToggle={() => setDirection((d) => (d === 'desc' ? 'asc' : 'desc'))}
+      showDetail={showDetail}
+      onDetailToggle={() => setShowDetail((v) => !v)}
+      qualifiedOnly={qualifiedOnly}
+      onQualifiedToggle={() => setQualifiedOnly((v) => !v)}
+      minGames={threshold}
+      onExport={() => exportRankingsCSV(toLeaderboardEntries(board.rows))}
+      canExport={board.rows.length > 0 && !withoutPoints && !withoutSeasons}
+    />
+  );
+
+  if (withoutSeasons) {
+    return (
+      <div className="space-y-6">
+        {controls}
+        <SeasonsFailedCard onRetry={() => refetchSeasons()} />
+      </div>
+    );
+  }
+
+  // The money order would name a different leader, so it never stands in.
+  if (withoutPoints) {
+    return (
+      <div className="space-y-6">
+        {controls}
+        {points.isError ? (
+          <Card role="alert">
+            <EmptyState
+              icon={Trophy}
+              title="The points couldn't be loaded"
+              description={`${scopeLabel(scope)} is decided by points, so there is no ranking to show without them.`}
+              action={
+                <Button size="sm" onClick={() => points.refetch()} disabled={points.isFetching}>
+                  <RefreshCw className="h-4 w-4" />
+                  Try again
+                </Button>
+              }
+            />
+          </Card>
+        ) : (
+          <BoardSkeleton />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <StandingsControls
-        scope={scopeRaw}
-        onScopeChange={setPicked}
-        periods={periods}
-        sort={sort}
-        onSortChange={handleSortChange}
-        direction={direction}
-        onDirectionToggle={() => setDirection((d) => (d === 'desc' ? 'asc' : 'desc'))}
-        showDetail={showDetail}
-        onDetailToggle={() => setShowDetail((v) => !v)}
-        qualifiedOnly={qualifiedOnly}
-        onQualifiedToggle={() => setQualifiedOnly((v) => !v)}
-        minGames={threshold}
-        onExport={() => exportRankingsCSV(toLeaderboardEntries(board.rows))}
-        canExport={board.rows.length > 0}
-      />
+      {controls}
 
       {/* One line that removes every ambiguity the old table had: which nights
        * are in, what the order means, and who is allowed to be ranked. */}
@@ -190,6 +265,11 @@ const StandingsTab = () => {
          * there are chips on the page to qualify. */}
         {isScoped(scope) && !noNights && ' · story lines are career-wide'}
       </p>
+
+      {/* Money for a year, so only a season or year scope has one to show. */}
+      {(scope.kind === 'season' || scope.kind === 'year') && (
+        <PrizePoolCard groupId={groupId} window={window} currency={currency} />
+      )}
 
       {noNights && (
         <Card>
@@ -282,15 +362,16 @@ const StandingsTab = () => {
             rows={rest}
             angles={storyAngles}
             currency={currency}
+            byPoints={points.decidesByPoints}
             showDetail={showDetail}
-            className="hidden sm:block"
+            className={points.decidesByPoints ? 'hidden lg:block' : 'hidden sm:block'}
           />
           <StandingsCardList
             rows={rest}
             angles={storyAngles}
             currency={currency}
             showDetail={showDetail}
-            className="sm:hidden"
+            className={points.decidesByPoints ? 'lg:hidden' : 'sm:hidden'}
           />
         </>
       )}

@@ -11,10 +11,11 @@ import {
   scopePhrase,
   scopeValue,
   scopeWindow,
+  sortsFor,
   toLeaderboardEntries,
   type StandingsRow,
 } from './standingsRules';
-import type { Player, Season, Session } from '@/types';
+import type { Player, Season, SeasonPointsRow, Session } from '@/types';
 
 // ---- Fixtures ---------------------------------------------------------------
 
@@ -105,6 +106,7 @@ describe('scopeWindow', () => {
       name: 'Winter',
       startDate: '2025-10-01T00:00:00.000Z',
       endDate: '2026-03-31T00:00:00.000Z',
+      scoring: 'MONEY',
       createdAt: '2025-09-01T00:00:00.000Z',
       updatedAt: '2025-09-01T00:00:00.000Z',
     };
@@ -123,6 +125,7 @@ describe('scope values', () => {
     name: 'Winter',
     startDate: '2025-10-01T00:00:00.000Z',
     endDate: '2026-03-31T00:00:00.000Z',
+    scoring: 'MONEY',
     createdAt: '2025-09-01T00:00:00.000Z',
     updatedAt: '2025-09-01T00:00:00.000Z',
   };
@@ -516,6 +519,7 @@ describe('a year cut short by the next season', () => {
       name: '2027 season',
       startDate: '2026-12-28T00:00:00.000Z',
       endDate: '2027-12-31T23:59:59.999Z',
+      scoring: 'MONEY',
       createdAt: '',
       updatedAt: '',
     };
@@ -531,5 +535,111 @@ describe('a year cut short by the next season', () => {
     });
     expect(rows[0].balance).toBe(10);
     expect(rows[0].currentStreak).toEqual({ type: 'win', count: 1 });
+  });
+});
+
+// ---- Points seasons ---------------------------------------------------------
+
+describe('buildStandings — a season decided by points', () => {
+  const roster = [
+    player('p1', 'Ana'),
+    player('p2', 'Bo'),
+    player('p3', 'Cy'),
+    player('p4', 'Dee'),
+    player('p6', 'Fay'),
+  ];
+  // By money: Ana +40, Bo +10, Cy -20, Dee -30. Fay has not played.
+  const sessions = [
+    session('s1', '2026-01-05T00:00:00.000Z', { p1: [10, 60], p2: [10, 5], p3: [10, 0], p5: [10, 10] }),
+    session('s2', '2026-01-12T00:00:00.000Z', { p1: [10, 0], p2: [10, 25], p3: [10, 0], p4: [30, 0] }),
+  ];
+  const pointsRow = (playerId: string, points: number, isActive = true): SeasonPointsRow => ({
+    playerId,
+    playerName: playerId,
+    points,
+    huntPoints: 0,
+    nightsWon: 0,
+    balance: 0,
+    nights: 2,
+    isActive,
+  });
+  // Bo and Cy are level: the server put Cy first and nothing here may undo it.
+  // Eve (p5) is deactivated, so she is on the server's table but not the roster.
+  const points = [
+    pointsRow('p5', 9, false),
+    pointsRow('p3', 7),
+    pointsRow('p2', 7),
+    pointsRow('p1', 6.5),
+    pointsRow('p4', 1),
+  ];
+  const input = { sessions, players: roster, window: ALL, minGames: 1 };
+
+  it('opens in the server’s order, with no gap where a deactivated player was', () => {
+    const board = buildStandings({ ...input, points });
+    expect(board.sort).toMatchObject({ key: 'points', rankedBy: 'points', canonical: true });
+    expect(board.rows.map((r) => [r.rank, r.playerId, r.points])).toEqual([
+      [1, 'p3', 7],
+      [2, 'p2', 7],
+      [3, 'p1', 6.5],
+      [4, 'p4', 1],
+    ]);
+  });
+
+  it('keeps the money beside the points', () => {
+    const board = buildStandings({ ...input, points });
+    expect(byId(board.rows, 'p1').balance).toBe(40);
+  });
+
+  it('turns the same order round for lowest first', () => {
+    const board = buildStandings({ ...input, points, direction: 'asc' });
+    expect(board.rows.map((r) => r.playerId)).toEqual(['p4', 'p1', 'p2', 'p3']);
+  });
+
+  it('applies the nights floor, and lists who is short by points too', () => {
+    const board = buildStandings({ ...input, minGames: 2, points });
+    expect(board.rows.map((r) => [r.rank, r.playerId])).toEqual([
+      [1, 'p3'],
+      [2, 'p2'],
+      [3, 'p1'],
+    ]);
+    const short = buildStandings({ ...input, minGames: 3, points });
+    expect(short.unranked.map((r) => r.playerId)).toEqual(['p3', 'p2', 'p1', 'p4']);
+  });
+
+  it('gives an absent player zero points', () => {
+    expect(byId(buildStandings({ ...input, points }).absent, 'p6').points).toBe(0);
+  });
+
+  it('crowns points, not money', () => {
+    const board = buildStandings({ ...input, points, sort: 'balance' });
+    expect(board.rows[0].playerId).toBe('p1');
+    expect(board.sort.canonical).toBeFalsy();
+    expect(board.sort.leaderLabel).not.toBe('Champion');
+  });
+
+  it('leaves the money board alone without points', () => {
+    const board = buildStandings(input);
+    expect(board.sort).toMatchObject({ key: 'balance', canonical: true, leaderLabel: 'Champion' });
+    expect(board.rows.map((r) => [r.playerId, r.points])).toEqual([
+      ['p1', null],
+      ['p2', null],
+      ['p3', null],
+      ['p4', null],
+    ]);
+    // A sort left over from a points season falls back to the money order.
+    const leftover = buildStandings({ ...input, sort: 'points' });
+    expect(leftover.sort.key).toBe('balance');
+    expect(leftover.rows.map((r) => r.playerId)).toEqual(['p1', 'p2', 'p3', 'p4']);
+  });
+
+  it('offers Points first, and only in a points season', () => {
+    expect(sortsFor(true).map((s) => s.key)).toEqual(['points', ...SORTS.map((s) => s.key)]);
+    expect(sortsFor(true).filter((s) => s.canonical).map((s) => s.key)).toEqual(['points']);
+    expect(sortsFor(false)).toEqual(SORTS);
+  });
+
+  it('hands the points to the export', () => {
+    const [first] = toLeaderboardEntries(buildStandings({ ...input, points }).rows);
+    expect(first.points).toBe(7);
   });
 });

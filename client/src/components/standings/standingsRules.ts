@@ -5,6 +5,7 @@ import type {
   LeaderboardTimeframe,
   Player,
   Season,
+  SeasonPointsRow,
   Session,
 } from '@/types';
 
@@ -62,6 +63,8 @@ export interface StandingsRow {
   totalBuyIn: number;
   totalCashOut: number;
   balance: number;
+  /** The server's count for a points season; null when money decides. */
+  points: number | null;
   avgProfit: number;
   winRate: number;
   /** Demoted, not deleted (D-002): detail drawer and CSV only. */
@@ -213,6 +216,7 @@ export function qualifyingThreshold(sessionCount: number): number {
 // ---- Sorting ----------------------------------------------------------------
 
 export type StandingsSortKey =
+  | 'points'
   | 'balance'
   | 'games'
   | 'winRate'
@@ -233,7 +237,7 @@ export interface StandingsSort {
   leaderLabel: string;
   /** Alphabetical sorts read ascending; every figure reads descending. */
   defaultDirection: SortDirection;
-  /** True only for the money standings, which is the one with a trophy on it. */
+  /** True only for what decides the season, which is the one with a trophy on it. */
   canonical?: boolean;
 }
 
@@ -295,10 +299,37 @@ export const SORTS: readonly StandingsSort[] = [
   },
 ];
 
-export const sortByKey = (key: StandingsSortKey): StandingsSort =>
-  SORTS.find((s) => s.key === key) ?? SORTS[0];
+const POINTS_SORT: StandingsSort = {
+  key: 'points',
+  label: 'Points',
+  rankedBy: 'points',
+  leaderLabel: 'Champion',
+  defaultDirection: 'desc',
+  canonical: true,
+};
 
-const NUMERIC: Record<Exclude<StandingsSortKey, 'name'>, (row: StandingsRow) => number> = {
+/** A points season has one champion, so there money is one more ordering. */
+const POINTS_SEASON_SORTS: readonly StandingsSort[] = [
+  POINTS_SORT,
+  ...SORTS.map((sort) =>
+    sort.key === 'balance' ? { ...sort, leaderLabel: 'Most money', canonical: false } : sort
+  ),
+];
+
+/** The orderings on offer, the one that decides the season first. */
+export const sortsFor = (byPoints: boolean): readonly StandingsSort[] =>
+  byPoints ? POINTS_SEASON_SORTS : SORTS;
+
+/** Falls back to what decides the season, so Points cannot follow you out of one. */
+export const sortByKey = (
+  key: StandingsSortKey | null | undefined,
+  byPoints = false
+): StandingsSort => {
+  const sorts = sortsFor(byPoints);
+  return sorts.find((s) => s.key === key) ?? sorts[0];
+};
+
+const NUMERIC: Record<Exclude<StandingsSortKey, 'name' | 'points'>, (row: StandingsRow) => number> = {
   balance: (r) => r.balance,
   games: (r) => r.totalGames,
   winRate: (r) => r.winRate,
@@ -316,7 +347,7 @@ const NUMERIC: Record<Exclude<StandingsSortKey, 'name'>, (row: StandingsRow) => 
  * nights.
  */
 export const compareBy =
-  (key: StandingsSortKey, direction: SortDirection) =>
+  (key: Exclude<StandingsSortKey, 'points'>, direction: SortDirection) =>
   (a: StandingsRow, b: StandingsRow): number => {
     const flip = direction === 'asc' ? -1 : 1;
 
@@ -332,6 +363,15 @@ export const compareBy =
     );
   };
 
+/** The server's table order, which already settles every tie. Unknown players go last. */
+const compareByTable = (points: readonly SeasonPointsRow[], direction: SortDirection) => {
+  const place = new Map(points.map((row, index) => [row.playerId, index]));
+  const placeOf = (row: StandingsRow) => place.get(row.playerId) ?? points.length;
+  const flip = direction === 'asc' ? -1 : 1;
+  return (a: StandingsRow, b: StandingsRow): number =>
+    flip * (placeOf(a) - placeOf(b)) || a.playerName.localeCompare(b.playerName);
+};
+
 // ---- The board --------------------------------------------------------------
 
 export interface BuildStandingsInput {
@@ -341,6 +381,9 @@ export interface BuildStandingsInput {
   window: DateWindow;
   /** Nights needed to be ranked. Use `qualifyingThreshold(sessionCount)`. */
   minGames: number;
+  /** The server's table for a points season. Without it, money decides. */
+  points?: readonly SeasonPointsRow[];
+  /** Defaults to what decides the season. */
   sort?: StandingsSortKey;
   direction?: SortDirection;
 }
@@ -407,10 +450,11 @@ export function buildStandings({
   players,
   window,
   minGames,
-  sort = 'balance',
+  points,
+  sort,
   direction,
 }: BuildStandingsInput): Standings {
-  const descriptor = sortByKey(sort);
+  const descriptor = sortByKey(sort, !!points);
   const dir = direction ?? descriptor.defaultDirection;
 
   const counted = (sessions ?? []).filter((s) => counts(s, window));
@@ -437,6 +481,8 @@ export function buildStandings({
     }
   }
 
+  const pointsOf = new Map(points?.map((row) => [row.playerId, row.points]));
+
   const rows: StandingsRow[] = (players ?? []).map((player) => {
     const history = chronological(byPlayer.get(player.id) ?? []);
     const nights = history.filter((n) => inWindow(n.date, window));
@@ -458,6 +504,7 @@ export function buildStandings({
       totalBuyIn: round2(totalBuyIn),
       totalCashOut: round2(totalCashOut),
       balance: round2(balance),
+      points: points ? (pointsOf.get(player.id) ?? 0) : null,
       avgProfit: totalGames > 0 ? round2(balance / totalGames) : 0,
       winRate: totalGames > 0 ? round2((wins / totalGames) * 100) : 0,
       roi: totalBuyIn > 0 ? round2((balance / totalBuyIn) * 100) : 0,
@@ -477,15 +524,18 @@ export function buildStandings({
     };
   });
 
-  const comparator = compareBy(sort, dir);
-  const ranked = rows.filter((r) => r.qualified).sort(comparator);
+  const comparator = (key: StandingsSortKey, towards: SortDirection) =>
+    key === 'points' ? compareByTable(points ?? [], towards) : compareBy(key, towards);
+  const ranked = rows.filter((r) => r.qualified).sort(comparator(descriptor.key, dir));
   ranked.forEach((row, index) => {
     row.rank = index + 1;
   });
 
   return {
     rows: ranked,
-    unranked: rows.filter((r) => !r.qualified && r.totalGames > 0).sort(compareBy('balance', 'desc')),
+    unranked: rows
+      .filter((r) => !r.qualified && r.totalGames > 0)
+      .sort(comparator(points ? 'points' : 'balance', 'desc')),
     absent: rows.filter((r) => r.totalGames === 0).sort(compareBy('name', 'asc')),
     sessionCount: counted.length,
     minGames,
@@ -514,4 +564,5 @@ export const toLeaderboardEntries = (rows: StandingsRow[]): LeaderboardEntry[] =
     recentFormWinRate: row.recentFormWinRate,
     currentStreak: row.currentStreak,
     isActive: row.isActive,
+    points: row.points,
   }));

@@ -1,4 +1,5 @@
 import { round } from '../utils/calculations';
+import type { NightPoints } from './seasonPointsRules';
 
 /**
  * Pure computations behind the post-session summary.
@@ -109,6 +110,26 @@ export function computeRankings(
     );
 
   return new Map(ranked.map(([playerId], i) => [playerId, i + 1]));
+}
+
+/**
+ * The same board for a season decided by points: the table's order after the last
+ * of `nights`, without inactive players or those under the nights floor.
+ */
+export function computePointsRankings(
+  nights: NightPoints[],
+  activeIds: ReadonlySet<string>
+): Map<string, number> {
+  const played = new Map<string, number>();
+  for (const { players } of nights) {
+    for (const { playerId } of players) played.set(playerId, (played.get(playerId) ?? 0) + 1);
+  }
+
+  const minGames = qualifyingThreshold(nights.length);
+  const order = nights.length ? nights[nights.length - 1].order : [];
+  const ranked = order.filter((id) => activeIds.has(id) && (played.get(id) ?? 0) >= minGames);
+
+  return new Map(ranked.map((playerId, i) => [playerId, i + 1]));
 }
 
 /** Sessions strictly before (`exclusive`) or up to and including a cutoff date. */

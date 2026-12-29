@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatMoney } from '@/lib/viz/money';
 import { moneySign, SIGN_TEXT_CLASS } from '@/lib/viz/sign';
 import { playerColor } from '@/lib/viz/playerColor';
+import { formatPoints } from '@/lib/seasonPoints';
 import { displayName } from '@/lib/displayName';
 import { usePlayerAngles } from '@/hooks/useAngles';
 import AngleCard from './AngleCard';
@@ -36,6 +37,10 @@ interface YourCardProps {
   season: SeasonPeriod;
   /** The viewer on the current season's board; undefined while it loads. */
   row: StandingsRow | undefined;
+  /** Points decide the season and could not be loaded, so the money stands alone. */
+  pointsFailed?: boolean;
+  /** The seasons could not be loaded, so there are no season figures to show. */
+  seasonsFailed?: boolean;
   onPick: (playerId: string | null) => void;
 }
 
@@ -74,7 +79,17 @@ const SeatPicker = ({
   </Card>
 );
 
-const YourCard = ({ groupId, currency, players, viewerId, season, row, onPick }: YourCardProps) => {
+const YourCard = ({
+  groupId,
+  currency,
+  players,
+  viewerId,
+  season,
+  row,
+  pointsFailed = false,
+  seasonsFailed = false,
+  onPick,
+}: YourCardProps) => {
   const { data: me, isLoading } = usePlayerAngles(groupId, viewerId);
   const viewer = players.find((p) => p.id === viewerId) ?? null;
 
@@ -87,7 +102,7 @@ const YourCard = ({ groupId, currency, players, viewerId, season, row, onPick }:
     return (
       <div className="space-y-4">
         <Skeleton className="h-12 w-64" />
-        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
           <Skeleton className="h-32" />
           <Skeleton className="h-32" />
           <Skeleton className="h-32" />
@@ -115,16 +130,30 @@ const YourCard = ({ groupId, currency, players, viewerId, season, row, onPick }:
             <span className="min-w-0 truncate font-display text-display-4 leading-none tracking-tight text-foreground">
               {displayName(viewer)}
             </span>
-            <span
-              className={`font-display text-stat leading-none tnum ${
-                SIGN_TEXT_CLASS[moneySign(row.balance)]
-              }`}
-            >
-              {formatMoney(row.balance, { currency, signed: true })}
-            </span>
-            <span className="text-label-sm text-muted-foreground">
-              across {row.totalGames} {nightWord} · {season.label}
-            </span>
+            {seasonsFailed ? (
+              <span className="text-label-sm text-muted-foreground">
+                The seasons couldn't be loaded
+              </span>
+            ) : (
+              <>
+                {row.points !== null && (
+                  <span className="font-display text-stat leading-none tnum">
+                    {formatPoints(row.points)}
+                  </span>
+                )}
+                <span
+                  className={`font-display leading-none tnum ${
+                    row.points === null ? 'text-stat' : 'text-label font-bold'
+                  } ${SIGN_TEXT_CLASS[moneySign(row.balance)]}`}
+                >
+                  {formatMoney(row.balance, { currency, signed: true })}
+                </span>
+                <span className="text-label-sm text-muted-foreground">
+                  across {row.totalGames} {nightWord} · {season.label}
+                  {pointsFailed && " · Points didn't load"}
+                </span>
+              </>
+            )}
           </div>
         </div>
 
@@ -146,7 +175,7 @@ const YourCard = ({ groupId, currency, players, viewerId, season, row, onPick }:
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
         {angles.map((angle, index) => (
           <AngleCard
             key={`${angle.id}-${index}`}

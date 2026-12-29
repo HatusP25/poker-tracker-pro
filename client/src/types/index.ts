@@ -131,6 +131,8 @@ export interface LeaderboardEntry {
   recentFormWinRate: number;
   currentStreak: { type: 'win' | 'loss' | 'none'; count: number };
   isActive: boolean;
+  /** Client only: set when the board is a points season. */
+  points?: number | null;
 }
 
 export interface DashboardStats {
@@ -187,6 +189,8 @@ export interface SessionSummary {
   streaks: StreakUpdate[];
   milestones: Milestone[];
   titles: NightTitle[];
+  /** What everyone at the table earned. Null in a money season, and for an unfinished night. */
+  points: { huntedId: string | null; players: PlayerNightPoints[] } | null;
 }
 
 export interface RankingChange {
@@ -291,6 +295,8 @@ export interface SeasonSuperlative {
 }
 export interface SeasonRecap {
   period: string;
+  /** `champion.value` is points when this is `POINTS`, money otherwise. */
+  scoring: SeasonScoring;
   totalSessions: number;
   totalPot: number;
   champion: SeasonSuperlative | null;
@@ -349,14 +355,107 @@ export interface AchievementsResponse {
   catalog: { id: AchievementId; name: string; emoji: string; description: string }[]; // all 10, for greyed silhouettes
 }
 
+/** What decides a season's standings. */
+export type SeasonScoring = 'MONEY' | 'POINTS';
+
 export interface Season {
   id: string;
   groupId: string;
   name: string;
   startDate: string;
   endDate: string;
+  scoring: SeasonScoring;
   createdAt: string;
   updatedAt: string;
+}
+
+// ---- Season points (mirrors server/src/services/seasonPointsService.ts) ----
+export interface PlayerNightPoints {
+  playerId: string;
+  placePoints: number;
+  huntPoints: number;
+  points: number;
+}
+
+export interface NightPoints {
+  sessionId: string;
+  huntedId: string | null;
+  /** Best result first. */
+  players: PlayerNightPoints[];
+  /** Player ids in table order once this night is counted. */
+  order: string[];
+}
+
+export interface SeasonPointsRow {
+  playerId: string;
+  playerName: string;
+  points: number;
+  huntPoints: number;
+  nightsWon: number;
+  balance: number;
+  nights: number;
+  /** Deactivated players are included; hide them, never recount without them. */
+  isActive: boolean;
+}
+
+export interface SeasonPoints {
+  seasonId: string;
+  nights: NightPoints[];
+  /** First place first. */
+  table: SeasonPointsRow[];
+  /** Who is hunted on the next night. */
+  hunted: Pick<SeasonPointsRow, 'playerId' | 'playerName' | 'points'> | null;
+}
+
+// ---- Prize pool (mirrors server/src/services/prizePoolRules.ts) ----
+export interface PrizePool {
+  id: string;
+  groupId: string;
+  startDate: string;
+  endDate: string;
+  contribution: number;
+  baseBuyIn: number;
+  trophyCost: number;
+  firstPct: number;
+  secondPct: number;
+  thirdPct: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PlayerContribution {
+  playerId: string;
+  playerName: string;
+  buyIns: number;
+  amount: number;
+}
+
+export interface NightContributions {
+  total: number;
+  players: PlayerContribution[];
+}
+
+export interface PoolRow {
+  playerId: string;
+  playerName: string;
+  balance: number;
+  /** Null when the pool is ranked by money. */
+  points: number | null;
+  nights: number;
+  nightsShort: number;
+  place: number | null;
+  prize: number;
+}
+
+export interface PoolStanding {
+  scoring: SeasonScoring;
+  total: number;
+  prizeMoney: number;
+  unassigned: number;
+  nights: number;
+  minNights: number;
+  ranked: PoolRow[];
+  short: PoolRow[];
 }
 
 // ---- Saved hands ----

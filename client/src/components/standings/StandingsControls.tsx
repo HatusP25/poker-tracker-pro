@@ -10,7 +10,12 @@ import {
 import { cn } from '@/lib/utils';
 import PeriodSelect from '@/components/filters/PeriodSelect';
 import type { SeasonPeriod } from '@/lib/season';
-import { SORTS, STANDINGS_RANGES, type SortDirection, type StandingsSortKey } from './standingsRules';
+import {
+  STANDINGS_RANGES,
+  type SortDirection,
+  type StandingsSort,
+  type StandingsSortKey,
+} from './standingsRules';
 
 /**
  * What the board is showing, and how it is sorted.
@@ -32,6 +37,8 @@ export interface StandingsControlsProps {
   onScopeChange: (value: string) => void;
   periods: readonly SeasonPeriod[];
 
+  /** The orderings this scope offers; Points only in a points season. */
+  sorts: readonly StandingsSort[];
   sort: StandingsSortKey;
   onSortChange: (value: StandingsSortKey) => void;
   direction: SortDirection;
@@ -55,6 +62,7 @@ const StandingsControls = ({
   scope,
   onScopeChange,
   periods,
+  sorts,
   sort,
   onSortChange,
   direction,
@@ -85,7 +93,7 @@ const StandingsControls = ({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {SORTS.map((option) => (
+            {sorts.map((option) => (
               <SelectItem key={option.key} value={option.key}>
                 {option.label}
               </SelectItem>

@@ -110,10 +110,13 @@ export const exportSessionsCSV = (
 /**
  * Export leaderboard/rankings
  */
-export const exportRankingsCSV = (rankings: LeaderboardEntry[]): void => {
+export const rankingsToCSV = (rankings: LeaderboardEntry[]): string => {
+  // Only a points season has them.
+  const withPoints = rankings.some((entry) => entry.points != null);
   const headers = [
     'Rank',
     'Player Name',
+    ...(withPoints ? ['Points'] : []),
     'Games Played',
     'Total Buy-In',
     'Total Cash-Out',
@@ -127,6 +130,7 @@ export const exportRankingsCSV = (rankings: LeaderboardEntry[]): void => {
   const rows: string[][] = rankings.map((entry, index) => [
     (index + 1).toString(),
     entry.playerName,
+    ...(withPoints ? [String(entry.points ?? 0)] : []),
     entry.totalGames.toString(),
     entry.totalBuyIn.toFixed(2),
     entry.totalCashOut.toFixed(2),
@@ -137,7 +141,11 @@ export const exportRankingsCSV = (rankings: LeaderboardEntry[]): void => {
     entry.avgProfit.toFixed(2)
   ]);
 
-  const csv = convertToCSV(headers, rows);
+  return convertToCSV(headers, rows);
+};
+
+export const exportRankingsCSV = (rankings: LeaderboardEntry[]): void => {
+  const csv = rankingsToCSV(rankings);
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').split('T')[0];
   downloadCSV(`poker-rankings-${timestamp}.csv`, csv);
 };

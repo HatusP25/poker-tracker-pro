@@ -1,3 +1,5 @@
+import type { SeasonScoring } from '../services/seasonRules';
+
 // ---- Module 1: Records ----
 export interface RecordEntry {
   playerId: string;
@@ -80,9 +82,10 @@ export interface SeasonSuperlative {
 
 export interface SeasonRecap {
   period: string; // e.g. "2026"
+  scoring: SeasonScoring;
   totalSessions: number;
   totalPot: number;
-  champion: SeasonSuperlative | null; // highest total profit
+  champion: SeasonSuperlative | null; // highest total profit, or points in a points season
   attendanceKing: SeasonSuperlative | null; // most sessions played
   biggestMover: { playerId: string; playerName: string; positionsGained: number } | null;
   bestSingleNight: RecordEntry | null;

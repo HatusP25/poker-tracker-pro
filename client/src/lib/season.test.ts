@@ -3,8 +3,11 @@ import {
   currentPeriod,
   inWindow,
   latestPlayedPeriod,
+  runningSeasonOfYear,
+  wrappablePeriods,
   listPeriods,
   pointsInWindow,
+  seasonCovering,
   toDateParam,
   yearWindow,
 } from './season';
@@ -16,6 +19,7 @@ const season = (id: string, name: string, from: string, to: string): Season => (
   name,
   startDate: `${from}T00:00:00.000Z`,
   endDate: `${to}T23:59:59.999Z`,
+  scoring: 'MONEY',
   createdAt: '',
   updatedAt: '',
 });
@@ -85,6 +89,28 @@ describe('latestPlayedPeriod', () => {
   });
 });
 
+describe('what Poker Wrapped may look back on', () => {
+  const next = season('s1', 'The Second Year', '2026-12-28', '2027-12-31');
+  const nights = [night('2026-05-01'), night('2026-12-28'), night('2027-03-01')];
+  const at = (now: Date) => {
+    const periods = listPeriods([next], nights, now);
+    return {
+      periods: wrappablePeriods(periods, [next], now).map((p) => p.value),
+      waiting: [2026, 2027].map((y) => runningSeasonOfYear(y, periods, [next], now)?.name),
+    };
+  };
+
+  it('leaves out a season until its last day is over, and the year it stands for', () => {
+    expect(at(new Date(2026, 11, 29))).toEqual({
+      periods: ['year:2026'],
+      waiting: [undefined, 'The Second Year'],
+    });
+    expect(at(new Date(2027, 11, 31, 23, 59)).periods).toEqual(['year:2026']);
+    expect(at(new Date(2028, 0, 1)).periods).toContain('season:s1');
+    expect(at(new Date(2028, 0, 1)).waiting).toEqual([undefined, undefined]);
+  });
+});
+
 describe('pointsInWindow', () => {
   it('restarts the running total at zero for the season', () => {
     const { window } = currentPeriod([], new Date(2027, 5, 1));
@@ -130,5 +156,20 @@ describe('a season that starts before New Year', () => {
     expect(inWindow('2026-02-28T00:00:00.000Z', window)).toBe(true);
     expect(inWindow('2026-04-01T00:00:00.000Z', window)).toBe(false);
     expect(inWindow('2026-06-01T00:00:00.000Z', window)).toBe(true);
+  });
+});
+
+describe('seasonCovering', () => {
+  const winter = season('w', 'Winter', '2026-01-10', '2026-03-31');
+  const spring = season('sp', 'Spring', '2026-04-01', '2026-06-30');
+
+  it('goes by the night, both end days included', () => {
+    expect(seasonCovering('2026-03-31T00:00:00.000Z', [spring, winter])).toBe(winter);
+    expect(seasonCovering('2026-04-01T00:00:00.000Z', [spring, winter])).toBe(spring);
+  });
+
+  it('is undefined outside every season, and before they load', () => {
+    expect(seasonCovering('2026-01-09T00:00:00.000Z', [spring, winter])).toBeUndefined();
+    expect(seasonCovering('2026-04-01T00:00:00.000Z', undefined)).toBeUndefined();
   });
 });

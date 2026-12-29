@@ -21,6 +21,8 @@ export const usePlayerStats = (
       return response.data;
     },
     enabled: !!playerId,
+    // Shown beside the season's points, which are always checked again.
+    staleTime: 0,
   });
 };
 

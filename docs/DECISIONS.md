@@ -333,3 +333,70 @@ plain year); storing a season on each session (writes to history, against D-004)
 queries for a year must use `isYearNight` (server) or `yearWindow` with the group's seasons (client).
 
 Full design: [docs/superpowers/specs/2026-12-28-one-night-one-season-design.md](superpowers/specs/2026-12-28-one-night-one-season-design.md).
+
+---
+
+## D-019 — The prize pool is counted, not collected (2026-12-28, accepted)
+
+**Context:** The owner wants the 2027 season to end with something to win: every $10 bought in adds $0.50 to a
+pool that buys a trophy and pays first, second and third.
+
+**Decision:** The contribution is paid **on top** of the buy-in ($10.50 handed over, $10 in chips). It is
+charged on the night's total, rebuys included, and part of a ten counts as a whole one. One
+row per year stores the settings; the total, the ranking and the prizes are computed on read (D-004).
+To be paid, a player needs a third of the pool's nights. Ties share the prizes of the places they
+occupy. A deactivated player's contributions stay in the pool, but they cannot place (D-010).
+
+**Alternatives rejected:**
+- *Store each contribution as a payment.* It would show who paid, but it has to be kept in step with
+  every buy-in edit and drifts towards the ledger D-001 rejects.
+- *Type in a total each night.* Easy to forget or get wrong.
+
+**Consequences:** This does not reverse D-001: the contribution is settled on the night and nothing is
+carried over. The app moves and holds no money, tracks nobody's payment and assumes the cash was
+collected; someone in the group keeps it. Editing, reopening or deleting a night moves the pool, a
+finished year's included. Settlements, profit, the zero-sum check and statistics never see the
+contributions.
+
+## D-020 — A season can be decided by points, with a leader to hunt (2026-12-29, accepted)
+
+**Context:** The owner wants the season to be a race, like a football league, instead of a sum of money won.
+One huge night should not decide the year, and the lead should change hands.
+
+**Decision:** Each season is decided by money or by points (`Season.scoring`). On points, a night with N
+players pays N to first, one fewer for each place below and 1 to last; level results share the average of
+their places. From the season's 11th night, everyone who finishes above the season's leader earns 1 extra
+point, if the leader plays. Level on points, more nights won and then more money decide. Points are computed on read (D-004)
+by one set of functions, and every screen that names a season's leader uses them. A prize pool follows the
+season its first day falls in. Existing seasons stay on money; a new one copies the latest one's choice.
+
+**Alternatives rejected:**
+- *Split the year into quarters, or drop each player's worst nights.* More rules to explain; the owner wants
+  every night to count.
+- *Store the points of each night.* Correcting an old night would leave wrong points behind it.
+- *Switch by a fixed date in the code.* It would change every group.
+
+**Consequences:** Turning up matters most: a missed night earns 0 and last place still earns 1. A big table
+is worth more than a small one. Correcting, adding or deleting an old night recounts the season from there,
+so later hunt points can move. Switching a season recounts all of it, and switching back restores the money
+ranking. Deactivating a player hides them and moves nobody else's points. Money, settlements, The Belt,
+records, rivalries and streaks never see points.
+
+---
+
+## D-021 — A season has no Wrapped until it is over (2026-12-29, accepted)
+
+**Context:** After the 2027 season's first night, Wrapped on Insights opened on it and crowned a champion.
+The owner wants only 2026 there for now.
+
+**Decision:** A group-defined season gets its show, its links and its Insights recap once its last day is
+over. Until then the server refuses the show, preview included, and the pickers leave the season out. The
+release switch (D-016) still applies on top.
+
+**Alternatives rejected:** a release switch per season (one more thing to remember every year).
+
+**Consequences:** Calendar years without a season keep working as before, open while they run. Moving a
+season's last day into the past opens its Wrapped at once. Standings, the Race for #1 and the recap
+endpoint still follow the running season.
+
+---

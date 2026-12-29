@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 import { CountUp } from '@/components/ui/count-up';
 import { PlayerChip } from '@/components/ui/player-chip';
+import { formatPoints } from '@/lib/seasonPoints';
 import { formatMoney, formatPercent, moneyTextClass, playerColor } from '@/lib/viz';
 import FormSparkline from './FormSparkline';
 import StoryChip from './StoryChip';
@@ -45,7 +46,7 @@ export interface PodiumCardProps {
   currency?: string | null;
   /** What this ordering makes them: "Champion", "Most nights", "Best ROI". */
   title: string;
-  /** True only on the canonical money standings — the one that earns a crown. */
+  /** True only on what decides the season — the ordering that earns a crown. */
   crowned: boolean;
   className?: string;
 }
@@ -64,6 +65,8 @@ const PodiumCard = ({
   const color = playerColor(row.playerId);
   const hero = place === 1;
   const plotted = Math.min(FORM_WINDOW, row.nights.length);
+  const { points } = row;
+  const balance = formatMoney(row.balance, { currency, signed: true });
 
   return (
     <Card
@@ -113,7 +116,7 @@ const PodiumCard = ({
             surface="story"
             size={hero ? 'lg' : 'md'}
             className={cn(
-              'font-display font-bold tracking-tight transition-colors group-hover:text-foreground',
+              'max-w-full font-display font-bold tracking-tight transition-colors group-hover:text-foreground',
               hero ? 'text-2xl sm:text-3xl' : 'text-lg'
             )}
           />
@@ -124,26 +127,42 @@ const PodiumCard = ({
          * Below `lg` they sit two-up and the form line collapses to a vertical
          * scratch; at `lg` itself its label wraps. Either way the form stays
          * clear of the ghost numeral's corner. */}
-        <div className={cn('mt-2.5', !hero && 'xl:flex xl:items-end xl:gap-x-8')}>
+        <div className={cn('mt-2.5', !hero && 'xl:flex xl:items-end xl:gap-x-8 xl:pb-3')}>
           <div className="min-w-0">
             <p
               className={cn(
                 'font-display tnum leading-none',
                 hero ? 'text-display-3 sm:text-display-2' : 'text-display-4',
-                moneyTextClass(row.balance)
+                points === null && moneyTextClass(row.balance)
               )}
             >
-              {hero ? (
+              {points !== null ? (
+                hero ? (
+                  <CountUp
+                    value={points}
+                    // Whole points on the way up; only the total can be a half.
+                    format={(v) => formatPoints(v === points ? v : Math.round(v))}
+                  />
+                ) : (
+                  formatPoints(points)
+                )
+              ) : hero ? (
                 <CountUp
                   value={row.balance}
                   format={(v) => formatMoney(v, { currency, signed: true })}
                 />
               ) : (
-                formatMoney(row.balance, { currency, signed: true })
+                balance
               )}
             </p>
 
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-label-sm text-muted-foreground">
+              {points !== null && (
+                <>
+                  <span className={cn('font-bold tnum', moneyTextClass(row.balance))}>{balance}</span>
+                  <span aria-hidden>·</span>
+                </>
+              )}
               <span className="tnum">
                 {row.totalGames} {row.totalGames === 1 ? 'night' : 'nights'}
               </span>

@@ -10,6 +10,36 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-29 — A season decided by points
+
+- **A season can be decided by points instead of money.** First earns a point for every player at the
+  table, each place below one fewer, and last earns 1. Every finished night counts.
+- **Hunt the leader.** From the season's 11th night, everyone who finishes above the season's leader earns
+  1 extra point. The live night shows who to hunt when the leader is playing.
+- Standings, the Dashboard, player cards, the Race for #1, the recap, Poker Wrapped and the prize pool all
+  name the same leader. The night's page shows what each player earned.
+- Existing seasons stay by money until someone switches them in Settings. A new season copies the latest
+  one's choice.
+- When the seasons or the points can't be loaded, pages say so instead of ranking by money.
+- **A season's Poker Wrapped stays shut until the season is over.** That covers the show, its links and the
+  recap on Insights, which stay on the last finished season. Calendar years work as before.
+- Long names no longer hide the amounts on a phone or run off the shared images.
+- After an update, phones get the new version the next time they open the app, not up to a day later.
+- Restoring a backup from before this in replace mode warns that its seasons go back to money.
+
+### 2026-12-28 — A yearly prize pool
+
+- **Buy-ins can add to a pot for the year.** Set it up in Settings: $0.50, unless you change it, for
+  each "For every" amount bought in, which starts at the group's buy-in. Rebuys count, and part of an
+  amount counts as a whole one. It is paid on top, with a trophy cost and a 50/30/20 split that you can
+  edit.
+- The live night and the settlement show what each player owes, apart from the payments.
+- Standings shows the total and who would be paid today. A player needs a third of the year's nights,
+  and ties share.
+- The app only counts; someone in the group keeps the cash. A group with no pool sees only the new
+  Settings card.
+- Backups include pools. A backup without them warns that a replace restore removes the group's pools.
+
 ### 2026-12-28 — A season can start before New Year
 
 - **A night counts for one season only.** Add a season in Settings that starts on 28 December and its

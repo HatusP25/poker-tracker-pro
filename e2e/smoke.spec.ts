@@ -10,3 +10,13 @@ test('production stack boots: API health + SPA shell render', async ({ page, req
   await page.goto('/groups');
   await expect(page.getByText('Select Poker Group')).toBeVisible();
 });
+
+test('a phone asks for the page again after a deploy, and keeps the bundles', async ({ request }) => {
+  for (const path of ['/', '/index.html', '/stats/standings']) {
+    const res = await request.get(path);
+    expect(res.headers()['cache-control'], path).toBe('no-cache');
+  }
+  const html = await (await request.get('/')).text();
+  const bundle = html.match(/\/assets\/[^"]+\.js/)![0];
+  expect((await request.get(bundle)).headers()['cache-control']).toContain('immutable');
+});

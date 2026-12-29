@@ -119,7 +119,7 @@ const LastNightHero = ({ groupId, currency, night, belt, loading }: LastNightHer
               <div className="mt-1.5 flex flex-wrap items-baseline gap-x-5 gap-y-1">
                 <Link
                   to={`/stats/player/${winner.playerId}`}
-                  className="font-display text-display-4 leading-none tracking-tight text-foreground transition-colors hover:text-primary sm:text-display-3"
+                  className="min-w-0 [overflow-wrap:anywhere] font-display text-display-4 leading-none tracking-tight text-foreground transition-colors hover:text-primary sm:text-display-3"
                 >
                   {winner.name}
                 </Link>
@@ -135,7 +135,7 @@ const LastNightHero = ({ groupId, currency, night, belt, loading }: LastNightHer
               {belted && (
                 <p className="mt-4 flex items-start gap-2 text-label text-player-1">
                   <span aria-hidden>🏆</span>
-                  {belted}
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{belted}</span>
                 </p>
               )}
 
@@ -147,7 +147,7 @@ const LastNightHero = ({ groupId, currency, night, belt, loading }: LastNightHer
                   <div className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                     <Link
                       to={`/stats/player/${atm.playerId}`}
-                      className="font-display text-stat leading-none tracking-tight text-foreground transition-colors hover:text-primary"
+                      className="min-w-0 [overflow-wrap:anywhere] font-display text-stat leading-none tracking-tight text-foreground transition-colors hover:text-primary"
                     >
                       {atm.name}
                     </Link>
@@ -172,7 +172,7 @@ const LastNightHero = ({ groupId, currency, night, belt, loading }: LastNightHer
                       <span aria-hidden className="text-base leading-none">
                         {title.emoji}
                       </span>
-                      <span className="min-w-0">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
                         <span className="font-semibold text-foreground">{title.playerName}</span>
                         <span className="text-muted-foreground"> — {title.label}</span>
                       </span>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { isAxiosError } from 'axios';
 import '@fontsource-variable/anybody/wdth.css';
 import '@/components/wrapped/wrapped.css';
 import WrappedLocked from '@/components/wrapped/WrappedLocked';
@@ -108,6 +109,8 @@ const Wrapped = () => {
 
   if (locked) return <WrappedLocked onExit={exit} />;
 
+  // The server says why, for a season that isn't over yet.
+  const refusal = isAxiosError(wrapped.error) ? wrapped.error.response?.data?.message : null;
   const finished = isError || (data && coloured);
   return (
     <div className="wr-root wr-notice">
@@ -122,6 +125,7 @@ const Wrapped = () => {
                 ? `No nights for this player in ${data!.period.label}`
                 : `Nobody played in ${data!.period.label}`}
           </h1>
+          {refusal && <p className="wr-say">{refusal}</p>}
           <div className="wr-actions">
             {!isError && playerId && data!.totals.nights > 0 && (
               <Link className="wr-button is-primary" to={`/wrapped/${groupId}?${search}`}>

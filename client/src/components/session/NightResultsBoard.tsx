@@ -107,7 +107,7 @@ const NightResultsBoard = ({
 
               <div className="min-w-0 flex-1">
                 {row.player ? (
-                  <PlayerChip player={row.player} size="md" className="font-semibold" />
+                  <PlayerChip player={row.player} size="md" className="max-w-full font-semibold" />
                 ) : (
                   <span className="text-label font-semibold text-muted-foreground">Unknown</span>
                 )}

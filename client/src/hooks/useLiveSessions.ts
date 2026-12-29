@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { refreshResults } from '@/hooks/refreshResults';
 import { liveSessionsApi } from '@/lib/api';
 
 export const useStartLiveSession = () => {
@@ -162,7 +163,7 @@ export const useEndLiveSession = () => {
       cashOuts: Array<{ playerId: string; cashOut: number }>;
     }) => liveSessionsApi.end(sessionId, { endTime, cashOuts }),
     onSuccess: (response, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      refreshResults(queryClient);
       queryClient.invalidateQueries({ queryKey: ['live-session', variables.sessionId] });
       queryClient.invalidateQueries({ queryKey: ['live-sessions'] });
       toast.success('Session completed!');
@@ -180,7 +181,7 @@ export const useForceEndSession = () => {
   return useMutation({
     mutationFn: (sessionId: string) => liveSessionsApi.forceEnd(sessionId, new Date()),
     onSuccess: (_, sessionId) => {
-      queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      refreshResults(queryClient);
       queryClient.invalidateQueries({ queryKey: ['live-session', sessionId] });
       queryClient.invalidateQueries({ queryKey: ['live-sessions'] });
       toast.success('Session force ended');
@@ -198,7 +199,7 @@ export const useReopenSession = () => {
   return useMutation({
     mutationFn: (sessionId: string) => liveSessionsApi.reopen(sessionId),
     onSuccess: (response) => {
-      queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      refreshResults(queryClient);
       queryClient.invalidateQueries({ queryKey: ['live-session', response.data.id] });
       queryClient.invalidateQueries({ queryKey: ['live-sessions'] });
       toast.success('Session reopened');

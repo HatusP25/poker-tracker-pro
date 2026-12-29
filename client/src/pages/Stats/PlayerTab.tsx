@@ -12,11 +12,17 @@ import { useGroupAngles, usePlayerAngles } from '@/hooks/useAngles';
 import { useWrappedEnabled } from '@/hooks/useGroups';
 import { usePlayer, usePlayersByGroup } from '@/hooks/usePlayers';
 import { usePlayerPerformanceTrend, usePlayerStats } from '@/hooks/useStats';
+import { useSeasonPoints } from '@/hooks/useSeasonPoints';
 import { useSeasonScope } from '@/hooks/useSeasonScope';
 import { useSessionsByGroup } from '@/hooks/useSessions';
 import { pointsInWindow } from '@/lib/season';
+import SeasonsFailedCard from '@/components/seasons/SeasonsFailedCard';
 import PeriodSelect from '@/components/filters/PeriodSelect';
-import { buildStandings } from '@/components/standings/standingsRules';
+import {
+  buildStandings,
+  countSessionsInWindow,
+  qualifyingThreshold,
+} from '@/components/standings/standingsRules';
 import { exportPlayerStatsCSV } from '@/lib/export';
 import { angleCopy, pickStory, storyDate, storyName } from '@/lib/playerStory';
 import { formatPercent } from '@/lib/viz/money';
@@ -106,15 +112,24 @@ const PlayerTab = () => {
   const players = useMemo(() => roster ?? [], [roster]);
   const arcPoints = useMemo(() => pointsInWindow(trend ?? [], season.window), [trend, season.window]);
 
+  // One player's card follows the season picker; the wall is always the current season.
+  const boardWindow = id ? season.window : season.current.window;
+  const points = useSeasonPoints(id ? season.ownSeason : season.currentSeason);
+  const table = points.data?.table;
+  // The same board as Standings, so a player's place here is their place there.
   const seasonRows = useMemo(() => {
     const board = buildStandings({
       sessions,
       players,
-      window: season.current.window,
-      minGames: 1,
+      window: boardWindow,
+      minGames: qualifyingThreshold(countSessionsInWindow(sessions, boardWindow)),
+      points: table,
     });
-    return new Map([...board.rows, ...board.absent].map((row) => [row.playerId, row]));
-  }, [sessions, players, season.current]);
+    return new Map(
+      [...board.rows, ...board.unranked, ...board.absent].map((row) => [row.playerId, row])
+    );
+  }, [sessions, players, boardWindow, table]);
+  const seasonRow = id ? seasonRows.get(id) : undefined;
 
   const subject = useMemo(
     () =>
@@ -180,15 +195,18 @@ const PlayerTab = () => {
       <PlayerPicker
         players={players}
         angles={groupAngles?.players ?? []}
-        season={seasonRows}
+        season={season.seasonsFailed ? null : seasonRows}
         seasonLabel={season.current.label}
         currency={currency}
-        loading={rosterLoading || groupAnglesLoading || season.isLoading}
+        pointsFailed={points.isError}
+        loading={rosterLoading || groupAnglesLoading || season.isLoading || points.isLoading}
       />
     );
   }
 
   const loading = anglesLoading || statsLoading;
+  // Until the seasons are in, the scope is a calendar year and money.
+  const seasonLoading = season.isLoading || !seasonStats || points.isLoading;
 
   if (loading || (!angles && !stats)) {
     if (loading) {
@@ -243,12 +261,20 @@ const PlayerTab = () => {
         </div>
       </div>
 
-      {!seasonStats && <Skeleton className="h-64 w-full rounded-lg" />}
+      {seasonLoading && <Skeleton className="h-64 w-full rounded-lg" />}
 
-      {subject && seasonStats && (
+      {!seasonLoading && season.failed && (
+        <SeasonsFailedCard onRetry={() => season.refetchSeasons()} />
+      )}
+
+      {subject && seasonStats && !seasonLoading && !season.failed && (
         <PlayerIdentityCard
           player={subject}
           balance={seasonStats.balance}
+          points={seasonRow?.points}
+          pointsFailed={points.isError}
+          // 0 is a player still short of the nights it takes to be ranked.
+          place={seasonRow?.points != null ? seasonRow.rank || null : null}
           periodLabel={season.isAllTime ? 'Career' : season.label}
           games={seasonStats.totalGames}
           currency={currency}
@@ -278,16 +304,18 @@ const PlayerTab = () => {
         </section>
       )}
 
-      <Suspense fallback={<Skeleton className="h-[26rem] w-full rounded-lg" />}>
-        <PlayerArcChart
-          playerId={id}
-          points={arcPoints}
-          currency={currency}
-          loading={trendLoading}
-        />
-      </Suspense>
+      {!season.failed && (
+        <Suspense fallback={<Skeleton className="h-[26rem] w-full rounded-lg" />}>
+          <PlayerArcChart
+            playerId={id}
+            points={arcPoints}
+            currency={currency}
+            loading={trendLoading}
+          />
+        </Suspense>
+      )}
 
-      {stats && seasonStats && (
+      {stats && seasonStats && !season.failed && (
         <PlayerRecordPanel
           stats={seasonStats}
           currentStreak={stats.currentStreak}

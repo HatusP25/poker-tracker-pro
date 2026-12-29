@@ -19,6 +19,19 @@ export interface SeasonRow {
   endDate: Date;
 }
 
+/** All the overlap rule needs; prize pools share it and have no name. */
+type DatedRow = Pick<SeasonRow, 'id' | 'startDate' | 'endDate'>;
+
+/** What decides a season: money won, or points by place each night. */
+export type SeasonScoring = 'MONEY' | 'POINTS';
+
+export function assertScoring(value: unknown): SeasonScoring {
+  if (value !== 'MONEY' && value !== 'POINTS') {
+    throw new ValidationError('Season scoring must be MONEY or POINTS');
+  }
+  return value;
+}
+
 /** `YYYY-MM-DD`, the shape an <input type="date"> submits. */
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -49,32 +62,38 @@ const asDate = (value: Date | string, label: string): Date => {
  */
 export function normaliseRange(
   startInput: Date | string,
-  endInput: Date | string
+  endInput: Date | string,
+  label = 'Season'
 ): { start: Date; end: Date } {
-  const start = asDate(startInput, 'Season start');
-  const end = asDate(endInput, 'Season end');
+  const start = asDate(startInput, `${label} start`);
+  const end = asDate(endInput, `${label} end`);
 
   start.setUTCHours(0, 0, 0, 0);
   end.setUTCHours(23, 59, 59, 999);
 
   if (end.getTime() < start.getTime()) {
-    throw new ValidationError('Season end must be on or after the season start');
+    throw new ValidationError(
+      `${label} end must be on or after the ${label.toLowerCase()} start`
+    );
   }
 
   return { start, end };
 }
 
 /** Inclusive overlap: sharing even one day is a conflict. */
-export function overlaps(a: SeasonRow, b: SeasonRow): boolean {
+export function overlaps(a: DatedRow, b: DatedRow): boolean {
   return a.startDate.getTime() <= b.endDate.getTime() &&
     b.startDate.getTime() <= a.endDate.getTime();
 }
 
 /**
- * The first existing season a candidate would collide with, or null.
- * A season never conflicts with itself, so editing one in place is allowed.
+ * The first existing row a candidate would collide with, or null.
+ * A row never conflicts with itself, so editing one in place is allowed.
  */
-export function findOverlap(existing: SeasonRow[], candidate: SeasonRow): SeasonRow | null {
+export function findOverlap<T extends DatedRow>(
+  existing: T[],
+  candidate: DatedRow & { name?: string }
+): T | null {
   return existing.find((s) => s.id !== candidate.id && overlaps(s, candidate)) ?? null;
 }
 
@@ -90,6 +109,12 @@ const covers = (season: SeasonDates, night: Date): boolean =>
  */
 export const isYearNight = (seasons: SeasonDates[], year: number, night: Date): boolean =>
   night.getUTCFullYear() === year && !seasons.some((s) => covers(s, night));
+
+/** The points season covering a night. Null in a money season, and in a year without one. */
+export const pointsSeasonAt = <T extends SeasonDates & { scoring: string }>(
+  seasons: T[],
+  night: Date
+): T | null => seasons.find((s) => s.scoring === 'POINTS' && covers(s, night)) ?? null;
 
 /** Whether two nights share a season: the group's own if one covers `a`, else its calendar year. */
 export function sameSeason(seasons: SeasonDates[], a: Date, b: Date): boolean {
@@ -113,6 +138,10 @@ export function seasonEndingIn<T extends SeasonDates>(seasons: T[], year: number
   );
 }
 
+/** Whether a season's last day is behind us. Until then it has no Wrapped (D-021). */
+export const isOver = (season: Pick<SeasonDates, 'endDate'>, now: Date = new Date()): boolean =>
+  season.endDate < now;
+
 /** A calendar year as whole UTC days, inclusive of both ends. */
 export const yearRange = (year: number): { start: Date; end: Date } =>
   normaliseRange(`${year}-01-01`, `${year}-12-31`);
@@ -129,7 +158,7 @@ export function currentSeason(seasons: SeasonRow[], now: Date): SeasonRow | null
  * The season immediately before this one — what "biggest mover" compares against.
  * Null for a group's first season, where there is nothing to move relative to.
  */
-export function previousSeason(seasons: SeasonRow[], season: SeasonRow): SeasonRow | null {
+export function previousSeason<T extends SeasonRow>(seasons: T[], season: SeasonRow): T | null {
   const earlier = seasons
     .filter((s) => s.id !== season.id && s.endDate.getTime() < season.startDate.getTime())
     .sort((a, b) => b.endDate.getTime() - a.endDate.getTime());

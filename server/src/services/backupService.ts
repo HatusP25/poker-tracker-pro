@@ -10,12 +10,16 @@ import { coerceBackupRow, type BackedUpModel } from './backupRows';
  * away each session's status/settlements/completedAt, and — worst — dropped
  * `deletedAt`, resurrecting soft-deleted sessions into the live statistics.
  *
- * v2 covers all seven models and every field needed to reconstruct a group exactly.
+ * v2 covers every model in BACKED_UP_MODELS (backupRows.ts) and every field needed to
+ * reconstruct a group exactly.
  * v1 files are still readable, but are refused in `replace` mode: a replace deletes
  * rows that a v1 file provably cannot restore.
  *
  * 2.1.0 (2026-12-27) added saved hands. A 2.0.0 file is still complete for its time,
  * so it stays valid; only a `replace` that would lose hands is refused.
+ *
+ * `prizePools` (2026-12-28) is optional in every version: 2.0.0 and 2.1.0 files were
+ * both written without it. A `replace` from one removes the pools, with a warning.
  */
 
 export const BACKUP_VERSION = '2.1.0';
@@ -37,6 +41,8 @@ export interface BackupData {
     seasons?: any[];
     // 2.1.0 onwards.
     savedHands?: any[];
+    // Absent on any file written before prize pools, 2.1.0 ones included.
+    prizePools?: any[];
   };
 }
 
@@ -57,6 +63,7 @@ export interface ImportReport {
     playerNotes: number;
     templates: number;
     seasons: number;
+    prizePools: number;
   };
   skipped: {
     groups: number;
@@ -68,6 +75,7 @@ export interface ImportReport {
     playerNotes: number;
     templates: number;
     seasons: number;
+    prizePools: number;
   };
   errors: string[];
 }
@@ -82,6 +90,7 @@ const emptyTally = (): ImportReport['imported'] => ({
   playerNotes: 0,
   templates: 0,
   seasons: 0,
+  prizePools: 0,
 });
 
 /** Arrays every backup must carry, in every version. */
@@ -107,6 +116,14 @@ export const LEGACY_LOSS_WARNING =
   'session templates, seasons, settlement records, session status, or which ' +
   'sessions were deleted. Restoring it will not recreate any of those, and any session it ' +
   'restores will come back as a completed, non-deleted session.';
+
+const MISSING_PRIZE_POOLS_WARNING =
+  'This backup does not contain prize pools. Restoring it in replace mode will remove ' +
+  "this group's prize pool settings.";
+
+const MISSING_SCORING_WARNING =
+  'This backup has seasons from before they could be decided by points. Restoring it in ' +
+  'replace mode will leave those seasons decided by money.';
 
 /**
  * Group ids a backup covers — the blast radius of a `replace` restore.
@@ -149,20 +166,31 @@ export class BackupService {
     const viaSession = groupId ? { session: { groupId } } : {};
     const viaPlayer = groupId ? { player: { groupId } } : {};
 
-    const [groups, players, sessions, entries, rebuyEvents, playerNotes, templates, seasons, savedHands] =
-      await Promise.all([
-        prisma.group.findMany({ where: groupScope }),
-        prisma.player.findMany({ where: byGroup }),
-        // deletedAt is NOT filtered: a backup must preserve deletion state, not
-        // silently drop or resurrect soft-deleted sessions.
-        prisma.session.findMany({ where: byGroup }),
-        prisma.sessionEntry.findMany({ where: viaSession }),
-        prisma.rebuyEvent.findMany({ where: viaSession }),
-        prisma.playerNote.findMany({ where: viaPlayer }),
-        prisma.sessionTemplate.findMany({ where: byGroup }),
-        prisma.season.findMany({ where: byGroup }),
-        prisma.savedHand.findMany({ where: viaSession }),
-      ]);
+    const [
+      groups,
+      players,
+      sessions,
+      entries,
+      rebuyEvents,
+      savedHands,
+      playerNotes,
+      templates,
+      seasons,
+      prizePools,
+    ] = await Promise.all([
+      prisma.group.findMany({ where: groupScope }),
+      prisma.player.findMany({ where: byGroup }),
+      // deletedAt is NOT filtered: a backup must preserve deletion state, not
+      // silently drop or resurrect soft-deleted sessions.
+      prisma.session.findMany({ where: byGroup }),
+      prisma.sessionEntry.findMany({ where: viaSession }),
+      prisma.rebuyEvent.findMany({ where: viaSession }),
+      prisma.savedHand.findMany({ where: viaSession }),
+      prisma.playerNote.findMany({ where: viaPlayer }),
+      prisma.sessionTemplate.findMany({ where: byGroup }),
+      prisma.season.findMany({ where: byGroup }),
+      prisma.prizePool.findMany({ where: byGroup }),
+    ]);
 
     return {
       version: BACKUP_VERSION,
@@ -178,6 +206,7 @@ export class BackupService {
         templates,
         seasons,
         savedHands,
+        prizePools,
       },
     };
   }
@@ -222,6 +251,18 @@ export class BackupService {
       }
       if (!predatesSavedHands(backup.version) && !Array.isArray(backup.data.savedHands)) {
         errors.push('Missing or invalid savedHands array');
+      }
+      // Not in V2_ARRAYS: absent is fine, but it has to be said before a replace.
+      if (backup.data.prizePools === undefined) {
+        warnings.push(MISSING_PRIZE_POOLS_WARNING);
+      } else if (!Array.isArray(backup.data.prizePools)) {
+        errors.push('Missing or invalid prizePools array');
+      }
+      if (
+        Array.isArray(backup.data.seasons) &&
+        backup.data.seasons.some((season: any) => season && !season.scoring)
+      ) {
+        warnings.push(MISSING_SCORING_WARNING);
       }
     }
 
@@ -340,6 +381,7 @@ export class BackupService {
             await tx.playerNote.deleteMany({ where: { player: { groupId: inScope } } });
             await tx.sessionTemplate.deleteMany({ where: { groupId: inScope } });
             await tx.season.deleteMany({ where: { groupId: inScope } });
+            await tx.prizePool.deleteMany({ where: { groupId: inScope } });
             await tx.session.deleteMany({ where: { groupId: inScope } });
             await tx.player.deleteMany({ where: { groupId: inScope } });
             await tx.group.deleteMany({ where: { id: inScope } });
@@ -365,6 +407,15 @@ export class BackupService {
               find: (id) => tx.group.findUnique({ where: { id } }),
               update: (id, data) => tx.group.update({ where: { id }, data }),
               create: (data) => tx.group.create({ data }),
+            },
+            {
+              kind: 'prizePools',
+              model: 'PrizePool',
+              rows: backup.data.prizePools ?? [],
+              label: (r) => `Prize pool ${r.id}`,
+              find: (id) => tx.prizePool.findUnique({ where: { id } }),
+              update: (id, data) => tx.prizePool.update({ where: { id }, data }),
+              create: (data) => tx.prizePool.create({ data }),
             },
             {
               kind: 'players',

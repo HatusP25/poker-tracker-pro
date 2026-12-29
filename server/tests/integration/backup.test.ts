@@ -16,7 +16,7 @@ import { backupService, BACKUP_VERSION } from '../../src/services/backupService'
 /**
  * Seed a group with one of everything that has ever been lost by a restore:
  * a completed session with settlements, an in-progress session, a soft-deleted
- * session, rebuy events, a player note, and a template.
+ * session, rebuy events, a player note, a template, and a prize pool.
  */
 async function seedGroup(name: string) {
   const group = await prisma.group.create({
@@ -115,6 +115,23 @@ async function seedGroup(name: string) {
     },
   });
 
+  // Every value differs from its schema default, so a dropped column shows up.
+  await prisma.prizePool.create({
+    data: {
+      groupId: group.id,
+      startDate: new Date('2026-01-01T00:00:00.000Z'),
+      endDate: new Date('2026-12-31T00:00:00.000Z'),
+      contribution: 0.75,
+      baseBuyIn: 15,
+      trophyCost: 12.5,
+      firstPct: 60,
+      secondPct: 25,
+      thirdPct: 15,
+      createdAt: new Date('2026-01-02T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-03T00:00:00.000Z'),
+    },
+  });
+
   return { group, ana, dave, completed, inProgress, deleted };
 }
 
@@ -132,6 +149,7 @@ async function snapshot(groupId: string) {
     savedHands: by(await prisma.savedHand.findMany({ where: { session: { groupId } } })),
     playerNotes: by(await prisma.playerNote.findMany({ where: { player: { groupId } } })),
     templates: by(await prisma.sessionTemplate.findMany({ where: { groupId } })),
+    prizePools: by(await prisma.prizePool.findMany({ where: { groupId } })),
   };
 }
 
@@ -522,5 +540,159 @@ describe('saved hands and older backups', () => {
 
     expect(report.errors).toEqual([]);
     expect(await prisma.savedHand.count()).toBe(1);
+  });
+});
+
+describe('prize pools', () => {
+  const pools = (groupId: string) => prisma.prizePool.findMany({ where: { groupId } });
+
+  /** A 2.1.0 file as written before prize pools existed: with hands, without pools. */
+  const exportWithoutPools = async (groupId: string) => {
+    const backup = await backupService.exportDatabase(groupId);
+    delete backup.data.prizePools;
+    return backup;
+  };
+
+  it('exports only the pools of the requested group', async () => {
+    const a = await seedGroup('Alpha');
+    await seedGroup('Bravo');
+
+    const backup = await backupService.exportDatabase(a.group.id);
+
+    expect(backup.data.prizePools).toEqual(await pools(a.group.id));
+    expect((await backupService.exportDatabase()).data.prizePools).toHaveLength(2);
+  });
+
+  it('returns every pool column unchanged through an export and replace restore', async () => {
+    const { group } = await seedGroup('PoolRoundTrip');
+    const before = await pools(group.id);
+    // Through JSON, as a downloaded file would be.
+    const backup = JSON.parse(JSON.stringify(await backupService.exportDatabase(group.id)));
+    await prisma.prizePool.updateMany({ data: { trophyCost: 99, firstPct: 100 } });
+
+    const report = await backupService.importDatabase(backup, {
+      mode: 'replace',
+      skipDuplicates: false,
+    });
+
+    expect(report.errors).toEqual([]);
+    expect(report.imported.prizePools).toBe(1);
+    expect(await pools(group.id)).toEqual(before);
+  });
+
+  it('counts a pool that already exists as skipped', async () => {
+    const { group } = await seedGroup('PoolSkip');
+    const backup = await backupService.exportDatabase(group.id);
+
+    const report = await backupService.importDatabase(backup, {
+      mode: 'merge',
+      skipDuplicates: true,
+    });
+
+    expect(report.skipped.prizePools).toBe(1);
+    expect(report.imported.prizePools).toBe(0);
+  });
+
+  it("leaves another group's pool untouched on a replace restore", async () => {
+    const a = await seedGroup('Target');
+    const b = await seedGroup('Bystander');
+    const bBefore = await pools(b.group.id);
+
+    // A file without pools is the case where a too-wide delete could not be undone.
+    const report = await backupService.importDatabase(await exportWithoutPools(a.group.id), {
+      mode: 'replace',
+      skipDuplicates: false,
+    });
+
+    expect(report.errors).toEqual([]);
+    expect(await pools(b.group.id)).toEqual(bBefore);
+  });
+
+  it('merges a file without prizePools, keeping the existing pool', async () => {
+    const { group } = await seedGroup('OldMerge');
+    const before = await pools(group.id);
+
+    const report = await backupService.importDatabase(await exportWithoutPools(group.id), {
+      mode: 'merge',
+      skipDuplicates: false,
+    });
+
+    expect(report.errors).toEqual([]);
+    expect(report.success).toBe(true);
+    expect(await pools(group.id)).toEqual(before);
+  });
+
+  it('replaces from a file without prizePools, removing the pool as validation warns', async () => {
+    const { group } = await seedGroup('OldReplace');
+
+    const report = await backupService.importDatabase(await exportWithoutPools(group.id), {
+      mode: 'replace',
+      skipDuplicates: false,
+    });
+
+    expect(report.errors).toEqual([]);
+    expect(report.success).toBe(true);
+    expect(report.imported.prizePools).toBe(0);
+    expect(await pools(group.id)).toEqual([]);
+  });
+});
+
+describe('saved hands and prize pools in one backup', () => {
+  type Backup = Awaited<ReturnType<typeof backupService.exportDatabase>>;
+
+  /** Through JSON, as a downloaded file would be. */
+  const exportFile = async (groupId: string): Promise<Backup> =>
+    JSON.parse(JSON.stringify(await backupService.exportDatabase(groupId)));
+
+  it('brings both back on a replace restore', async () => {
+    const { group } = await seedGroup('Both');
+    const before = await snapshot(group.id);
+    const file = await exportFile(group.id);
+    expect(file.version).toBe('2.1.0');
+    await prisma.savedHand.deleteMany();
+    await prisma.prizePool.deleteMany();
+
+    const report = await backupService.importDatabase(file, { mode: 'replace', skipDuplicates: false });
+
+    expect(report.errors).toEqual([]);
+    expect(report.imported).toMatchObject({ savedHands: 1, prizePools: 1 });
+    expect(await snapshot(group.id)).toEqual(before);
+  });
+
+  it.each(['merge', 'replace'] as const)(
+    'imports a 2.1.0 file without prizePools: %s keeps the hands',
+    async (mode) => {
+      const { group } = await seedGroup('HandsOnly');
+      const before = await snapshot(group.id);
+      const file = await exportFile(group.id);
+      delete file.data.prizePools;
+
+      expect(backupService.validateBackup(file)).toMatchObject({
+        valid: true,
+        warnings: [expect.stringMatching(/does not contain prize pools/i)],
+      });
+      const report = await backupService.importDatabase(file, { mode, skipDuplicates: false });
+
+      expect(report.errors).toEqual([]);
+      expect(await snapshot(group.id)).toEqual({
+        ...before,
+        // A replace removes what the file lacks, which is what the warning says.
+        prizePools: mode === 'merge' ? before.prizePools : [],
+      });
+    }
+  );
+
+  it('keeps the pools too when a 2.0.0 replace is refused over saved hands', async () => {
+    const { group } = await seedGroup('OlderThanBoth');
+    const before = await snapshot(group.id);
+    const file = { ...(await exportFile(group.id)), version: '2.0.0' };
+    delete file.data.savedHands;
+    delete file.data.prizePools;
+
+    const report = await backupService.importDatabase(file, { mode: 'replace', skipDuplicates: false });
+
+    expect(report.success).toBe(false);
+    expect(report.errors.join(' ')).toMatch(/1 saved hand/);
+    expect(await snapshot(group.id)).toEqual(before);
   });
 });

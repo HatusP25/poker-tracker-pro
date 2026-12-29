@@ -4,7 +4,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useGroupContext } from '@/context/GroupContext';
 import { usePeriodRecap } from '@/hooks/useInsights';
-import { formatMoney } from '@/lib/viz';
+import { formatChampionFigure } from '@/lib/seasonPoints';
 import { periodPhrase, type SeasonPeriod } from '@/lib/season';
 
 interface SeasonKickoffProps {
@@ -44,10 +44,10 @@ const SeasonKickoff = ({ groupId, current, lastPlayed }: SeasonKickoffProps) => 
       title={`${current.label}: everyone's back to zero`}
       description={
         champion
-          ? `${champion.playerName} won ${periodPhrase(lastPlayed)} with ${formatMoney(champion.value, {
-              currency: selectedGroup?.currency,
-              signed: true,
-            })}. The next night starts the new race.`
+          ? `${champion.playerName} won ${periodPhrase(lastPlayed)} with ${formatChampionFigure(
+              recap,
+              selectedGroup?.currency
+            )}. The next night starts the new race.`
           : 'The next night starts the new race.'
       }
       action={action}

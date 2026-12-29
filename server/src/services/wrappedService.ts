@@ -3,7 +3,8 @@ import { ValidationError } from '../utils/validators';
 import { withDerivedRebuyEvents } from '../utils/rebuys';
 import { filterRowsToActive, fetchActivePlayerIds } from './activeRoster';
 import { computeBeltLineage, type BanterSessionRow } from './banterService';
-import { isYearNight, seasonEndingIn, yearEnd } from './seasonRules';
+import { countPoints } from './seasonPointsService';
+import { isOver, isYearNight, seasonEndingIn, yearEnd } from './seasonRules';
 import { COMPLETED_SESSION_FILTER } from './statsRules';
 import { computeWrapped, type WrappedSessionRow } from './wrappedRules';
 import type { WrappedPeriod, WrappedPeriodOption, WrappedResponse } from '../types/wrapped';
@@ -14,6 +15,7 @@ export interface WrappedQuery {
 }
 
 interface Window extends WrappedPeriod {
+  byPoints: boolean;
   includes: (night: Date) => boolean;
   /** The belt is as it stood here. */
   end: Date;
@@ -45,6 +47,7 @@ export class WrappedService {
       kind: 'year',
       id: String(year),
       label: String(year),
+      byPoints: false,
       includes: (night) => isYearNight(seasons, year, night),
       end: yearEnd(seasons, year),
     });
@@ -52,11 +55,13 @@ export class WrappedService {
       kind: 'season',
       id: s.id,
       label: s.name,
+      byPoints: s.scoring === 'POINTS',
       includes: (night) => night >= s.startDate && night <= s.endDate,
       end: s.endDate,
     });
     const windows: Window[] = [
-      ...seasons.map(seasonWindow),
+      // The group's own seasons once they are over: no show gives the end away early.
+      ...seasons.filter((s) => isOver(s)).map(seasonWindow),
       ...[...new Set(sessions.map((s) => s.date.getUTCFullYear()))]
         .sort((a, b) => b - a)
         .map(yearWindow),
@@ -68,16 +73,18 @@ export class WrappedService {
       if (!season) throw new ValidationError('Season not found for this group');
       window = seasonWindow(season);
     } else {
-      // A season counts as the year it ends in, but not before that year begins:
-      // one that opens in December must not replace the year it interrupts.
-      const thisYear = new Date().getUTCFullYear();
-      const played = windows
-        .map((w) => (w.kind === 'year' ? Number(w.id) : w.end.getUTCFullYear()))
-        .filter((y, i) => windows[i].kind === 'year' || y <= thisYear);
-      const year = query.year ?? (played.length ? Math.max(...played) : thisYear);
+      // A season counts as the year it ends in.
+      const played = windows.map((w) =>
+        w.kind === 'year' ? Number(w.id) : w.end.getUTCFullYear()
+      );
+      const year =
+        query.year ?? (played.length ? Math.max(...played) : new Date().getUTCFullYear());
       const season = seasonEndingIn(seasons, year);
       window = yearWindow(year);
       if (season && nightsIn(window).length === 0) window = seasonWindow(season);
+    }
+    if (window.kind === 'season' && !isOver({ endDate: window.end })) {
+      throw new ValidationError(`${window.label} isn’t over. Its Wrapped comes out when it ends.`);
     }
 
     const rebuysOf = (s: (typeof sessions)[number]) =>
@@ -140,6 +147,7 @@ export class WrappedService {
           (sum, s) => sum + s.entries.reduce((t, e) => t + e.cashOut - e.buyIn, 0),
           0
         ),
+        points: window.byPoints ? countPoints(nightsIn(window)) : null,
       }),
     };
   }

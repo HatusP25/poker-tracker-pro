@@ -8,6 +8,7 @@ import { useBelt, useForm } from '@/hooks/useInsights';
 import { useGroupAngles } from '@/hooks/useAngles';
 import { usePlayersByGroup } from '@/hooks/usePlayers';
 import { useSessionsByGroup } from '@/hooks/useSessions';
+import { useSeasonPoints } from '@/hooks/useSeasonPoints';
 import { useSeasonPeriods } from '@/hooks/useSeasonScope';
 import { useActiveSessions } from '@/hooks/useLiveSessions';
 import { useViewerPlayer } from '@/hooks/useViewerPlayer';
@@ -69,7 +70,15 @@ const Dashboard = () => {
   const { data: angles, isLoading: anglesLoading } = useGroupAngles(groupId);
   const { data: players = NO_PLAYERS, isLoading: playersLoading } = usePlayersByGroup(groupId, true);
   const { data: sessions } = useSessionsByGroup(groupId);
-  const { current: season, lastPlayed, isLoading: seasonLoading } = useSeasonPeriods(groupId);
+  const {
+    current: season,
+    currentSeason,
+    lastPlayed,
+    isLoading: seasonLoading,
+    seasonsFailed,
+  } = useSeasonPeriods(groupId);
+  const points = useSeasonPoints(currentSeason);
+  const table = points.data?.table;
   const { data: liveSessions } = useActiveSessions(groupId);
   const { playerId: viewerId, setPlayerId } = useViewerPlayer(groupId);
 
@@ -81,8 +90,9 @@ const Dashboard = () => {
         players,
         window: season.window,
         minGames: qualifyingThreshold(countSessionsInWindow(sessions, season.window)),
+        points: table,
       }),
-    [sessions, players, season]
+    [sessions, players, season, table]
   );
   const viewerRow = [...board.rows, ...board.unranked, ...board.absent].find(
     (row) => row.playerId === viewerId
@@ -130,7 +140,7 @@ const Dashboard = () => {
         </Link>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <LastNightHero
             groupId={groupId}
@@ -149,7 +159,9 @@ const Dashboard = () => {
         players={players}
         viewerId={viewerId}
         season={season}
-        row={seasonLoading ? undefined : viewerRow}
+        row={seasonLoading || points.isLoading ? undefined : viewerRow}
+        pointsFailed={points.isError}
+        seasonsFailed={seasonsFailed}
         onPick={setPlayerId}
       />
 
@@ -163,7 +175,7 @@ const Dashboard = () => {
 
       {/* Mirrors the hero row's 2:1 the other way round, so the page has a
           shape rather than being a stack of identical full-width slabs. */}
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <FormStrip form={form} players={players} currency={currency} loading={formLoading} />
         <div className="lg:col-span-2">
           <WhereNext
@@ -172,7 +184,8 @@ const Dashboard = () => {
             season={season}
             lastPlayed={lastPlayed}
             currency={currency}
-            loading={seasonLoading || playersLoading}
+            loading={seasonLoading || playersLoading || points.isLoading}
+            failed={seasonsFailed ? 'seasons' : points.isError ? 'points' : undefined}
           />
         </div>
       </div>

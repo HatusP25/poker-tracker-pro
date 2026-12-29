@@ -1,5 +1,6 @@
 import { calculateProfit, round } from '../utils/calculations';
 import type { SessionRow } from './insightsService';
+import { comparePoints, type SeasonPoints } from './seasonPointsRules';
 import type { BeltLineage } from '../types/banter';
 import type {
   PersonaId,
@@ -35,6 +36,8 @@ export interface WrappedInput {
   nicknames: ReadonlyMap<string, string | null>;
   /** Everything won minus everything lost, before anyone was filtered out. */
   take: number;
+  /** Only when points decide the period. Counted over every player, before the roster filter. */
+  points?: SeasonPoints | null;
 }
 
 interface PlayerNight {
@@ -45,7 +48,12 @@ interface PlayerNight {
 }
 
 const inOrder = (rows: WrappedSessionRow[]): WrappedSessionRow[] =>
-  [...rows].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+  [...rows].sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.createdAt.localeCompare(b.createdAt) ||
+      a.id.localeCompare(b.id)
+  );
 
 const potOf = (s: WrappedSessionRow): number =>
   s.nightPot ?? s.entries.reduce((sum, e) => sum + e.buyIn, 0);
@@ -77,7 +85,12 @@ function monthsBetween(sessions: WrappedSessionRow[]): WrappedData['months'] {
   }
 }
 
-function computeRace(sessions: WrappedSessionRow[], playerIds: string[]): WrappedRace {
+function computeRace(
+  sessions: WrappedSessionRow[],
+  playerIds: string[],
+  points: SeasonPoints | null
+): WrappedRace {
+  const orderAfter = new Map(points?.nights.map((n) => [n.sessionId, n.order]));
   const running = new Map(playerIds.map((id) => [id, 0]));
   const totals = new Map<string, number[]>(playerIds.map((id) => [id, []]));
   const seated = new Set<string>();
@@ -94,9 +107,13 @@ function computeRace(sessions: WrappedSessionRow[], playerIds: string[]): Wrappe
 
     // The holder keeps a tie, so a draw at the top is not a change of hands.
     let next: string | null = leader;
-    for (const id of playerIds) {
-      if (!seated.has(id)) continue;
-      if (next === null || round(running.get(id)!) > round(running.get(next)!)) next = id;
+    if (points) {
+      next = orderAfter.get(s.id)?.find((id) => running.has(id)) ?? null;
+    } else {
+      for (const id of playerIds) {
+        if (!seated.has(id)) continue;
+        if (next === null || round(running.get(id)!) > round(running.get(next)!)) next = id;
+      }
     }
     if (leader !== null && next !== leader) leadChanges += 1;
     leader = next;
@@ -286,6 +303,7 @@ export function computeWrapped({
   period,
   nicknames,
   take,
+  points = null,
 }: WrappedInput): WrappedData {
   const ordered = inOrder(sessions);
 
@@ -318,11 +336,16 @@ export function computeWrapped({
     profit: round(sum(nights.map((n) => n.profit))),
     rebuys: sum(nights.map((n) => n.rebuys)),
   }));
-  totals.sort((a, b) => b.profit - a.profit || a.name.localeCompare(b.name));
+  const pointsOf = new Map(points?.table.map((row) => [row.playerId, row]));
+  const compare = (a: (typeof totals)[number], b: (typeof totals)[number]): number =>
+    points
+      ? comparePoints(pointsOf.get(a.playerId)!, pointsOf.get(b.playerId)!)
+      : b.profit - a.profit;
+  totals.sort((a, b) => compare(a, b) || a.name.localeCompare(b.name));
 
   const order = totals.map((t) => t.playerId);
-  // First place among equals: everyone on the same money shares the better rank.
-  const rankOf = (i: number) => totals.findIndex((t) => t.profit === totals[i].profit) + 1;
+  // First place among equals: everyone level shares the better rank.
+  const rankOf = (i: number) => totals.findIndex((t) => compare(t, totals[i]) === 0) + 1;
   const matchups = computeMatchups(ordered);
 
   const best = (own: WrappedNightFact[]) =>
@@ -365,6 +388,7 @@ export function computeWrapped({
       wins: t.nights.filter((n) => n.profit > 0).length,
       losses: t.nights.filter((n) => n.profit < 0).length,
       profit: t.profit,
+      points: pointsOf.get(t.playerId)?.points ?? null,
       rebuys: t.rebuys,
       longestWinStreak: longestRun(t.nights, (p) => p > 0),
       longestLossStreak: longestRun(t.nights, (p) => p < 0),
@@ -409,6 +433,7 @@ export function computeWrapped({
 
   return {
     period,
+    scoring: points ? 'POINTS' : 'MONEY',
     totals: {
       nights: ordered.length,
       pot: round(sum(ordered.map(potOf))),
@@ -432,7 +457,7 @@ export function computeWrapped({
       topRebuyer && topRebuyer.rebuys > 0
         ? { playerId: topRebuyer.playerId, value: topRebuyer.rebuys }
         : null,
-    race: computeRace(ordered, order),
+    race: computeRace(ordered, order, points),
     bestNight: best(facts),
     worstNight,
     worstTies: facts.filter(

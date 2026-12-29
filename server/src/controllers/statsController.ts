@@ -4,6 +4,7 @@ import { sessionSummaryService } from '../services/sessionSummaryService';
 import { insightsService } from '../services/insightsService';
 import { banterService } from '../services/banterService';
 import { anglesService } from '../services/anglesService';
+import { seasonPointsService } from '../services/seasonPointsService';
 import { wrappedService } from '../services/wrappedService';
 import { ValidationError } from '../utils/validators';
 import { normaliseRange } from '../services/seasonRules';
@@ -176,6 +177,15 @@ export const getSeasonRecap = async (req: Request, res: Response, next: NextFunc
     const year = req.query.year ? parseInt(req.query.year as string) : new Date().getFullYear();
     const recap = await insightsService.getSeasonRecap(groupId, year);
     res.json(recap);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/** The points table of a season, whichever way the season itself is decided. */
+export const getSeasonPoints = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.json(await seasonPointsService.getSeasonPoints(req.params.seasonId));
   } catch (error) {
     next(error);
   }

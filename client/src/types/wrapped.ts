@@ -1,3 +1,5 @@
+import type { SeasonScoring } from './index';
+
 /** Poker Wrapped payload. Facts only: the client owns every word of copy (D-007). */
 
 export interface WrappedPeriod {
@@ -73,6 +75,8 @@ export interface WrappedPlayer {
   wins: number;
   losses: number;
   profit: number;
+  /** Null when money decides the period. */
+  points: number | null;
   rebuys: number;
   longestWinStreak: number;
   longestLossStreak: number;
@@ -88,9 +92,9 @@ export interface WrappedPlayer {
 
 export interface WrappedRace {
   dates: string[];
-  /** Running total after each night, one value per date. */
+  /** Running money total after each night, one value per date, whatever decides the season. */
   series: { playerId: string; totals: number[] }[];
-  /** Who led after each night. */
+  /** Who led after each night, by whatever decides the season. */
   leaders: (string | null)[];
   leadChanges: number;
 }
@@ -124,6 +128,8 @@ export interface WrappedData {
   coldStreak: WrappedStreak | null;
   rivalry: WrappedRivalry | null;
   belt: WrappedBelt | null;
+  /** What decides the order of the players, and so the champion. */
+  scoring: SeasonScoring;
   championId: string | null;
   /** More than one when the top is tied. */
   championIds: string[];

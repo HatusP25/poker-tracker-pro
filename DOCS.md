@@ -169,6 +169,28 @@ After each session (live or historical), view:
 - **Active Streaks**: Win/loss streaks (minimum 2 games)
 - **Milestones**: Best session ever, total games (10/25/50/100), profit thresholds ($50/$100/$250/$500), first time top 3
 
+### Prize Pool
+
+A yearly pot: each "For every" amount bought in (it starts at the group's buy-in) adds $0.50 unless
+changed, paid on top, and the top three share it at the end. The app only counts the money; see [D-019](docs/DECISIONS.md).
+
+- **Settings** — one pool per year, added, edited and deleted in Editor mode.
+- **Live night and settlement** — what each player owes tonight, apart from the payments.
+- **Standings** — the total, who would be paid today and who is short of nights. Shown in every
+  season or calendar year that shares a day with the pool, and marked "Final" after its end date.
+
+### Season Points
+
+A season is decided by money or by points; see [D-020](docs/DECISIONS.md). [The rules](#season-points-1) are
+the same wherever they are used.
+
+- **Settings, seasons** — "Decided by" on a new season, which starts on the latest season's choice, and a
+  switch on each existing one. Switching recounts the whole season.
+- **Standings, Dashboard, player card, Race for #1, recap, Poker Wrapped** — ranked by points, with the money
+  beside them where there is room. Calendar years, "All time" and the other ranges stay on money.
+- **Live night** — "Leader to hunt", from the season's 11th night, when the leader is at the table.
+- **After the night** — what each player earned, such as "4 + 1 hunt".
+
 ### Statistics Dashboard
 
 - Player leaderboards with sortable columns
@@ -202,7 +224,8 @@ A narrative-first area (`/insights`, shortcut `G + I`) separate from the `/stats
   single night, and most rebuys for a chosen year.
 - **Poker Wrapped, the show** (`/wrapped/:groupId`, `/wrapped/:groupId/:playerId`; hidden until released from Settings): full-screen animated
   year in review for the group, then a shorter one per player. Playable from a link. `/w/:groupId` is the
-  page the show's closing QR code opens: it asks whose phone it is.
+  page the show's closing QR code opens: it asks whose phone it is. A group-defined season has no show and
+  no recap here until its last day is over.
 - **Signature visuals**: a rank-over-time "Race for #1" bump chart and momentum sparklines,
   on a shared upgraded chart theme.
 
@@ -364,7 +387,8 @@ only path that computes settlements and enforces zero-sum.
 | GET | `/stats/groups/:groupId/head-to-head` | Get rivalries / head-to-head (optional `playerA`, `playerB`) |
 | GET | `/stats/groups/:groupId/form` | Get form & momentum board |
 | GET | `/stats/groups/:groupId/season` | Get season recap (optional `year` or `seasonId`; a year leaves out nights in a group-defined season) |
-| GET | `/stats/groups/:groupId/wrapped` | Poker Wrapped show data (optional `year` or `seasonId`; defaults to the latest year played) |
+| GET | `/stats/groups/:groupId/wrapped` | Poker Wrapped show data (optional `year` or `seasonId`; defaults to the latest year played; 400 for a group-defined season that isn't over) |
+| GET | `/stats/seasons/:seasonId/points` | A group-defined season's points: `{ seasonId, nights, table, hunted }`. Counted whatever decides the season; `table` marks deactivated players with `isActive` |
 | GET | `/stats/groups/:groupId/belt` | Get The Belt lineage (derived; head-to-head succession, forfeited after three missed nights in a row) |
 | GET | `/stats/groups/:groupId/achievements` | Get per-player achievements + catalog + recent unlocks (derived) |
 | GET | `/stats/groups/:groupId/angles` | Get the whole angles matrix: day/venue/table-size splits, attendance, droughts, rebuy dollars, early departures, night ranks, co-attendance, rivalries and each player's scored story angles (derived, one full-history pass; active players only) |
@@ -380,6 +404,27 @@ only path that computes settlements and enforces zero-sum.
 | POST | `/sessions/:sessionId/hands` | Save `{ board, seats: [{ playerId, cards }], allInStreet, pot }` on a live night; 201, or 200 if already saved |
 | DELETE | `/sessions/:sessionId/hands/:handId` | Delete a hand for good |
 
+#### Seasons
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/seasons` | Create a season; `{ groupId, name, startDate, endDate }`, optionally `scoring` (`MONEY` or `POINTS`; the latest season's when left out) |
+| PATCH | `/seasons/:id` | Update the name, dates or `scoring` |
+
+#### Prize Pools
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/prize-pools/groups/:groupId` | Get a group's pools, newest first |
+| POST | `/prize-pools` | Create a pool; `{ groupId, startDate, endDate }`, optionally the settings below |
+| PATCH | `/prize-pools/:id` | Update dates or settings (the group cannot change) |
+| DELETE | `/prize-pools/:id` | Delete a pool's settings; no night is touched |
+| GET | `/prize-pools/:id/standing` | `{ total, prizeMoney, unassigned, nights, minNights, ranked, short }` |
+| GET | `/prize-pools/sessions/:sessionId` | One night's `{ total, players }`, live or finished; `null` if no pool covers it or it is deleted |
+
+Settings and their defaults: `contribution` (0.50), `baseBuyIn` (the group's `defaultBuyIn`, copied at
+creation), `trophyCost` (0), `firstPct` / `secondPct` / `thirdPct` (50 / 30 / 20). Amounts are whole
+cents, `contribution` and `baseBuyIn` at least one cent. The percentages are whole numbers adding up
+to 100. Dates are whole UTC days, and two pools of a group cannot share a day.
+
 #### Backup & Restore
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -391,8 +436,8 @@ only path that computes settlements and enforces zero-sum.
 **Backup format v2** (since 2026-07-30). v1 exported only groups, players, sessions and
 entries, so an export → replace-restore round trip permanently destroyed rebuy events, player
 notes, templates, settlements and session status — and dropped `deletedAt`, resurrecting
-soft-deleted sessions into live statistics. v2 covers all seven models plus every session
-lifecycle field:
+soft-deleted sessions into live statistics. v2 covers every model in `BACKED_UP_MODELS`
+(`server/src/services/backupRows.ts`) plus every session lifecycle field:
 
 ```jsonc
 {
@@ -402,7 +447,7 @@ lifecycle field:
   "data": {
     "groups": [], "players": [], "sessions": [], "entries": [],
     "rebuyEvents": [], "playerNotes": [], "templates": [],
-    "seasons": [], "savedHands": []
+    "seasons": [], "savedHands": [], "prizePools": []
   }
 }
 ```
@@ -415,6 +460,13 @@ Import modes:
 
 2.1.0 added `savedHands`. A 2.0.0 file is still valid, but `replace` is refused if it would delete saved
 hands.
+
+`prizePools` is optional in every version, 2.1.0 included, because files were written before that table
+existed. Every other list is required, `savedHands` from 2.1.0 on. Because `replace` deletes a group's
+pools, validating a file with no `prizePools` array returns a warning first.
+
+A season without `scoring`, from a file written before points, is restored by `replace` as `MONEY`.
+Validating the file returns a warning first.
 
 v1 files still import in `merge` mode; `validateBackup` returns a warning listing everything
 they cannot restore.
@@ -442,6 +494,7 @@ model Group {
   updatedAt    DateTime  @updatedAt
   players      Player[]
   sessions     Session[]
+  prizePools   PrizePool[]
 }
 ```
 
@@ -489,6 +542,29 @@ model SessionEntry {
   player    Player   @relation(...)
 
   @@unique([sessionId, playerId])
+}
+```
+
+#### PrizePool
+One year's settings. Nothing that has collected is stored.
+
+```prisma
+model PrizePool {
+  id           String   @id @default(cuid())
+  groupId      String
+  startDate    DateTime
+  endDate      DateTime
+  contribution Float    @default(0.5)
+  baseBuyIn    Float
+  trophyCost   Float    @default(0)
+  firstPct     Int      @default(50)
+  secondPct    Int      @default(30)
+  thirdPct     Int      @default(20)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  group        Group    @relation(..., onDelete: Cascade)
+
+  @@index([groupId, startDate])
 }
 ```
 
@@ -552,6 +628,61 @@ Minimizes transactions using greedy algorithm:
 2. Separate debtors (negative) and creditors (positive)
 3. Match largest debts with largest credits
 4. Continue until all balanced
+
+### Prize Pool
+
+Pure functions in `/server/src/services/prizePoolRules.ts`, worked in whole cents. The client displays
+the results and never recounts them.
+
+**Counting buy-ins** (one player, one night, `base` = the pool's `baseBuyIn`): the entry's total
+`buyIn`, rebuys included, divided by `base` and rounded up, at least 1.
+
+| Total bought in, base $10 | Buy-ins | At $0.50 |
+|---|---|---|
+| $5 | 1 | $0.50 |
+| $10 | 1 | $0.50 |
+| $15 | 2 | $1.00 |
+| $20 | 2 | $1.00 |
+| $25 | 3 | $1.50 |
+
+This count is separate from the rebuy counts used by statistics.
+
+**The total** is buy-ins × `contribution` over completed, non-deleted nights dated within the pool,
+deactivated players included. A live night shows its own contributions but joins the total only when
+it ends.
+
+**Who wins**
+
+- Active players are ranked by net balance over those nights. A negative balance can still place.
+- If the pool's first day falls in a season decided by points, they are ranked by points instead, counted
+  over the pool's own nights. Keep the pool's dates equal to the season's, or the two tables can differ.
+- **Minimum nights** = a third of the pool's nights so far, rounded up, at least 1. Standings has its
+  own floor, so the two podiums can differ.
+
+**Payout**
+
+- Prize money = total − `trophyCost`, never below zero, split by the three percentages. Second and
+  third round down to the cent; first takes the remainder.
+- Tied players share equally the prizes of the places they occupy; spare cents go one each in name
+  order.
+- With points, tied means level on points, nights won and money.
+- A place with no qualifying player is reported as `unassigned`, for the group to decide.
+
+### Season Points
+
+Pure functions in `/server/src/services/seasonPointsRules.ts`. Nothing is stored, and the client displays the
+results without recounting them.
+
+- **Places** — by cash-out minus everything bought in, in whole cents. With N players, first earns N and last
+  earns 1. Level results share the average of the places they occupy: two tied for first of five get 4.5.
+- **Leader hunt** — from the season's 11th night, everyone whose result is above the leader's earns 1 more, if
+  the leader plays. The leader is whoever is first before that night; if first is still level after every
+  tiebreak, nobody is hunted.
+- **Tiebreaks** — points, then nights won (a shared first counts), then money.
+- **Order** — nights count by date, then by when they were created, so correcting an old one can move later
+  hunt points.
+- Every completed night counts, and a missed one earns 0. Guests score. Deactivated players are hidden, but
+  nobody else's points move.
 
 ---
 

@@ -10,6 +10,64 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ---
 
+## 2026-12-29 — Season points and the leader hunt
+
+**Why** User request: a season that is a race, where one huge night does not decide the year. See DECISIONS
+D-020.
+
+**What**
+- `Season.scoring`, migration `20261229120000_add_season_scoring` (one column, default `MONEY`; no backfill).
+- `services/seasonPointsRules.ts` (pure: places, hunt, table), `seasonPointsService`,
+  `GET /api/stats/seasons/:seasonId/points`. The night summary, recap, Wrapped and prize pool rank with the
+  same functions.
+- Client: `useSeasonPoints`, `lib/seasonPoints.ts`, `components/season-points/` (hunt card, points earned),
+  the switch in Settings. The figures come from the server.
+- `refreshResults` refreshes everything counted from nights together, player story lines included. The night
+  list and the seasons are checked again on every page, since another phone may have changed them.
+- Without the seasons, a year is not ranked: Standings, the player card and the Race for #1 offer a retry,
+  and the Dashboard points to Standings.
+- `shareCard.ts` shrinks a long line, then cuts the name, never the label or the figure.
+- `index.html` is sent with `no-cache`; it used to be cached for a day, old bundles with it.
+- Backups carry `scoring`; validating a file whose seasons lack it returns a warning.
+- `settlementService`, profits, The Belt, records, rivalries and streaks are untouched.
+
+**Status** On branch `claude/annual-prize-pool-b81419`, with the prize pool; not merged into `main` or
+deployed.
+
+**Verification** Server unit 515 ✓, integration 280 ✓, client 664 ✓, e2e 70 ✓, both typechecks and the
+production build ✓.
+
+---
+
+## 2026-12-28 — Annual prize pool
+
+**Why** User request: something to win at the end of the season. See DECISIONS D-019.
+
+**What**
+- `PrizePool` model, migration `20261228120000_add_prize_pool` (creates the table, writes no rows).
+- `services/prizePoolRules.ts` (pure: buy-in count, total, ranking, payout), `prizePoolService`,
+  `/api/prize-pools`. `normaliseRange` and `findOverlap` in `seasonRules.ts` now serve pools too.
+- Backups carry `prizePools`, optional on import in every version (2.1.0 files without it exist). The
+  refusal to replace away saved hands is unchanged.
+- Client: `components/prize-pool/` (Settings card, night card on the live and settlement screens,
+  Standings card), `lib/prizePool.ts`, `hooks/usePrizePool.ts`. The figures come from the server.
+- Standings shows a pool in every season it shares a day with, and says which nights it counts when its
+  dates are not the season's.
+- `settlementService` is untouched.
+
+**Test fix (71d28d6)** Integration requests got a stray 404 in about one run in eight. Supertest
+listens on a random wildcard port and calls `127.0.0.1`; macOS also lets another program hold that
+port on `127.0.0.1`, and then that program answers. `tests/integration/setup.ts` now calls `::1` where
+the machine has it.
+
+**Status** On branch `claude/annual-prize-pool-b81419`, with `main` (saved hands) merged in; not merged
+into `main` or deployed.
+
+**Verification** (merged with saved hands) Server unit 459 ✓, integration 249 ✓, client 603 ✓, e2e 52 ✓,
+both typechecks and the production build ✓.
+
+---
+
 ## 2026-12-28 — One night, one season
 
 **Why** The group starts its 2027 season on 28 December. A calendar year still counted every night to 31

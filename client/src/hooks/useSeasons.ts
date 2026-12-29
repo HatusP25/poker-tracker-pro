@@ -1,10 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { seasonsApi } from '@/lib/api';
+import type { SeasonScoring } from '@/types';
 
 /**
  * Group-defined seasons. A group with none simply gets an empty list, and every
  * season-aware view falls back to calendar years.
+ *
+ * Always checked again on arrival, like the nights, the points and the prize
+ * pool: another phone may have changed any of them, and one page must not rank
+ * by the old season and the new points.
  */
 
 export const useSeasons = (groupId: string) =>
@@ -12,6 +17,7 @@ export const useSeasons = (groupId: string) =>
     queryKey: ['seasons', groupId],
     queryFn: async () => (await seasonsApi.getByGroup(groupId)).data,
     enabled: !!groupId,
+    staleTime: 0,
   });
 
 export const useCurrentSeason = (groupId: string) =>
@@ -21,12 +27,16 @@ export const useCurrentSeason = (groupId: string) =>
     enabled: !!groupId,
   });
 
-/** Season changes shift what every recap and every year covers, so invalidate those too. */
+/**
+ * Season changes shift what every recap and every year covers, and what decides
+ * the prize pool and a night's ranking changes, so invalidate those too.
+ */
 const invalidate = (queryClient: ReturnType<typeof useQueryClient>, groupId: string) => {
   queryClient.invalidateQueries({ queryKey: ['seasons', groupId] });
   queryClient.invalidateQueries({ queryKey: ['seasons', 'current', groupId] });
   queryClient.invalidateQueries({ queryKey: ['insights'] });
   queryClient.invalidateQueries({ queryKey: ['stats'] });
+  queryClient.invalidateQueries({ queryKey: ['sessions', groupId, 'prize-pools'] });
 };
 
 const errorMessage = (error: any, fallback: string) =>
@@ -36,8 +46,13 @@ export const useCreateSeason = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: { groupId: string; name: string; startDate: string; endDate: string }) =>
-      seasonsApi.create(data),
+    mutationFn: (data: {
+      groupId: string;
+      name: string;
+      startDate: string;
+      endDate: string;
+      scoring: SeasonScoring;
+    }) => seasonsApi.create(data),
     onSuccess: (_, variables) => {
       invalidate(queryClient, variables.groupId);
       toast.success('Season created');
@@ -56,7 +71,7 @@ export const useUpdateSeason = () => {
     }: {
       id: string;
       groupId: string;
-      data: { name?: string; startDate?: string; endDate?: string };
+      data: { name?: string; startDate?: string; endDate?: string; scoring?: SeasonScoring };
     }) => seasonsApi.update(id, data),
     onSuccess: (_, variables) => {
       invalidate(queryClient, variables.groupId);

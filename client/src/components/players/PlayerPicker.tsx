@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { playerColor } from '@/lib/viz/playerColor';
 import { playerInitials } from '@/components/ui/player-chip';
+import { formatPoints } from '@/lib/seasonPoints';
 import { formatMoney } from '@/lib/viz/money';
 import { SIGN_TEXT_CLASS, moneySign } from '@/lib/viz/sign';
 import { angleCopy, pickStory, storyName } from '@/lib/playerStory';
@@ -24,10 +25,12 @@ import type { PlayerAngles, Player } from '@/types';
 interface PlayerPickerProps {
   players: Pick<Player, 'id' | 'name' | 'nickname'>[];
   angles: PlayerAngles[];
-  /** The current season's figures, by player id. */
-  season: ReadonlyMap<string, { balance: number; totalGames: number }>;
+  /** The current season's figures, by player id. Null when the seasons did not load. */
+  season: ReadonlyMap<string, { balance: number; totalGames: number; points: number | null }> | null;
   seasonLabel: string;
   currency?: string | null;
+  /** Points decide the season and could not be loaded, so the money stands alone. */
+  pointsFailed?: boolean;
   loading?: boolean;
 }
 
@@ -37,6 +40,7 @@ const PlayerPicker = ({
   season,
   seasonLabel,
   currency,
+  pointsFailed = false,
   loading = false,
 }: PlayerPickerProps) => {
   if (loading) {
@@ -70,17 +74,24 @@ const PlayerPicker = ({
         <p className="mt-0.5 text-label text-muted-foreground">
           Everyone has one. The losing ones are usually the better read.
         </p>
+        {!season && (
+          <p className="mt-1 text-label-sm text-muted-foreground">The seasons couldn't be loaded</p>
+        )}
+        {pointsFailed && (
+          <p className="mt-1 text-label-sm text-muted-foreground">Points didn't load</p>
+        )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {players.map((player) => {
           const data = angleFor(player.id);
           const { headline } = pickStory(data?.angles ?? []);
           const copy = headline
             ? angleCopy(headline, { name: storyName(player), currency })
             : null;
-          const balance = season.get(player.id)?.balance ?? 0;
-          const games = season.get(player.id)?.totalGames ?? 0;
+          const balance = season?.get(player.id)?.balance ?? 0;
+          const points = season?.get(player.id)?.points ?? null;
+          const games = season?.get(player.id)?.totalGames ?? 0;
           const color = playerColor(player.id);
 
           return (
@@ -107,19 +118,29 @@ const PlayerPicker = ({
                       <p className="truncate font-display text-base font-bold tracking-tight">
                         {player.name}
                       </p>
-                      <p className="text-caption text-muted-foreground tnum">
-                        {games} {games === 1 ? 'night' : 'nights'} · {seasonLabel}
-                      </p>
+                      {season && (
+                        <p className="text-caption text-muted-foreground tnum">
+                          {games} {games === 1 ? 'night' : 'nights'} · {seasonLabel}
+                        </p>
+                      )}
                     </div>
                   </div>
-                  <span
-                    className={cn(
-                      'shrink-0 font-display text-stat-sm font-extrabold tnum leading-none',
-                      SIGN_TEXT_CLASS[moneySign(balance)]
-                    )}
-                  >
-                    {formatMoney(balance, { currency, signed: true })}
-                  </span>
+                  {season && (
+                    <div className="flex shrink-0 flex-col items-end gap-1 font-display font-extrabold leading-none tnum">
+                      {points !== null && (
+                        <span className="text-stat-sm leading-none">{formatPoints(points)}</span>
+                      )}
+                      <span
+                        className={cn(
+                          'leading-none',
+                          points === null ? 'text-stat-sm' : 'text-label-sm',
+                          SIGN_TEXT_CLASS[moneySign(balance)]
+                        )}
+                      >
+                        {formatMoney(balance, { currency, signed: true })}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {copy && (

@@ -15,6 +15,7 @@ import backupRoutes from './routes/backup';
 import templateRoutes from './routes/templates';
 import liveSessionRoutes from './routes/liveSessions';
 import seasonRoutes from './routes/seasons';
+import prizePoolRoutes from './routes/prizePools';
 
 const app: Express = express();
 
@@ -75,6 +76,7 @@ app.use('/api/backup', backupRoutes);
 app.use('/api/templates', templateRoutes);
 app.use('/api/live-sessions', liveSessionRoutes);
 app.use('/api/seasons', seasonRoutes);
+app.use('/api/prize-pools', prizePoolRoutes);
 
 // Serve static files in production
 if (process.env.NODE_ENV === 'production') {
@@ -90,6 +92,10 @@ if (process.env.NODE_ENV === 'production') {
       if (filePath.endsWith('.js') || filePath.endsWith('.css')) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       }
+      // The page names the bundles, so a cached one would run the old app after a deploy.
+      if (filePath.endsWith('.html')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      }
       // Cache images for a week
       if (/\.(jpg|jpeg|png|gif|svg|ico|webp)$/.test(filePath)) {
         res.setHeader('Cache-Control', 'public, max-age=604800');
@@ -99,7 +105,9 @@ if (process.env.NODE_ENV === 'production') {
 
   // SPA fallback - serve index.html for all non-API routes
   app.get('*', (_req: Request, res: Response) => {
-    res.sendFile(path.join(publicPath, 'index.html'));
+    res.sendFile(path.join(publicPath, 'index.html'), {
+      headers: { 'Cache-Control': 'no-cache' },
+    });
   });
 } else {
   // 404 handler for development (when running separate dev servers)

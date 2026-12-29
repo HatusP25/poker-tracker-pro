@@ -7,6 +7,7 @@ import { formatMoney } from '@/lib/viz/money';
 import { moneySign, SIGN_TEXT_CLASS } from '@/lib/viz/sign';
 import { stagger } from './stagger';
 import { usePeriodRecap } from '@/hooks/useInsights';
+import { formatChampionFigure, formatPoints } from '@/lib/seasonPoints';
 import { periodPhrase, type SeasonPeriod } from '@/lib/season';
 import type { StandingsRow } from '@/components/standings/standingsRules';
 
@@ -27,6 +28,8 @@ interface WhereNextProps {
   lastPlayed: SeasonPeriod | undefined;
   currency?: string | null;
   loading?: boolean;
+  /** What the ranking needs and could not be loaded. */
+  failed?: 'points' | 'seasons';
 }
 
 const DOORS = [
@@ -52,16 +55,33 @@ const DOORS = [
   },
 ] as const;
 
-const WhereNext = ({ groupId, rows, season, lastPlayed, currency, loading }: WhereNextProps) => {
+/** How far first is from second, in whatever decides the season. */
+const leadLine = (
+  leader: StandingsRow,
+  runnerUp: StandingsRow | undefined,
+  currency?: string | null
+): string => {
+  const nights = `${leader.totalGames} ${leader.totalGames === 1 ? 'night' : 'nights'}`;
+  if (!runnerUp) return `${nights} played.`;
+  if (leader.points === null || runnerUp.points === null) {
+    const margin = formatMoney(leader.balance - runnerUp.balance, { currency });
+    return `Clear of ${runnerUp.playerName} by ${margin} across ${nights}.`;
+  }
+  const lead = leader.points - runnerUp.points;
+  return lead === 0
+    ? `Level on points with ${runnerUp.playerName} across ${nights}.`
+    : `Clear of ${runnerUp.playerName} by ${formatPoints(lead)} across ${nights}.`;
+};
+
+const WhereNext = ({ groupId, rows, season, lastPlayed, currency, loading, failed }: WhereNextProps) => {
   const [leader, runnerUp] = rows;
   // Only a season nobody has played yet needs last season's champion.
   const waiting = !!lastPlayed && lastPlayed.value !== season.value;
   const { data: recap } = usePeriodRecap(groupId, waiting ? lastPlayed : undefined);
   const champion = recap?.champion;
-  const margin = leader && runnerUp ? leader.balance - runnerUp.balance : null;
 
   return (
-    <section className="grid gap-4">
+    <section className="grid grid-cols-1 gap-4">
       <Card interactive>
         <Link to="/stats/standings" className="flex h-full flex-col p-5">
           <div className="flex items-start justify-between gap-3">
@@ -71,6 +91,10 @@ const WhereNext = ({ groupId, rows, season, lastPlayed, currency, loading }: Whe
 
           {loading ? (
             <Skeleton className="mt-4 h-9 w-40" />
+          ) : failed ? (
+            <p className="mt-3 text-label text-muted-foreground">
+              The {failed} couldn't be loaded. Open the standings to try again.
+            </p>
           ) : leader ? (
             <>
               <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -78,19 +102,23 @@ const WhereNext = ({ groupId, rows, season, lastPlayed, currency, loading }: Whe
                   player={{ id: leader.playerId, name: leader.playerName, nickname: leader.nickname }}
                   surface="story"
                   size="lg"
+                  className="max-w-full"
                 />
+                {leader.points !== null && (
+                  <span className="font-display text-stat leading-none tnum">
+                    {formatPoints(leader.points)}
+                  </span>
+                )}
                 <span
-                  className={`font-display text-stat leading-none tnum ${
-                    SIGN_TEXT_CLASS[moneySign(leader.balance)]
-                  }`}
+                  className={`font-display leading-none tnum ${
+                    leader.points === null ? 'text-stat' : 'text-label font-bold'
+                  } ${SIGN_TEXT_CLASS[moneySign(leader.balance)]}`}
                 >
                   {formatMoney(leader.balance, { currency, signed: true })}
                 </span>
               </div>
               <p className="mt-2 text-label text-muted-foreground">
-                {margin !== null && runnerUp
-                  ? `Clear of ${runnerUp.playerName} by ${formatMoney(margin, { currency })} across ${leader.totalGames} ${leader.totalGames === 1 ? 'night' : 'nights'}.`
-                  : `${leader.totalGames} ${leader.totalGames === 1 ? 'night' : 'nights'} played.`}
+                {leadLine(leader, runnerUp, currency)}
               </p>
             </>
           ) : (
@@ -98,9 +126,9 @@ const WhereNext = ({ groupId, rows, season, lastPlayed, currency, loading }: Whe
               {waiting
                 ? `Everyone's back to zero.${
                     champion
-                      ? ` ${champion.playerName} won ${periodPhrase(lastPlayed)} with ${formatMoney(
-                          champion.value,
-                          { currency, signed: true }
+                      ? ` ${champion.playerName} won ${periodPhrase(lastPlayed)} with ${formatChampionFigure(
+                          recap,
+                          currency
                         )}.`
                       : ''
                   } The next night starts the new race.`

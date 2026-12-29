@@ -168,6 +168,7 @@
 .wr-race-value { font-weight: 600; font-size: 0.78em; color: var(--ivory); font-variant-numeric: tabular-nums; }
 .wr-race-date { position: absolute; left: 0; bottom: -0.5vh; font-family: 'Anybody Variable', sans-serif; font-variation-settings: 'wght' 800, 'wdth' 100; font-size: clamp(1.2rem, 2.2vw, 2.6rem); color: rgb(255 241 208 / 0.55); font-variant-numeric: tabular-nums; }
 
+.wr-race-note { position: absolute; right: 0; bottom: -0.5vh; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: clamp(0.95rem, 1.5vw, 1.8rem); line-height: 1.6; color: rgb(255 241 208 / 0.75); }
 .wr-race-mark { stroke: var(--ivory); stroke-width: 2; stroke-dasharray: 2 8; stroke-linecap: round; opacity: 0; transition: opacity 300ms ease; }
 
 /* ---- In the dark ---- */
@@ -304,6 +305,7 @@
   .wr-pair { flex-direction: column; gap: 1.25rem; }
   .wr-foot.wr-pair { align-items: stretch; }
   .wr-race { top: 29vh; bottom: 10vh; right: 0; }
+  .wr-race-note { right: var(--gutter); }
   .wr-race-head { font-size: 0.95rem; flex-direction: column; gap: 0; }
   .wr-finale, .wr-finale.is-card { grid-template-columns: 1fr; overflow-y: auto; gap: 1.5rem; align-content: start; justify-items: start; }
   .wr-solo { --w: min(50vw, 30vh); justify-self: center; }

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { PlayerChip } from '@/components/ui/player-chip';
 import { cn } from '@/lib/utils';
+import { formatPoints } from '@/lib/seasonPoints';
 import { formatMoney, formatPercent, moneyTextClass, playerColor } from '@/lib/viz';
 import FormSparkline from './FormSparkline';
 import StoryChip from './StoryChip';
@@ -11,7 +12,8 @@ import type { StandingsRow } from './standingsRules';
 import type { StoryAngle } from '@/types';
 
 /**
- * The same board, below `sm`.
+ * The same board, below `sm`, and below `lg` in a points season, whose extra
+ * column leaves the table no room for names.
  *
  * Nine columns showed about two and a half of themselves at 375px, with no
  * horizontal scroll affordance and no fallback. `live/PlayerStandingCard`
@@ -54,7 +56,7 @@ const StandingsCardList = ({
           />
 
           <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
               <span className="font-display text-stat-sm font-bold tnum text-muted-foreground">
                 {row.rank}
               </span>
@@ -65,16 +67,24 @@ const StandingsCardList = ({
                 <PlayerChip
                   player={{ id: row.playerId, name: row.playerName, nickname: row.nickname }}
                   size="md"
-                  className="font-semibold text-foreground"
+                  className="max-w-full font-semibold text-foreground"
                 />
               </Link>
             </div>
 
-            <span
-              className={cn('shrink-0 font-display text-stat-sm tnum', moneyTextClass(row.balance))}
-            >
-              {formatMoney(row.balance, { currency, signed: true })}
-            </span>
+            <div className="flex shrink-0 flex-col items-end font-display tnum">
+              {row.points !== null && (
+                <span className="text-stat-sm">{formatPoints(row.points)}</span>
+              )}
+              <span
+                className={cn(
+                  row.points === null ? 'text-stat-sm' : 'text-label-sm font-bold',
+                  moneyTextClass(row.balance)
+                )}
+              >
+                {formatMoney(row.balance, { currency, signed: true })}
+              </span>
+            </div>
           </div>
 
           <div className="mt-2.5 flex items-center justify-between gap-3">

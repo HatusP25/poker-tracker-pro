@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { Session } from '@/types';
-import { buildRankRace, floorKey, focusRankRace, raceHeadline } from './rankRace';
+import type { SeasonPoints, Session } from '@/types';
+import { buildPointsRace, buildRankRace, floorKey, focusRankRace, raceHeadline } from './rankRace';
 
 /**
  * A night. `results` is `[playerId, name, profit]`; the buy-in is fixed at 100
@@ -294,5 +294,49 @@ describe('raceHeadline', () => {
 
   it('credits a returning leader with all their nights on top', () => {
     expect(raceHeadline(leader(2, 8), 15)).toBe('Fede is back on top · #1 on 8 of 15 nights');
+  });
+});
+
+describe('buildPointsRace', () => {
+  const row = (playerId: string, playerName: string, isActive = true) =>
+    ({ playerId, playerName, isActive }) as SeasonPoints['table'][number];
+  const ordered = (sessionId: string, order: string[]) =>
+    ({ sessionId, huntedId: null, players: [], order }) as SeasonPoints['nights'][number];
+
+  // By money Alice leads both nights; the server's points say otherwise.
+  const sessions = [
+    night('s2', '2026-01-08', [['a', 'Alice', 80], ['b', 'Bob', -80]]),
+    night('s1', '2026-01-08', [['a', 'Alice', 50], ['b', 'Bob', -50], ['x', 'Xan', 0]]),
+  ];
+
+  it('draws the order the server sent, night by night', () => {
+    const race = buildPointsRace(sessions, {
+      nights: [ordered('s1', ['a', 'b']), ordered('s2', ['b', 'a'])],
+      table: [row('b', 'Bob'), row('a', 'Alice')],
+    });
+    expect(race.rows).toEqual([
+      { date: '2026-01-08T00:00:00.000Z', a: 1, b: 2 },
+      { date: '2026-01-08T00:00:00.000Z', b: 1, a: 2 },
+    ]);
+    expect(race.players).toEqual([
+      { id: 'b', name: 'Bob', finalRank: 1 },
+      { id: 'a', name: 'Alice', finalRank: 2 },
+    ]);
+    expect(race.leader).toMatchObject({ playerId: 'b', nights: 1 });
+    expect(race.nights).toBe(2);
+  });
+
+  it('hides a deactivated player and closes the gap', () => {
+    const race = buildPointsRace(sessions, {
+      nights: [ordered('s1', ['x', 'a', 'b'])],
+      table: [row('x', 'Xan', false), row('a', 'Alice'), row('b', 'Bob')],
+    });
+    expect(race.rows).toEqual([{ date: '2026-01-08T00:00:00.000Z', a: 1, b: 2 }]);
+    expect(race.players.map((p) => p.id)).toEqual(['a', 'b']);
+  });
+
+  it('is empty before the first night', () => {
+    expect(buildPointsRace(sessions, { nights: [], table: [] }).leader).toBeNull();
+    expect(buildPointsRace(sessions, { nights: [], table: [] }).rows).toEqual([]);
   });
 });
