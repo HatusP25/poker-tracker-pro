@@ -10,6 +10,8 @@ import {
   sameSeason,
   seasonEndingIn,
   yearEnd,
+  assertScoring,
+  pointsSeasonAt,
 } from './seasonRules';
 
 const season = (id: string, name: string, start: string, end: string): SeasonRow => ({
@@ -208,5 +210,30 @@ describe('seasonEndingIn', () => {
     const autumn = custom('autumn', '2027-09-01', '2027-11-30');
     expect(seasonEndingIn([spring, autumn], 2027)?.id).toBe('autumn');
     expect(seasonEndingIn([early2027], 2026)).toBeNull();
+  });
+});
+
+describe('scoring', () => {
+  const season = (id: string, scoring: string, month: number) => ({
+    id,
+    scoring,
+    startDate: new Date(Date.UTC(2027, month, 1)),
+    endDate: new Date(Date.UTC(2027, month, 28, 23, 59, 59, 999)),
+  });
+
+  it('accepts only MONEY and POINTS', () => {
+    expect(assertScoring('MONEY')).toBe('MONEY');
+    expect(assertScoring('POINTS')).toBe('POINTS');
+    for (const value of ['points', '', null, undefined, 1, {}]) {
+      expect(() => assertScoring(value)).toThrow(/scoring/i);
+    }
+  });
+
+  it('finds the points season covering a night, and nothing else', () => {
+    const seasons = [season('jan', 'POINTS', 0), season('feb', 'MONEY', 1)];
+
+    expect(pointsSeasonAt(seasons, new Date('2027-01-28'))?.id).toBe('jan');
+    expect(pointsSeasonAt(seasons, new Date('2027-02-10'))).toBeNull();
+    expect(pointsSeasonAt(seasons, new Date('2027-03-10'))).toBeNull();
   });
 });

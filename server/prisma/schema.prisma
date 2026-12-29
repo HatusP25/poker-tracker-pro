@@ -165,6 +165,7 @@ model Season {
   name      String // e.g. "Season 3", "Winter 2026"
   startDate DateTime
   endDate   DateTime
+  scoring   String   @default("MONEY") // "MONEY" or "POINTS": what decides the season
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

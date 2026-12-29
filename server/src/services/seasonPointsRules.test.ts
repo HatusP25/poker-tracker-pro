@@ -192,6 +192,35 @@ describe('leader hunt', () => {
     expect(computeSeasonPoints(anaLeads(10)).huntedId).toBe('ana');
   });
 
+  it('hunts the one ahead on money when level on points and nights won', () => {
+    const nights = season(
+      ...Array.from({ length: 10 }, (_, i) => (i % 2 ? { Ana: 10, Bo: -10 } : { Ana: -20, Bo: 20 }))
+    );
+    const { table, huntedId } = computeSeasonPoints(nights);
+
+    expect(table.map((r) => [r.playerId, r.points, r.nightsWon])).toEqual([
+      ['bo', 15, 5],
+      ['ana', 15, 5],
+    ]);
+    expect(huntedId).toBe('bo');
+    expect(lastNight([...nights, night(11, { Ana: 10, Bo: -10 })]).hunt).toEqual({ ana: 1, bo: 0 });
+  });
+
+  it('hunts the one with more nights won when level on points, whatever the money', () => {
+    const nights = season(
+      ...Array.from({ length: 10 }, (_, i): Record<string, number> =>
+        i % 2 ? { Bo: 10, Ana: 5, Cleo: -15 } : { Dee: 15, Ana: 5, Bo: -20 }
+      )
+    );
+    const { table, huntedId } = computeSeasonPoints(nights);
+
+    expect(table.slice(0, 2).map((r) => [r.playerId, r.points, r.nightsWon, r.balance])).toEqual([
+      ['bo', 20, 5, -50],
+      ['ana', 20, 0, 50],
+    ]);
+    expect(huntedId).toBe('bo');
+  });
+
   it('hunts nobody while first place is level on every tiebreak', () => {
     const level = season(
       ...Array.from({ length: 10 }, (_, i) => (i % 2 ? { Ana: 10, Bo: -10 } : { Ana: -10, Bo: 10 }))

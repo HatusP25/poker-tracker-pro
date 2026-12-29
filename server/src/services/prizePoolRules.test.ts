@@ -8,6 +8,7 @@ import {
   PoolNightRow,
   PoolTerms,
 } from './prizePoolRules';
+import { computeSeasonPoints } from './seasonPointsRules';
 
 const terms = (over: Partial<PoolTerms> = {}): PoolTerms => ({
   contribution: 0.5,
@@ -87,7 +88,7 @@ describe('computePoolStanding', () => {
     expect(standing.total).toBe(87.5);
     expect(standing.ranked.map((r) => r.prize)).toEqual([43.75, 26.25, 17.5]);
     expect(standing.ranked[0]).toEqual({
-      playerId: 'ana', playerName: 'Ana', balance: 30, nights: 1, nightsShort: 0, place: 1, prize: 43.75,
+      playerId: 'ana', playerName: 'Ana', points: null, balance: 30, nights: 1, nightsShort: 0, place: 1, prize: 43.75,
     });
   });
 
@@ -194,13 +195,88 @@ describe('computePoolStanding', () => {
     expect(standing.minNights).toBe(7);
     expect(standing.ranked.map((r) => r.playerName)).toEqual(['Ana']);
     expect(standing.short).toEqual([
-      { playerId: 'pedro', playerName: 'Pedro', balance: 10, nights: 5, nightsShort: 2, place: null, prize: 0 },
+      { playerId: 'pedro', playerName: 'Pedro', points: null, balance: 10, nights: 5, nightsShort: 2, place: null, prize: 0 },
     ]);
   });
 
   it('handles a pool with no nights', () => {
     expect(computePoolStanding([], terms())).toEqual({
-      total: 0, prizeMoney: 0, unassigned: 0, nights: 0, minNights: 1, ranked: [], short: [],
+      scoring: 'MONEY', total: 0, prizeMoney: 0, unassigned: 0, nights: 0, minNights: 1, ranked: [], short: [],
     });
+  });
+});
+
+describe('a pool in a points season', () => {
+  const table = (nights: PoolNightRow[]) =>
+    computeSeasonPoints(
+      nights.map(({ entries }, i) => ({
+        sessionId: `s${i}`,
+        date: new Date(Date.UTC(2027, 0, i + 1)),
+        createdAt: new Date(Date.UTC(2027, 0, i + 1)),
+        entries,
+      }))
+    ).table;
+
+  // Bo makes the most money on one huge night; Ana finishes above Bo on the other two.
+  const small = [entry('Ana', 5), entry('Bo', 0), entry('Cleo', -5)];
+  const nights = [
+    night(small),
+    night(small),
+    night([entry('Ana', -40), entry('Bo', 100), entry('Cleo', -60)]),
+  ];
+
+  it('ranks by points, with the money beside them', () => {
+    const standing = computePoolStanding(nights, terms({ contribution: 1 }), table(nights));
+
+    expect(standing.scoring).toBe('POINTS');
+    expect(standing.ranked.map((r) => [r.playerName, r.points, r.balance, r.place, r.prize])).toEqual([
+      ['Ana', 8, -30, 1, 4.5],
+      ['Bo', 7, 100, 2, 2.7],
+      ['Cleo', 3, -70, 3, 1.8],
+    ]);
+  });
+
+  it('ranks the same nights by money in a money season', () => {
+    const standing = computePoolStanding(nights, terms({ contribution: 1 }));
+
+    expect(standing.scoring).toBe('MONEY');
+    expect(standing.ranked.map((r) => [r.playerName, r.points, r.place, r.prize])).toEqual([
+      ['Bo', null, 1, 4.5],
+      ['Ana', null, 2, 2.7],
+      ['Cleo', null, 3, 1.8],
+    ]);
+  });
+
+  it('shares a prize only between players level on every tiebreak', () => {
+    // Ana and Bo are level on points and nights won; money splits them.
+    const split = [
+      night([entry('Ana', 5), entry('Bo', -5)]),
+      night([entry('Ana', -10), entry('Bo', 10)]),
+    ];
+    const level = [
+      night([entry('Ana', 5), entry('Bo', -5)]),
+      night([entry('Ana', -5), entry('Bo', 5)]),
+    ];
+    const places = (n: PoolNightRow[]) =>
+      summary(computePoolStanding(n, terms({ contribution: 2.5 }), table(n)).ranked);
+
+    expect(places(split)).toEqual([['Bo', 1, 5], ['Ana', 2, 3]]);
+    expect(places(level)).toEqual([['Ana', 1, 4], ['Bo', 1, 4]]);
+  });
+
+  it('hides a deactivated player without moving anyone’s points, and keeps the minimum of nights', () => {
+    const withGone = [
+      ...Array.from({ length: 3 }, () =>
+        night([entry('Gone', 10, { isActive: false }), entry('Ana', 0), entry('Bo', -10)])
+      ),
+      night([entry('Dee', 50), entry('Ana', 0), entry('Bo', -50)]),
+    ];
+    const standing = computePoolStanding(withGone, terms(), table(withGone));
+
+    expect(standing.ranked.map((r) => [r.playerName, r.points, r.place])).toEqual([
+      ['Ana', 8, 1],
+      ['Bo', 4, 2],
+    ]);
+    expect(standing.short.map((r) => [r.playerName, r.points, r.nightsShort])).toEqual([['Dee', 3, 1]]);
   });
 });

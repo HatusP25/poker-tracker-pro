@@ -1,6 +1,12 @@
 import { prisma } from '../lib/prisma';
 import { ValidationError } from '../utils/validators';
-import { normaliseRange, findOverlap, currentSeason, type SeasonRow } from './seasonRules';
+import {
+  assertScoring,
+  normaliseRange,
+  findOverlap,
+  currentSeason,
+  type SeasonRow,
+} from './seasonRules';
 
 /**
  * CRUD for group-defined seasons.
@@ -41,20 +47,30 @@ export class SeasonService {
     name: string;
     startDate: string | Date;
     endDate: string | Date;
+    scoring?: unknown;
   }) {
     const name = assertName(data.name);
     const { start, end } = normaliseRange(data.startDate, data.endDate);
 
     await this.assertNoOverlap(data.groupId, { id: '', name, startDate: start, endDate: end });
+    const scoring =
+      data.scoring === undefined
+        ? await this.latestScoring(data.groupId)
+        : assertScoring(data.scoring);
 
     return prisma.season.create({
-      data: { groupId: data.groupId, name, startDate: start, endDate: end },
+      data: { groupId: data.groupId, name, startDate: start, endDate: end, scoring },
     });
   }
 
   async updateSeason(
     id: string,
-    data: { name?: string; startDate?: string | Date; endDate?: string | Date }
+    data: {
+      name?: string;
+      startDate?: string | Date;
+      endDate?: string | Date;
+      scoring?: unknown;
+    }
   ) {
     const existing = await prisma.season.findUnique({ where: { id } });
     if (!existing) {
@@ -66,12 +82,13 @@ export class SeasonService {
       data.startDate ?? existing.startDate,
       data.endDate ?? existing.endDate
     );
+    const scoring = data.scoring === undefined ? existing.scoring : assertScoring(data.scoring);
 
     await this.assertNoOverlap(existing.groupId, { id, name, startDate: start, endDate: end });
 
     return prisma.season.update({
       where: { id },
-      data: { name, startDate: start, endDate: end },
+      data: { name, startDate: start, endDate: end, scoring },
     });
   }
 
@@ -85,6 +102,15 @@ export class SeasonService {
       throw new ValidationError('Season not found');
     }
     return prisma.season.delete({ where: { id } });
+  }
+
+  /** A new season is decided like the group's latest one. */
+  private async latestScoring(groupId: string): Promise<string> {
+    const latest = await prisma.season.findFirst({
+      where: { groupId },
+      orderBy: { startDate: 'desc' },
+    });
+    return latest?.scoring ?? 'MONEY';
   }
 
   private async assertNoOverlap(groupId: string, candidate: SeasonRow) {

@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma';
 import { ValidationError } from '../utils/validators';
-import { normaliseRange, findOverlap } from './seasonRules';
+import { countPoints } from './seasonPointsService';
+import { normaliseRange, findOverlap, pointsSeasonAt } from './seasonRules';
 import { COMPLETED_SESSION_FILTER } from './statsRules';
 import {
   computePoolStanding,
@@ -160,19 +161,30 @@ export class PrizePoolService {
     return prisma.prizePool.delete({ where: { id } });
   }
 
-  /** What has collected from completed nights, and who would win it today. */
+  /**
+   * What has collected from completed nights, and who would win it today. Points
+   * decide when the pool's first day falls in a points season.
+   */
   async getStanding(id: string): Promise<PoolStanding> {
     const pool = await this.findPool(id);
-    const sessions = await prisma.session.findMany({
-      where: {
-        groupId: pool.groupId,
-        date: { gte: pool.startDate, lte: pool.endDate },
-        ...COMPLETED_SESSION_FILTER,
-      },
-      include: NIGHT_INCLUDE,
-    });
+    const [sessions, seasons] = await Promise.all([
+      prisma.session.findMany({
+        where: {
+          groupId: pool.groupId,
+          date: { gte: pool.startDate, lte: pool.endDate },
+          ...COMPLETED_SESSION_FILTER,
+        },
+        include: NIGHT_INCLUDE,
+      }),
+      prisma.season.findMany({ where: { groupId: pool.groupId } }),
+    ]);
+    const byPoints = pointsSeasonAt(seasons, pool.startDate) !== null;
 
-    return computePoolStanding(sessions.map(toNightRow), pool);
+    return computePoolStanding(
+      sessions.map(toNightRow),
+      pool,
+      byPoints ? countPoints(sessions).table : null
+    );
   }
 
   /**

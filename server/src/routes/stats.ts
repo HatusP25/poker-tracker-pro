@@ -12,6 +12,7 @@ import {
   getGroupHeadToHead,
   getGroupForm,
   getSeasonRecap,
+  getSeasonPoints,
   getGroupBelt,
   getGroupAchievements,
   getGroupAngles,
@@ -45,6 +46,7 @@ router.get('/groups/:groupId/records', getGroupRecords);
 router.get('/groups/:groupId/head-to-head', getGroupHeadToHead);
 router.get('/groups/:groupId/form', getGroupForm);
 router.get('/groups/:groupId/season', getSeasonRecap);
+router.get('/seasons/:seasonId/points', getSeasonPoints);
 router.get('/groups/:groupId/wrapped', getGroupWrapped);
 
 // The angles matrix — every derived metric plus each player's story angles,

@@ -4,8 +4,11 @@ import { NightTitle } from '../types/banter';
 import { withDerivedRebuyEvents } from '../utils/rebuys';
 import { filterRowsToActive, fetchActivePlayerIds } from './activeRoster';
 import { COMPLETED_SESSION_FILTER } from './statsRules';
-import { sameSeason } from './seasonRules';
+import type { PlayerNightPoints } from './seasonPointsRules';
+import { countPoints } from './seasonPointsService';
+import { pointsSeasonAt, sameSeason } from './seasonRules';
 import {
+  computePointsRankings,
   computeRankings,
   sessionsUpTo,
   computeRankingChanges,
@@ -31,6 +34,8 @@ interface SessionSummary {
   streaks: StreakUpdate[];
   milestones: Milestone[];
   titles: NightTitle[];
+  /** What everyone at the table earned. Null in a money season, and for an unfinished night. */
+  points: { huntedId: string | null; players: PlayerNightPoints[] } | null;
 }
 
 /**
@@ -110,8 +115,23 @@ export class SessionSummaryService {
         sessionsUpTo(thisSeason(activeRows), cutoff, exclusive),
         sessionsUpTo(thisSeason(rows), cutoff, exclusive).length
       );
-    const rankingsBefore = rankingsAsOf(true);
-    const rankingsAfter = rankingsAsOf(false);
+
+    // A points season ranks by its table instead, counted over every player (D-B).
+    const seasonNights = pointsSeasonAt(seasons, session.date)
+      ? countPoints(
+          history.filter((s) => s.date <= session.date && sameSeason(seasons, session.date, s.date))
+        ).nights
+      : null;
+    const tonight = seasonNights?.findIndex((n) => n.sessionId === session.id) ?? -1;
+    // A night that does not count (yet) moves nobody: both boards are the table up to its date.
+    const boardAsOf = (exclusive: boolean) => {
+      if (!seasonNights) return rankingsAsOf(exclusive);
+      const upTo = tonight === -1 ? seasonNights.length : tonight + (exclusive ? 0 : 1);
+      return computePointsRankings(seasonNights.slice(0, upTo), activeIds);
+    };
+    const rankingsBefore = boardAsOf(true);
+    const rankingsAfter = boardAsOf(false);
+    const nightPoints = seasonNights?.[tonight];
 
     // Recorded rebuys win; nights that never recorded any derive from the totals.
     const rebuyEvents = withDerivedRebuyEvents(
@@ -142,6 +162,9 @@ export class SessionSummaryService {
         rankingsAfter
       ),
       titles: computeNightTitles(entries, rebuyEvents),
+      points: nightPoints
+        ? { huntedId: nightPoints.huntedId, players: nightPoints.players }
+        : null,
     };
   }
 }

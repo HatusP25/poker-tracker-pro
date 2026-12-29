@@ -3,6 +3,7 @@ import { ValidationError } from '../utils/validators';
 import { withDerivedRebuyEvents } from '../utils/rebuys';
 import { filterRowsToActive, fetchActivePlayerIds } from './activeRoster';
 import { computeBeltLineage, type BanterSessionRow } from './banterService';
+import { countPoints } from './seasonPointsService';
 import { isYearNight, seasonEndingIn, yearEnd } from './seasonRules';
 import { COMPLETED_SESSION_FILTER } from './statsRules';
 import { computeWrapped, type WrappedSessionRow } from './wrappedRules';
@@ -14,6 +15,7 @@ export interface WrappedQuery {
 }
 
 interface Window extends WrappedPeriod {
+  byPoints: boolean;
   includes: (night: Date) => boolean;
   /** The belt is as it stood here. */
   end: Date;
@@ -45,6 +47,7 @@ export class WrappedService {
       kind: 'year',
       id: String(year),
       label: String(year),
+      byPoints: false,
       includes: (night) => isYearNight(seasons, year, night),
       end: yearEnd(seasons, year),
     });
@@ -52,6 +55,7 @@ export class WrappedService {
       kind: 'season',
       id: s.id,
       label: s.name,
+      byPoints: s.scoring === 'POINTS',
       includes: (night) => night >= s.startDate && night <= s.endDate,
       end: s.endDate,
     });
@@ -140,6 +144,7 @@ export class WrappedService {
           (sum, s) => sum + s.entries.reduce((t, e) => t + e.cashOut - e.buyIn, 0),
           0
         ),
+        points: window.byPoints ? countPoints(nightsIn(window)) : null,
       }),
     };
   }

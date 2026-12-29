@@ -19,6 +19,8 @@ import {
   SeasonSuperlative,
 } from '../types/insights';
 import { withDerivedRebuyEvents } from '../utils/rebuys';
+import type { PointsRow } from './seasonPointsRules';
+import { seasonPointsService } from './seasonPointsService';
 import { isYearNight, previousSeason, seasonEndingIn, yearRange } from './seasonRules';
 import { filterRowsToActive, fetchActivePlayerIds } from './activeRoster';
 
@@ -396,13 +398,27 @@ function rankByProfit(sessions: SessionRow[]): PlayerTotals[] {
   return [...totals.values()].sort((a, b) => b.totalProfit - a.totalProfit);
 }
 
+/** The players of these nights in points-table order, or by profit without a table. */
+function rankPlayers(sessions: SessionRow[], table?: PointsRow[]): PlayerTotals[] {
+  const byProfit = rankByProfit(sessions);
+  if (!table) return byProfit;
+  const place = new Map(table.map((row, i) => [row.playerId, i]));
+  return byProfit.sort((a, b) => place.get(a.playerId)! - place.get(b.playerId)!);
+}
+
+/**
+ * `tables` holds the points table of each season decided by points, counted over
+ * every player; the sessions decide who is shown.
+ */
 export function computeSeasonRecap(
   periodSessions: SessionRow[],
   previousSessions: SessionRow[],
-  period: string
+  period: string,
+  tables: { period?: PointsRow[]; previous?: PointsRow[] } = {}
 ): SeasonRecap {
   const base: SeasonRecap = {
     period,
+    scoring: tables.period ? 'POINTS' : 'MONEY',
     totalSessions: periodSessions.length,
     totalPot: round(
       periodSessions.reduce(
@@ -418,10 +434,17 @@ export function computeSeasonRecap(
   };
   if (periodSessions.length === 0) return base;
 
-  const ranking = rankByProfit(periodSessions);
+  const ranking = rankPlayers(periodSessions, tables.period);
 
-  const champion: SeasonSuperlative | null = ranking.length
-    ? { playerId: ranking[0].playerId, playerName: ranking[0].playerName, value: round(ranking[0].totalProfit) }
+  const first = ranking[0];
+  const champion: SeasonSuperlative | null = first
+    ? {
+        playerId: first.playerId,
+        playerName: first.playerName,
+        value:
+          tables.period?.find((row) => row.playerId === first.playerId)?.points ??
+          round(first.totalProfit),
+      }
     : null;
 
   const byGames = [...ranking].sort((a, b) => b.games - a.games);
@@ -443,7 +466,7 @@ export function computeSeasonRecap(
   // Biggest mover: improvement in rank vs previous period (players present in both).
   let biggestMover: SeasonRecap['biggestMover'] = null;
   if (previousSessions.length) {
-    const prevRanking = rankByProfit(previousSessions);
+    const prevRanking = rankPlayers(previousSessions, tables.previous);
     const prevRank = new Map(prevRanking.map((p, i) => [p.playerId, i + 1]));
     const currRank = new Map(ranking.map((p, i) => [p.playerId, i + 1]));
     for (const p of ranking) {
@@ -567,18 +590,24 @@ export class InsightsService {
 
     const prior = previousSeason(seasons, season);
 
-    const [periodRows, previousRows] = await Promise.all([
+    const pointsTable = async (s: typeof season | null) =>
+      s?.scoring === 'POINTS' ? (await seasonPointsService.forSeason(s)).table : undefined;
+
+    const [periodRows, previousRows, periodTable, previousTable] = await Promise.all([
       fetchSessionRows(groupId, { gte: season.startDate, lte: season.endDate }),
       prior
         ? fetchSessionRows(groupId, { gte: prior.startDate, lte: prior.endDate })
         : Promise.resolve([]),
+      pointsTable(season),
+      pointsTable(prior),
     ]);
 
     const activeIds = await fetchActivePlayerIds(groupId);
     return computeSeasonRecap(
       filterRowsToActive(periodRows, activeIds, KEEP_EMPTY_NIGHTS),
       filterRowsToActive(previousRows, activeIds, KEEP_EMPTY_NIGHTS),
-      season.name
+      season.name,
+      { period: periodTable, previous: previousTable }
     );
   }
 

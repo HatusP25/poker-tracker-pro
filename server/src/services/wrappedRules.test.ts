@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { computeWrapped, assignPersonas, type WrappedSessionRow } from './wrappedRules';
+import { filterRowsToActive } from './activeRoster';
+import { computeSeasonPoints } from './seasonPointsRules';
 import type { BeltLineage } from '../types/banter';
 
 const NAMES: Record<string, string> = { a: 'Ana', b: 'Bruno', c: 'Caro', d: 'Dani' };
@@ -216,5 +218,95 @@ describe('assignPersonas', () => {
     const out = assignPersonas([player('a', { nights: 1, best: 0, worst: 0 }), player('b', { nights: 1, best: 0, worst: 0 })], 2);
     expect(out.size).toBe(2);
     expect([...out.values()].every((p) => p.id === 'regular')).toBe(true);
+  });
+});
+
+describe('a points season', () => {
+  const season = { kind: 'season' as const, id: 'league', label: 'League' };
+  const runPoints = (all: WrappedSessionRow[], sessions = all) =>
+    computeWrapped({
+      sessions,
+      belt: NO_BELT,
+      period: season,
+      nicknames: new Map(),
+      take: 0,
+      points: computeSeasonPoints(
+        all.map((s) => ({
+          sessionId: s.id,
+          date: new Date(s.date),
+          createdAt: new Date(s.createdAt),
+          entries: s.entries,
+        }))
+      ),
+    });
+  // Bruno makes the most money on one huge night; Ana finishes above him on the other two.
+  const nights = () => [
+    night('2027-01-01', { a: 5, b: 0, c: -5 }),
+    night('2027-01-08', { a: 5, b: 0, c: -5 }),
+    night('2027-01-15', { a: -40, b: 100, c: -60 }, { buyIn: 100 }),
+  ];
+
+  it('orders, ranks and crowns by points', () => {
+    const w = runPoints(nights());
+
+    expect(w.scoring).toBe('POINTS');
+    expect(w.players.map((p) => [p.playerId, p.rank, p.points, p.profit])).toEqual([
+      ['a', 1, 8, -30],
+      ['b', 2, 7, 100],
+      ['c', 3, 3, -70],
+    ]);
+    expect(w.championId).toBe('a');
+    expect(w.championIds).toEqual(['a']);
+  });
+
+  it('keeps personas about money: a leader who lost money is no boss', () => {
+    const w = runPoints(nights());
+    expect(w.players.map((p) => p.persona.id)).not.toContain('boss');
+
+    const winner = runPoints([night('2027-01-01', { a: 5, b: 0, c: -5 })]).players[0];
+    expect(winner.persona).toEqual({ id: 'boss', value: 5 });
+  });
+
+  it('names the points leader after each night', () => {
+    const { race } = runPoints([
+      night('2026-12-25', { b: 10, a: 0, c: -10 }),
+      ...nights(),
+    ]);
+
+    // Level on points and nights won at the end, so Bruno's money decides it.
+    expect(race.leaders).toEqual(['b', 'b', 'a', 'b']);
+    expect(race.leadChanges).toBe(2);
+    // The lines are still money.
+    expect(race.series.find((s) => s.playerId === 'b')?.totals).toEqual([10, 10, 10, 110]);
+  });
+
+  it('ranks the same nights by money in a money season', () => {
+    const w = run(nights());
+
+    expect(w.scoring).toBe('MONEY');
+    expect(w.players.map((p) => [p.playerId, p.rank, p.points])).toEqual([
+      ['b', 1, null],
+      ['a', 2, null],
+      ['c', 3, null],
+    ]);
+    expect(w.championIds).toEqual(['b']);
+    expect(w.race.leaders).toEqual(['a', 'a', 'b']);
+    expect(w.players[0].persona).toEqual({ id: 'boss', value: 100 });
+  });
+
+  it('shares a rank only when level on points, nights won and money', () => {
+    const level = [night('2027-01-01', { a: 10, b: -10 }), night('2027-01-08', { a: -10, b: 10 })];
+    expect(runPoints(level).championIds).toEqual(['a', 'b']);
+
+    const split = [night('2027-01-01', { a: 10, b: -10 }), night('2027-01-08', { a: -15, b: 15 })];
+    expect(runPoints(split).players.map((p) => [p.playerId, p.rank])).toEqual([['b', 1], ['a', 2]]);
+  });
+
+  it('hides a deactivated leader without moving anyone’s points', () => {
+    const all = nights();
+    const w = runPoints(all, filterRowsToActive(all, new Set(['b', 'c']), { dropEmpty: false }));
+
+    expect(w.players.map((p) => [p.playerId, p.rank, p.points])).toEqual([['b', 1, 7], ['c', 2, 3]]);
+    expect(w.race.leaders).toEqual(['b', 'b', 'b']);
   });
 });

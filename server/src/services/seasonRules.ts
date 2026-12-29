@@ -22,6 +22,16 @@ export interface SeasonRow {
 /** All the overlap rule needs; prize pools share it and have no name. */
 type DatedRow = Pick<SeasonRow, 'id' | 'startDate' | 'endDate'>;
 
+/** What decides a season: money won, or points by place each night. */
+export type SeasonScoring = 'MONEY' | 'POINTS';
+
+export function assertScoring(value: unknown): SeasonScoring {
+  if (value !== 'MONEY' && value !== 'POINTS') {
+    throw new ValidationError('Season scoring must be MONEY or POINTS');
+  }
+  return value;
+}
+
 /** `YYYY-MM-DD`, the shape an <input type="date"> submits. */
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -100,6 +110,12 @@ const covers = (season: SeasonDates, night: Date): boolean =>
 export const isYearNight = (seasons: SeasonDates[], year: number, night: Date): boolean =>
   night.getUTCFullYear() === year && !seasons.some((s) => covers(s, night));
 
+/** The points season covering a night. Null in a money season, and in a year without one. */
+export const pointsSeasonAt = <T extends SeasonDates & { scoring: string }>(
+  seasons: T[],
+  night: Date
+): T | null => seasons.find((s) => s.scoring === 'POINTS' && covers(s, night)) ?? null;
+
 /** Whether two nights share a season: the group's own if one covers `a`, else its calendar year. */
 export function sameSeason(seasons: SeasonDates[], a: Date, b: Date): boolean {
   const custom = seasons.find((s) => covers(s, a));
@@ -138,7 +154,7 @@ export function currentSeason(seasons: SeasonRow[], now: Date): SeasonRow | null
  * The season immediately before this one — what "biggest mover" compares against.
  * Null for a group's first season, where there is nothing to move relative to.
  */
-export function previousSeason(seasons: SeasonRow[], season: SeasonRow): SeasonRow | null {
+export function previousSeason<T extends SeasonRow>(seasons: T[], season: SeasonRow): T | null {
   const earlier = seasons
     .filter((s) => s.id !== season.id && s.endDate.getTime() < season.startDate.getTime())
     .sort((a, b) => b.endDate.getTime() - a.endDate.getTime());

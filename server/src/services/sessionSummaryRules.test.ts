@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  computePointsRankings,
   computeRankings,
   sessionsUpTo,
   computeRankingChanges,
@@ -381,5 +382,37 @@ describe('computeMilestones', () => {
       new Map([['ana', 1]])
     );
     expect(found.map((m) => m.type)).not.toContain('top_3');
+  });
+});
+
+describe('computePointsRankings', () => {
+  const nights = (count: number, extra: string[] = []) =>
+    Array.from({ length: count }, (_, i) => ({
+      sessionId: `n${i}`,
+      huntedId: null,
+      players: ['cleo', 'ana', 'bo', ...(i === 0 ? extra : [])].map((playerId) => ({
+        playerId,
+        placePoints: 1,
+        huntPoints: 0 as const,
+        points: 1,
+      })),
+      order: [...extra, 'cleo', 'ana', 'bo'],
+    }));
+
+  it('follows the table after the last night, without inactive players', () => {
+    expect([...computePointsRankings(nights(2), new Set(['ana', 'bo']))]).toEqual([['ana', 1], ['bo', 2]]);
+  });
+
+  it('keeps the nights floor of the standings board', () => {
+    const active = new Set(['ana', 'bo', 'cleo', 'dee']);
+
+    expect(computePointsRankings(nights(4, ['dee']), active).get('dee')).toBe(1);
+    // Ten nights ask for two.
+    expect(computePointsRankings(nights(10, ['dee']), active).has('dee')).toBe(false);
+    expect(computePointsRankings(nights(10, ['dee']), active).get('cleo')).toBe(1);
+  });
+
+  it('ranks nobody before the first night', () => {
+    expect(computePointsRankings([], new Set(['ana'])).size).toBe(0);
   });
 });
