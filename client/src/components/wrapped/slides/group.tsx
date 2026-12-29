@@ -353,6 +353,7 @@ const Flashback = ({ slide }: SlideProps) => {
   const onPoints = byPoints ? ' on points' : '';
   const twist = whatIf(data);
   const rich = richest(data);
+  const championIsRichest = rich.includes(data.championId!);
   const ending = !byPoints
     ? {
         text: twist
@@ -362,7 +363,7 @@ const Flashback = ({ slide }: SlideProps) => {
       }
     : rich.length === 0
       ? null
-      : rich.includes(data.championId!)
+      : championIsRichest
         ? { text: `${champion} won the most money too. Greedy bastard.`, who: data.championId! }
         : { text: `${listOf(rich.map(name))} won the most money, and it was worth fuck all`, who: rich[0] };
 
@@ -405,6 +406,7 @@ const Flashback = ({ slide }: SlideProps) => {
       </div>
       <RaceLines
         race={data.race}
+        also={byPoints && !championIsRichest ? rich : undefined}
         at={still ? 0 : race + 0.3}
         seconds={5.8}
         mark={!byPoints && since && since.index > 0 ? since.index : undefined}

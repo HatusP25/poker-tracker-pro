@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { WrappedPlayer, WrappedResponse } from '@/types';
 import {
-  absence, championLine, credits, finalFigure, heroOrZero, leadSince, missedWinners, places, richest, whatIf,
+  absence, championLine, credits, finalFigure, heroOrZero, leadSince, missedWinners, namedLines, places, richest, whatIf,
 } from './facts';
 
 const p = (playerId: string, rank: number, results: (number | null)[]): WrappedPlayer => ({
@@ -81,6 +81,21 @@ describe('a season decided by points', () => {
     expect(richest(byPoints([34, 30, 20], [-20, 90, 5]))).toEqual(['b']);
     expect(richest(byPoints([34, 30, 20], [-20, 90, 90]))).toEqual(['b', 'c']);
     expect(richest(byPoints([34, 30], [0, -4]))).toEqual([]);
+  });
+});
+
+describe('namedLines', () => {
+  const race = {
+    dates: [], leaders: [], leadChanges: 0,
+    series: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((playerId) => ({ playerId, totals: [] })),
+  };
+  it('names the first five, and anyone the words beside it name', () => {
+    expect([...namedLines(race)]).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect([...namedLines(race, { also: ['g'] })]).toEqual(['a', 'b', 'c', 'd', 'e', 'g']);
+    expect([...namedLines(race, { also: ['b'] })]).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+  it('names only the player being followed', () => {
+    expect([...namedLines(race, { focus: 'f' })]).toEqual(['f']);
   });
 });
 

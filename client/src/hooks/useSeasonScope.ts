@@ -7,7 +7,8 @@ export const ALL_TIME = 'range:all';
 
 /** The group's seasons, the one being played, and the newest one with a result in it. */
 export const useSeasonPeriods = (groupId: string) => {
-  const { data: seasons, isLoading: seasonsLoading } = useSeasons(groupId);
+  const query = useSeasons(groupId);
+  const { data: seasons } = query;
   const { data: sessions, isLoading: sessionsLoading } = useSessionsByGroup(groupId);
 
   // A tab left open over midnight on New Year moves on at its next render.
@@ -24,7 +25,18 @@ export const useSeasonPeriods = (groupId: string) => {
     };
   }, [seasons, sessions, today]);
 
-  return { ...derived, seasons, isLoading: seasonsLoading || sessionsLoading };
+  return {
+    ...derived,
+    seasons,
+    isLoading: (!!groupId && query.isPending) || sessionsLoading,
+    /**
+     * The seasons never arrived; ones already in the cache still count. Every
+     * year above is then a guess: a season of the group's own may cover it, and
+     * points may decide it, so rank nothing by it.
+     */
+    seasonsFailed: query.isLoadingError,
+    refetchSeasons: query.refetch,
+  };
 };
 
 const EVERYTHING: DateWindow = { start: null, end: null };
@@ -50,6 +62,8 @@ export const useSeasonScope = (groupId: string) => {
     ownSeason: isAllTime ? undefined : seasonOf(period, season.seasons),
     /** Set only when the scope is a calendar year. */
     year: isAllTime ? null : period.year,
+    /** The scope needs the seasons and they could not be loaded. */
+    failed: season.seasonsFailed && !isAllTime,
     label: isAllTime ? 'All time' : period.label,
   };
 };

@@ -16,6 +16,7 @@ import { useSeasonPoints } from '@/hooks/useSeasonPoints';
 import { useSeasonScope } from '@/hooks/useSeasonScope';
 import { useSessionsByGroup } from '@/hooks/useSessions';
 import { pointsInWindow } from '@/lib/season';
+import SeasonsFailedCard from '@/components/seasons/SeasonsFailedCard';
 import PeriodSelect from '@/components/filters/PeriodSelect';
 import {
   buildStandings,
@@ -194,7 +195,7 @@ const PlayerTab = () => {
       <PlayerPicker
         players={players}
         angles={groupAngles?.players ?? []}
-        season={seasonRows}
+        season={season.seasonsFailed ? null : seasonRows}
         seasonLabel={season.current.label}
         currency={currency}
         pointsFailed={points.isError}
@@ -262,7 +263,11 @@ const PlayerTab = () => {
 
       {seasonLoading && <Skeleton className="h-64 w-full rounded-lg" />}
 
-      {subject && seasonStats && !seasonLoading && (
+      {!seasonLoading && season.failed && (
+        <SeasonsFailedCard onRetry={() => season.refetchSeasons()} />
+      )}
+
+      {subject && seasonStats && !seasonLoading && !season.failed && (
         <PlayerIdentityCard
           player={subject}
           balance={seasonStats.balance}
@@ -299,16 +304,18 @@ const PlayerTab = () => {
         </section>
       )}
 
-      <Suspense fallback={<Skeleton className="h-[26rem] w-full rounded-lg" />}>
-        <PlayerArcChart
-          playerId={id}
-          points={arcPoints}
-          currency={currency}
-          loading={trendLoading}
-        />
-      </Suspense>
+      {!season.failed && (
+        <Suspense fallback={<Skeleton className="h-[26rem] w-full rounded-lg" />}>
+          <PlayerArcChart
+            playerId={id}
+            points={arcPoints}
+            currency={currency}
+            loading={trendLoading}
+          />
+        </Suspense>
+      )}
 
-      {stats && seasonStats && (
+      {stats && seasonStats && !season.failed && (
         <PlayerRecordPanel
           stats={seasonStats}
           currentStreak={stats.currentStreak}

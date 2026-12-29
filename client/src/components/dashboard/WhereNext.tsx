@@ -28,8 +28,8 @@ interface WhereNextProps {
   lastPlayed: SeasonPeriod | undefined;
   currency?: string | null;
   loading?: boolean;
-  /** The season is decided by points and they could not be loaded. */
-  failed?: boolean;
+  /** What the ranking needs and could not be loaded. */
+  failed?: 'points' | 'seasons';
 }
 
 const DOORS = [
@@ -93,7 +93,7 @@ const WhereNext = ({ groupId, rows, season, lastPlayed, currency, loading, faile
             <Skeleton className="mt-4 h-9 w-40" />
           ) : failed ? (
             <p className="mt-3 text-label text-muted-foreground">
-              The points couldn't be loaded. Open the standings to try again.
+              The {failed} couldn't be loaded. Open the standings to try again.
             </p>
           ) : leader ? (
             <>

@@ -101,6 +101,17 @@ describe('validateBackup', () => {
     expect(validateBackup({ ...backup, version: '2.0.0' }).valid).toBe(true);
   });
 
+  it('warns when a season does not say what decides it', () => {
+    const backup = emptyV2();
+    backup.data.seasons = [{ id: 's1', scoring: 'POINTS' }, { id: 's2' }];
+    const result = validateBackup(backup);
+    expect(result.valid).toBe(true);
+    expect(result.warnings.join(' ')).toMatch(/decided by money/i);
+
+    backup.data.seasons = [{ id: 's1', scoring: 'POINTS' }];
+    expect(validateBackup(backup).warnings.join(' ')).not.toMatch(/decided by money/i);
+  });
+
   describe('prize pools are optional — v2 files written before them lack the array', () => {
     const withoutPools = () => {
       const backup = emptyV2();

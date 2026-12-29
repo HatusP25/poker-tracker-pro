@@ -149,6 +149,44 @@ test('nobody is hunted before the eleventh night, or on a night that is no longe
   await expect(page.getByTestId('leader-hunt')).toHaveCount(0);
 });
 
+test('the hunt shows when another phone finished the last night', async ({ page, request }) => {
+  const seed = await setup(page, request);
+  await seed.byPoints();
+  await seed.recordTen();
+  const night = await seed.startNight();
+
+  await page.goto('/sessions');
+  await expect(page.getByTestId('session-row').first()).toBeVisible();
+  await seed.record(-1, [110, 100, 90]);
+
+  // Opened inside the app, whose cached list of nights is the one from before.
+  await nav(page, 'Dashboard');
+  await page.locator(`a[href="/live/${night.id}"]`).first().click();
+  await expect(page.getByTestId('leader-hunt')).toContainText('Leader to hunt: Ana');
+  await expect(page.getByTestId('leader-hunt')).toContainText('32 pts');
+});
+
+test('nobody is named while the last night is missing from the list', async ({
+  page,
+  request,
+}) => {
+  const seed = await setup(page, request);
+  await seed.byPoints();
+  await seed.recordTen();
+  const night = await seed.startNight();
+  const last = await seed.record(-1, [110, 100, 90]);
+
+  await page.route(/\/api\/sessions\/groups\//, async (route) => {
+    const res = await route.fetch();
+    const nights = (await res.json()) as { id: string }[];
+    await route.fulfill({ json: nights.filter((n) => n.id !== last.id) });
+  });
+  await page.goto(`/live/${night.id}`);
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByText('Current Standings')).toBeVisible();
+  await expect(page.getByTestId('leader-hunt')).toHaveCount(0);
+});
+
 test('Wrapped crowns the points champion and never claims the money would have', async ({
   page,
   request,

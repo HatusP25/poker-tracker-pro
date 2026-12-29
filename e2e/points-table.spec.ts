@@ -266,3 +266,102 @@ test('points that cannot be loaded are not replaced by a money ranking', async (
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(champion(page)).toContainText('Luis');
 });
+
+for (const scoring of ['POINTS', 'MONEY'] as const) {
+  test(`seasons that cannot be loaded are not replaced by the calendar year (${scoring})`, async ({
+    page,
+    request,
+  }) => {
+    const seed = await setup(page, request, scoring);
+    const leader = scoring === 'POINTS' ? 'Luis' : 'Ana';
+    await page.route(/\/api\/seasons/, (route) => route.fulfill({ status: 500, json: {} }));
+    const failed = page.getByText("The seasons couldn't be loaded");
+
+    await page.goto('/stats/standings');
+    await expect(page.getByRole('alert')).toContainText("The seasons couldn't be loaded");
+    await expect(page.getByText('Champion', { exact: true })).toHaveCount(0);
+    // A plain range needs no season.
+    for (const range of ['All time', 'This month']) {
+      await page.getByLabel('Season', { exact: true }).click();
+      await page.getByRole('option', { name: range }).click();
+      await expect(failed).toHaveCount(0);
+      await expect(page.getByText(new RegExp(`^${range} · `))).toBeVisible();
+    }
+
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Luis' }).click();
+    await expect(page.getByText("The seasons couldn't be loaded", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Open the standings to try again/)).toBeVisible();
+    await expect(page.getByText(/Clear of|across 3 nights · /)).toHaveCount(0);
+
+    await page.goto('/stats/player');
+    await expect(page.getByText('Whose card?')).toBeVisible();
+    await expect(failed).toHaveCount(1);
+    await expect(page.getByText(/3 nights ·/)).toHaveCount(0);
+
+    await page.goto(`/stats/player/${seed.players[1].id}`);
+    await expect(page.getByRole('alert')).toContainText("The seasons couldn't be loaded");
+    await expect(page.getByText(/season balance/)).toHaveCount(0);
+    await page.getByLabel('Season', { exact: true }).click();
+    await page.getByRole('option', { name: 'All time' }).click();
+    await expect(page.getByText('Career balance')).toBeVisible();
+
+    await page.goto('/insights');
+    await expect(failed).toBeVisible();
+    await expect(page.getByText(NAMES_A_LEADER)).toHaveCount(0);
+    await page.unroute(/\/api\/seasons/);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText(NAMES_A_LEADER)).toContainText(leader);
+  });
+}
+
+test('seasons already loaded still count when refreshing them fails', async ({ page, request }) => {
+  const seed = await setup(page, request, 'POINTS');
+  await seed.post('/api/seasons', {
+    groupId: seed.groupId,
+    name: 'Season 2',
+    startDate: isoDay(-90),
+    endDate: isoDay(-61),
+  });
+  await page.goto('/settings');
+  await expect(page.getByTestId('season-Season 3')).toContainText('Decided by points');
+
+  // The old season is removed, and the refresh after it fails.
+  let refused = 0;
+  await page.route(/\/api\/seasons\/groups?\//, (route) => {
+    refused += 1;
+    return route.fulfill({ status: 500, json: {} });
+  });
+  await page.getByRole('button', { name: 'Remove Season 2' }).click();
+  await expect.poll(() => refused).toBeGreaterThan(1);
+
+  await nav(page, 'Stats');
+  await expect(champion(page)).toContainText('Luis');
+  await expect(champion(page)).toContainText('8 pts');
+  await expect(page.getByText("The seasons couldn't be loaded")).toHaveCount(0);
+});
+
+test('what another phone changed counts on the next page, without a reload', async ({
+  page,
+  request,
+}) => {
+  const seed = await setup(page, request, 'MONEY');
+  await page.goto('/stats/standings');
+  await expect(champion(page)).toContainText('Ana');
+
+  // Another phone switches the season to points and adds a night.
+  const seasons = await (await request.get(`/api/seasons/groups/${seed.groupId}/seasons`)).json();
+  const switched = await request.patch(`/api/seasons/${seasons[0].id}`, { data: { scoring: 'POINTS' } });
+  expect(switched.ok()).toBeTruthy();
+  await seed.post('/api/sessions', {
+    groupId: seed.groupId,
+    date: isoDay(-2),
+    entries: seed.players.map((p, i) => ({ playerId: p.id, buyIn: 100, cashOut: [90, 110, 100][i] })),
+  });
+
+  await nav(page, 'Dashboard');
+  await nav(page, 'Stats');
+  await expect(champion(page)).toContainText('Luis');
+  await expect(champion(page)).toContainText('11 pts');
+  await expect(page.getByText(/4 nights · ranked by points/)).toBeVisible();
+});

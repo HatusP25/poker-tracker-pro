@@ -121,6 +121,10 @@ const MISSING_PRIZE_POOLS_WARNING =
   'This backup does not contain prize pools. Restoring it in replace mode will remove ' +
   "this group's prize pool settings.";
 
+const MISSING_SCORING_WARNING =
+  'This backup has seasons from before they could be decided by points. Restoring it in ' +
+  'replace mode will leave those seasons decided by money.';
+
 /**
  * Group ids a backup covers — the blast radius of a `replace` restore.
  *
@@ -253,6 +257,12 @@ export class BackupService {
         warnings.push(MISSING_PRIZE_POOLS_WARNING);
       } else if (!Array.isArray(backup.data.prizePools)) {
         errors.push('Missing or invalid prizePools array');
+      }
+      if (
+        Array.isArray(backup.data.seasons) &&
+        backup.data.seasons.some((season: any) => season && !season.scoring)
+      ) {
+        warnings.push(MISSING_SCORING_WARNING);
       }
     }
 

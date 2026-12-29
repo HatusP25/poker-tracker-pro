@@ -11,6 +11,7 @@ describe('refreshResults', () => {
       ['stats', 'season-points', 's1'],
       ['insights', 'season', 'g1', 'season', 's1'],
       ['insights', 'wrapped', 'g1', null, 's1'],
+      ['angles', 'group', 'g1'],
     ];
     const others = [['groups'], ['seasons', 'g1']];
     for (const key of [...counted, ...others]) client.setQueryData(key, []);

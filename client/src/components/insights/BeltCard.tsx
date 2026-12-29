@@ -167,7 +167,7 @@ const BeltCard = ({ groupId, kicker }: BeltCardProps) => {
                 <span aria-hidden className="text-3xl sm:text-4xl">
                   🥇
                 </span>
-                <h3 className="min-w-0 font-display text-display-4 font-extrabold tracking-tight sm:text-display-3">
+                <h3 className="min-w-0 break-words font-display text-display-4 font-extrabold tracking-tight sm:text-display-3">
                   {championName}
                 </h3>
               </div>

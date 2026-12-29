@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { refreshResults } from '@/hooks/refreshResults';
 import { sessionsApi } from '@/lib/api';
 
+/** Always checked again on arrival: another phone may have finished a night. */
 export const useSessionsByGroup = (groupId: string, limit?: number) => {
   return useQuery({
     queryKey: ['sessions', groupId, limit],
@@ -11,6 +12,7 @@ export const useSessionsByGroup = (groupId: string, limit?: number) => {
       return response.data;
     },
     enabled: !!groupId,
+    staleTime: 0,
   });
 };
 

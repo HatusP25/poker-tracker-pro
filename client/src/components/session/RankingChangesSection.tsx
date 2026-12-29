@@ -39,11 +39,11 @@ const RankingChangesSection = ({ changes, className }: RankingChangesSectionProp
       <ul className="divide-y divide-border/70 overflow-hidden rounded-lg border border-border bg-surface-2">
         {ordered.map((change) => (
           <li key={change.playerId} className="flex items-center gap-3 px-4 py-2.5">
-            <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 flex-1">
               <PlayerChip
                 player={{ id: change.playerId, name: change.playerName }}
                 size="sm"
-                className="font-semibold"
+                className="max-w-full font-semibold"
               />
             </div>
             <span className="flex shrink-0 items-center gap-1.5 font-display text-label-sm tnum text-muted-foreground">

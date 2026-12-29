@@ -6,6 +6,10 @@ import type { SeasonScoring } from '@/types';
 /**
  * Group-defined seasons. A group with none simply gets an empty list, and every
  * season-aware view falls back to calendar years.
+ *
+ * Always checked again on arrival, like the nights, the points and the prize
+ * pool: another phone may have changed any of them, and one page must not rank
+ * by the old season and the new points.
  */
 
 export const useSeasons = (groupId: string) =>
@@ -13,6 +17,7 @@ export const useSeasons = (groupId: string) =>
     queryKey: ['seasons', groupId],
     queryFn: async () => (await seasonsApi.getByGroup(groupId)).data,
     enabled: !!groupId,
+    staleTime: 0,
   });
 
 export const useCurrentSeason = (groupId: string) =>

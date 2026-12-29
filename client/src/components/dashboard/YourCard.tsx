@@ -39,6 +39,8 @@ interface YourCardProps {
   row: StandingsRow | undefined;
   /** Points decide the season and could not be loaded, so the money stands alone. */
   pointsFailed?: boolean;
+  /** The seasons could not be loaded, so there are no season figures to show. */
+  seasonsFailed?: boolean;
   onPick: (playerId: string | null) => void;
 }
 
@@ -85,6 +87,7 @@ const YourCard = ({
   season,
   row,
   pointsFailed = false,
+  seasonsFailed = false,
   onPick,
 }: YourCardProps) => {
   const { data: me, isLoading } = usePlayerAngles(groupId, viewerId);
@@ -127,22 +130,30 @@ const YourCard = ({
             <span className="min-w-0 truncate font-display text-display-4 leading-none tracking-tight text-foreground">
               {displayName(viewer)}
             </span>
-            {row.points !== null && (
-              <span className="font-display text-stat leading-none tnum">
-                {formatPoints(row.points)}
+            {seasonsFailed ? (
+              <span className="text-label-sm text-muted-foreground">
+                The seasons couldn't be loaded
               </span>
+            ) : (
+              <>
+                {row.points !== null && (
+                  <span className="font-display text-stat leading-none tnum">
+                    {formatPoints(row.points)}
+                  </span>
+                )}
+                <span
+                  className={`font-display leading-none tnum ${
+                    row.points === null ? 'text-stat' : 'text-label font-bold'
+                  } ${SIGN_TEXT_CLASS[moneySign(row.balance)]}`}
+                >
+                  {formatMoney(row.balance, { currency, signed: true })}
+                </span>
+                <span className="text-label-sm text-muted-foreground">
+                  across {row.totalGames} {nightWord} · {season.label}
+                  {pointsFailed && " · Points didn't load"}
+                </span>
+              </>
             )}
-            <span
-              className={`font-display leading-none tnum ${
-                row.points === null ? 'text-stat' : 'text-label font-bold'
-              } ${SIGN_TEXT_CLASS[moneySign(row.balance)]}`}
-            >
-              {formatMoney(row.balance, { currency, signed: true })}
-            </span>
-            <span className="text-label-sm text-muted-foreground">
-              across {row.totalGames} {nightWord} · {season.label}
-              {pointsFailed && " · Points didn't load"}
-            </span>
           </div>
         </div>
 

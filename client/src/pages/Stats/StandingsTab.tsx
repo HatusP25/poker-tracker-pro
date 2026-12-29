@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { formatCount } from '@/lib/viz';
 import PrizePoolCard from '@/components/prize-pool/PrizePoolCard';
 import SeasonKickoff from '@/components/seasons/SeasonKickoff';
+import SeasonsFailedCard from '@/components/seasons/SeasonsFailedCard';
 import PodiumCard from '@/components/standings/PodiumCard';
 import StandingsCardList from '@/components/standings/StandingsCardList';
 import StandingsControls from '@/components/standings/StandingsControls';
@@ -89,8 +90,15 @@ const StandingsTab = () => {
 
   const { data: sessions, isLoading: loadingSessions } = useSessionsByGroup(groupId);
   const { data: players, isLoading: loadingPlayers } = usePlayersByGroup(groupId, true);
-  const { seasons, periods, current, lastPlayed, isLoading: loadingSeasons } =
-    useSeasonPeriods(groupId);
+  const {
+    seasons,
+    periods,
+    current,
+    lastPlayed,
+    isLoading: loadingSeasons,
+    seasonsFailed,
+    refetchSeasons,
+  } = useSeasonPeriods(groupId);
   const { data: angles } = useGroupAngles(groupId);
 
   // Null follows the current season, so the board starts over on its own.
@@ -182,6 +190,8 @@ const StandingsTab = () => {
   // "not at the table" list would all be a way of saying that three times.
   const noNights = board.sessionCount === 0;
   const withoutPoints = points.decidesByPoints && !table;
+  // The plain ranges, such as "All time", need no season.
+  const withoutSeasons = seasonsFailed && !scopeRaw.startsWith('range:');
 
   const controls = (
     <StandingsControls
@@ -199,9 +209,18 @@ const StandingsTab = () => {
       onQualifiedToggle={() => setQualifiedOnly((v) => !v)}
       minGames={threshold}
       onExport={() => exportRankingsCSV(toLeaderboardEntries(board.rows))}
-      canExport={board.rows.length > 0 && !withoutPoints}
+      canExport={board.rows.length > 0 && !withoutPoints && !withoutSeasons}
     />
   );
+
+  if (withoutSeasons) {
+    return (
+      <div className="space-y-6">
+        {controls}
+        <SeasonsFailedCard onRetry={() => refetchSeasons()} />
+      </div>
+    );
+  }
 
   // The money order would name a different leader, so it never stands in.
   if (withoutPoints) {

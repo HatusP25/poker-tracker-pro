@@ -1,4 +1,4 @@
-import type { WrappedPlayer, WrappedResponse } from '@/types';
+import type { WrappedPlayer, WrappedRace, WrappedResponse } from '@/types';
 import { firstName, plural, type Money } from './copy';
 import { formatPoints } from '@/lib/seasonPoints';
 import { parseLocalDate } from '@/lib/dateUtils';
@@ -97,6 +97,18 @@ export function richest(data: WrappedResponse): string[] {
   const top = Math.max(0, ...data.players.map((p) => p.profit));
   return top > 0 ? data.players.filter((p) => p.profit === top).map((p) => p.playerId) : [];
 }
+
+const NAMED_LINES = 5;
+
+/**
+ * Whose lines carry a name in the race: the first five, plus anyone the words
+ * beside it name, or only the player being followed.
+ */
+export const namedLines = (
+  race: WrappedRace,
+  { focus, also = [] }: { focus?: string; also?: string[] } = {}
+): Set<string> =>
+  new Set(focus ? [focus] : [...race.series.slice(0, NAMED_LINES).map((s) => s.playerId), ...also]);
 
 /**
  * The single night which, erased, would have handed the year to somebody else.

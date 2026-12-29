@@ -72,17 +72,20 @@ const Result = ({
   const name = entry.player ? displayName(entry.player) : 'Unknown';
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 p-4 sm:gap-4 sm:p-5">
-      <span
-        aria-hidden
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-full font-display text-label font-bold"
-        style={{ backgroundColor: playerColor(entry.playerId), color: 'hsl(var(--background))' }}
-      >
-        {playerInitials(entry.player?.name ?? '?')}
-      </span>
-      <div className="min-w-0">
-        <p className="eyebrow">{label}</p>
-        <p className="mt-0.5 truncate font-display text-stat-sm">{name}</p>
+    // A name too long to sit beside the amount pushes it to a line of its own.
+    <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-2 p-4 sm:gap-4 sm:p-5">
+      <div className="flex min-w-0 max-w-full items-center gap-3 sm:gap-4">
+        <span
+          aria-hidden
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full font-display text-label font-bold"
+          style={{ backgroundColor: playerColor(entry.playerId), color: 'hsl(var(--background))' }}
+        >
+          {playerInitials(entry.player?.name ?? '?')}
+        </span>
+        <div className="min-w-0">
+          <p className="eyebrow">{label}</p>
+          <p className="mt-0.5 truncate font-display text-stat-sm">{name}</p>
+        </div>
       </div>
       <p
         className={cn(

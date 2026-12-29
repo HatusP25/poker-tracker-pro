@@ -25,8 +25,8 @@ import type { PlayerAngles, Player } from '@/types';
 interface PlayerPickerProps {
   players: Pick<Player, 'id' | 'name' | 'nickname'>[];
   angles: PlayerAngles[];
-  /** The current season's figures, by player id. */
-  season: ReadonlyMap<string, { balance: number; totalGames: number; points: number | null }>;
+  /** The current season's figures, by player id. Null when the seasons did not load. */
+  season: ReadonlyMap<string, { balance: number; totalGames: number; points: number | null }> | null;
   seasonLabel: string;
   currency?: string | null;
   /** Points decide the season and could not be loaded, so the money stands alone. */
@@ -74,6 +74,9 @@ const PlayerPicker = ({
         <p className="mt-0.5 text-label text-muted-foreground">
           Everyone has one. The losing ones are usually the better read.
         </p>
+        {!season && (
+          <p className="mt-1 text-label-sm text-muted-foreground">The seasons couldn't be loaded</p>
+        )}
         {pointsFailed && (
           <p className="mt-1 text-label-sm text-muted-foreground">Points didn't load</p>
         )}
@@ -86,9 +89,9 @@ const PlayerPicker = ({
           const copy = headline
             ? angleCopy(headline, { name: storyName(player), currency })
             : null;
-          const balance = season.get(player.id)?.balance ?? 0;
-          const points = season.get(player.id)?.points ?? null;
-          const games = season.get(player.id)?.totalGames ?? 0;
+          const balance = season?.get(player.id)?.balance ?? 0;
+          const points = season?.get(player.id)?.points ?? null;
+          const games = season?.get(player.id)?.totalGames ?? 0;
           const color = playerColor(player.id);
 
           return (
@@ -115,25 +118,29 @@ const PlayerPicker = ({
                       <p className="truncate font-display text-base font-bold tracking-tight">
                         {player.name}
                       </p>
-                      <p className="text-caption text-muted-foreground tnum">
-                        {games} {games === 1 ? 'night' : 'nights'} · {seasonLabel}
-                      </p>
+                      {season && (
+                        <p className="text-caption text-muted-foreground tnum">
+                          {games} {games === 1 ? 'night' : 'nights'} · {seasonLabel}
+                        </p>
+                      )}
                     </div>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1 font-display font-extrabold leading-none tnum">
-                    {points !== null && (
-                      <span className="text-stat-sm leading-none">{formatPoints(points)}</span>
-                    )}
-                    <span
-                      className={cn(
-                        'leading-none',
-                        points === null ? 'text-stat-sm' : 'text-label-sm',
-                        SIGN_TEXT_CLASS[moneySign(balance)]
+                  {season && (
+                    <div className="flex shrink-0 flex-col items-end gap-1 font-display font-extrabold leading-none tnum">
+                      {points !== null && (
+                        <span className="text-stat-sm leading-none">{formatPoints(points)}</span>
                       )}
-                    >
-                      {formatMoney(balance, { currency, signed: true })}
-                    </span>
-                  </div>
+                      <span
+                        className={cn(
+                          'leading-none',
+                          points === null ? 'text-stat-sm' : 'text-label-sm',
+                          SIGN_TEXT_CLASS[moneySign(balance)]
+                        )}
+                      >
+                        {formatMoney(balance, { currency, signed: true })}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {copy && (

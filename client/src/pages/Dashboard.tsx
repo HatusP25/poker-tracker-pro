@@ -75,6 +75,7 @@ const Dashboard = () => {
     currentSeason,
     lastPlayed,
     isLoading: seasonLoading,
+    seasonsFailed,
   } = useSeasonPeriods(groupId);
   const points = useSeasonPoints(currentSeason);
   const table = points.data?.table;
@@ -160,6 +161,7 @@ const Dashboard = () => {
         season={season}
         row={seasonLoading || points.isLoading ? undefined : viewerRow}
         pointsFailed={points.isError}
+        seasonsFailed={seasonsFailed}
         onPick={setPlayerId}
       />
 
@@ -183,7 +185,7 @@ const Dashboard = () => {
             lastPlayed={lastPlayed}
             currency={currency}
             loading={seasonLoading || playersLoading || points.isLoading}
-            failed={points.isError}
+            failed={seasonsFailed ? 'seasons' : points.isError ? 'points' : undefined}
           />
         </div>
       </div>

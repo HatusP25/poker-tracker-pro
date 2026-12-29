@@ -132,14 +132,14 @@ const RankRaceChart = ({ groupId, sessions, loading = false, kicker }: RankRaceC
   const theme = resolveChartTheme();
   const isLoading = loading || scope.isLoading || points.isLoading;
   const race = useMemo(() => {
-    // Until the seasons and the points arrive there is no race: money would
-    // draw, and headline, another one.
-    const inScope = isLoading ? [] : sessions.filter((s) => inWindow(s.date, window));
+    // Without the seasons and the points there is no race: money would draw,
+    // and headline, another one.
+    const inScope = isLoading || scope.failed ? [] : sessions.filter((s) => inWindow(s.date, window));
     const full = decidesByPoints
       ? buildPointsRace(inScope, counted ?? { nights: [], table: [] })
       : buildRankRace(inScope);
     return focusRankRace(full, TOP_N);
-  }, [sessions, window, decidesByPoints, counted, isLoading]);
+  }, [sessions, window, decidesByPoints, counted, isLoading, scope.failed]);
   // Whose line is isolated. Hover sets it on desktop; tapping a name toggles it.
   const [activeId, setActiveId] = useState<string | null>(null);
   // playerColor is de-conflicted across the registered roster, so a line here
@@ -152,6 +152,19 @@ const RankRaceChart = ({ groupId, sessions, loading = false, kicker }: RankRaceC
   const rankLabel = (value: number) =>
     race.floorRank !== null && value >= race.floorRank ? `${race.floorRank}+` : `#${value}`;
   const isEmpty = race.rows.length === 0;
+  const failure = scope.failed
+    ? {
+        title: "The seasons couldn't be loaded",
+        description: 'Without them there is no telling which nights count, or what decides them.',
+        retry: scope.refetchSeasons,
+      }
+    : points.isError
+      ? {
+          title: "The points couldn't be loaded",
+          description: `${label} is decided by points, so there is no race to draw without them.`,
+          retry: points.refetch,
+        }
+      : null;
   const lastIndex = race.rows.length - 1;
 
   const byPoints = decidesByPoints ? ' by points' : '';
@@ -195,15 +208,13 @@ const RankRaceChart = ({ groupId, sessions, loading = false, kicker }: RankRaceC
         loading={isLoading}
         isEmpty={isEmpty}
         emptyIcon={TrendingUp}
-        emptyTitle={points.isError ? "The points couldn't be loaded" : "The race hasn't started"}
+        emptyTitle={failure?.title ?? "The race hasn't started"}
         emptyDescription={
-          points.isError
-            ? `${label} is decided by points, so there is no race to draw without them.`
-            : 'Log a couple of nights and the leaderboard starts moving.'
+          failure?.description ?? 'Log a couple of nights and the leaderboard starts moving.'
         }
         emptyAction={
-          points.isError ? (
-            <Button size="sm" onClick={() => points.refetch()} disabled={points.isFetching}>
+          failure ? (
+            <Button size="sm" onClick={() => failure.retry()} disabled={points.isFetching}>
               Try again
             </Button>
           ) : undefined

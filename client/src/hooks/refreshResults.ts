@@ -3,9 +3,9 @@ import type { QueryClient } from '@tanstack/react-query';
 /**
  * Everything counted from the nights, by key prefix: the night list and the
  * prize pools (`sessions`), ranks, points and night summaries (`stats`), the
- * recap, records and Wrapped (`insights`).
+ * recap, records and Wrapped (`insights`), and the player story lines (`angles`).
  */
-const COUNTED_FROM_NIGHTS = ['sessions', 'stats', 'insights'] as const;
+const COUNTED_FROM_NIGHTS = ['sessions', 'stats', 'insights', 'angles'] as const;
 
 /**
  * Call when a night is finished, reopened, corrected, deleted or restored, or a

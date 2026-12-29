@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { firstName, monthOf } from '@/lib/wrapped/copy';
+import { namedLines } from '@/lib/wrapped/facts';
 import type { WrappedRace } from '@/types';
 import { useShow } from './context';
 
@@ -13,7 +14,6 @@ import { useShow } from './context';
  * 120 Hz is nothing to the DOM and a lot to a reconciler.
  */
 
-const NAMED = 5;
 const PAD = { l: 8, r: 250, t: 30, b: 46 };
 const LABEL_GAP = 40;
 
@@ -21,13 +21,15 @@ interface RaceLinesProps {
   race: WrappedRace;
   /** Follow one player and dim the rest. */
   focus?: string;
+  /** Players the slide's text names, so their lines are named too. */
+  also?: string[];
   /** Draw a line down at this night, once the race gets there. */
   mark?: number;
   at?: number;
   seconds?: number;
 }
 
-const RaceLines = ({ race, focus, mark, at = 0.8, seconds = 9 }: RaceLinesProps) => {
+const RaceLines = ({ race, focus, also, mark, at = 0.8, seconds = 9 }: RaceLinesProps) => {
   const { data, color, player, money, still } = useShow();
   // The totals are money, so in a points season the top line is not the leader.
   const byPoints = data.scoring === 'POINTS';
@@ -43,9 +45,7 @@ const RaceLines = ({ race, focus, mark, at = 0.8, seconds = 9 }: RaceLinesProps)
     return () => o.disconnect();
   }, []);
 
-  const named = new Set(
-    focus ? [focus] : race.series.slice(0, NAMED).map((s) => s.playerId)
-  );
+  const named = namedLines(race, { focus, also });
   const progress = useRef(0);
 
   useGSAP(
