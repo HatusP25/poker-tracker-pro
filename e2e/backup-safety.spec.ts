@@ -8,6 +8,15 @@ import { seedGroup, selectGroupInBrowser } from './helpers';
  *   2. an old (v1) backup can't be used to replace at all.
  */
 
+/**
+ * Opens Settings and waits for it to settle. AppLayout draws the page again when
+ * the roster arrives, which would undo a choice made before that.
+ */
+async function openSettings(page: import('@playwright/test').Page) {
+  await page.goto('/settings');
+  await page.waitForLoadState('networkidle');
+}
+
 /** Writes a backup file to disk-free memory and hands it to the file input. */
 async function chooseBackupFile(page: import('@playwright/test').Page, backup: unknown) {
   await page.locator('#backup-file-input').setInputFiles({
@@ -26,7 +35,7 @@ test('replace restore is gated behind typing the group name', async ({ page, req
   expect(exported.ok()).toBeTruthy();
   const backup = await exported.json();
 
-  await page.goto('/settings');
+  await openSettings(page);
   await page.getByRole('radio', { name: /Replace/ }).check();
   await expect(page.getByText(/^Every session, .* belonging to the groups/)).toContainText(
     'saved hand, note, template and prize pool'
@@ -78,7 +87,7 @@ test('a version 1 backup cannot be used to replace', async ({ page, request }) =
     },
   };
 
-  await page.goto('/settings');
+  await openSettings(page);
   await page.getByRole('radio', { name: /Replace/ }).check();
   await chooseBackupFile(page, legacyBackup);
 
