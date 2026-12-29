@@ -108,9 +108,10 @@ test('a pool set up in Settings appears on Standings', async ({ page, request })
 
   await page.goto('/settings');
   const settings = await fillPoolDates(page);
+  await expect(settings.getByLabel('Add', { exact: true })).toHaveValue('0.50');
   await expect(settings.getByLabel('For every')).toHaveValue('5');
   await settings.getByRole('button', { name: 'Add prize pool' }).click();
-  await expect(settings.getByRole('listitem')).toHaveCount(1);
+  await expect(settings.getByRole('listitem')).toContainText('$0.50 for every $5 ·');
 
   await recordNight(request, seed);
   await page.goto('/stats');

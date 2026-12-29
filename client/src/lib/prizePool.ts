@@ -124,7 +124,7 @@ export function readPoolForm(
 
   const contribution = amount(draft.contribution);
   if (!isWholeCents(contribution) || contribution < 0.01) {
-    return { error: 'Per buy-in must be at least one cent, in whole cents.' };
+    return { error: '"Add" must be at least one cent, in whole cents.' };
   }
   const baseBuyIn = amount(draft.baseBuyIn);
   if (!isWholeCents(baseBuyIn) || baseBuyIn < 0.01) {

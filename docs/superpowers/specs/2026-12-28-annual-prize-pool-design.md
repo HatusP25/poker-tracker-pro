@@ -37,7 +37,7 @@ The user was told 1 was the pick and carried on with it.
 ## Rules
 
 ### Counting buy-ins
-For each player on a night, with `base` = the pool's standard buy-in (the group's, $10): the night's
+For each player on a night, with `base` = the pool's "For every" amount (starts at the group's buy-in, $10): the night's
 total buy-in, rebuys included, divided by `base` and rounded up, at least 1, in whole cents. Part of
 a ten counts as a whole one.
 
@@ -121,7 +121,7 @@ One new table, `PrizePool`: `id`, `groupId`, `startDate`, `endDate`, `contributi
 
 ## Rollout
 No deadline on 1 January: once shipped, a pool starting 2027-01-01 counts from the first night. The
-group must collect the cash from that night. On shipping, record the decision as D-018.
+group must collect the cash from that night. On shipping, record the decision as D-019.
 
 ## Builder's calls, for the user to check
 Ties share, a negative balance can place, unclaimed prizes stay unassigned, the trophy comes out

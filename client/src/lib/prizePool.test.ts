@@ -198,10 +198,10 @@ describe('readPoolForm', () => {
 
   it('wants whole cents, and a cleared field is not zero', () => {
     expect(errorFor({ contribution: '0' })).toBe(
-      'Per buy-in must be at least one cent, in whole cents.'
+      '"Add" must be at least one cent, in whole cents.'
     );
     expect(errorFor({ contribution: '0.505' })).toBe(
-      'Per buy-in must be at least one cent, in whole cents.'
+      '"Add" must be at least one cent, in whole cents.'
     );
     expect(errorFor({ baseBuyIn: '' })).toBe(
       '"For every" must be at least one cent, in whole cents.'

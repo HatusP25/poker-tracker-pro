@@ -171,8 +171,8 @@ After each session (live or historical), view:
 
 ### Prize Pool
 
-A yearly pot: every $10 bought in adds $0.50, paid on top, and the top three share it at the
-end. The app only counts the money; see [D-019](docs/DECISIONS.md).
+A yearly pot: each "For every" amount bought in (it starts at the group's buy-in) adds $0.50 unless
+changed, paid on top, and the top three share it at the end. The app only counts the money; see [D-019](docs/DECISIONS.md).
 
 - **Settings** — one pool per year, added, edited and deleted in Editor mode.
 - **Live night and settlement** — what each player owes tonight, apart from the payments.

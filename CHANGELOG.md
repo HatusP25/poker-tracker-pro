@@ -12,8 +12,10 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ### 2026-12-28 — A yearly prize pool
 
-- **Every buy-in can add to a pot for the year.** Set it up in Settings: $0.50 for every $10 bought in,
-  rebuys included, unless you change it (part of a ten counts whole), paid on top, with a trophy cost and a 50/30/20 split that you can edit.
+- **Buy-ins can add to a pot for the year.** Set it up in Settings: $0.50, unless you change it, for
+  each "For every" amount bought in, which starts at the group's buy-in. Rebuys count, and part of an
+  amount counts as a whole one. It is paid on top, with a trophy cost and a 50/30/20 split that you can
+  edit.
 - The live night and the settlement show what each player owes, apart from the payments.
 - Standings shows the total and who would be paid today. A player needs a third of the year's nights,
   and ties share.

@@ -315,6 +315,19 @@ describe('prize pool figures', () => {
     expect((await standing(pool.body.id)).total).toBe(0);
   });
 
+  it('charges a live night by each total, not by the rebuy', async () => {
+    const { group, ana, luis } = await seedGroup();
+    await makePool(group.id, { startDate: today(), endDate: today(), baseBuyIn: 10 });
+    const live = await startNight(group.id, [ana.id, luis.id]);
+    await liveSessionService.addRebuy(live.id, ana.id, 5);
+    await liveSessionService.addRebuy(live.id, ana.id, 5);
+
+    const res = await contributions(live.id);
+
+    // $15 is one ten and part of another.
+    expect(res.body.players[0]).toEqual({ playerId: ana.id, playerName: 'Ana', buyIns: 2, amount: 1 });
+  });
+
   it('returns null outside every pool, and for a deleted night', async () => {
     const { group, ana, luis } = await seedGroup();
     const outside = await night(group.id, '2026-12-31', [ana.id, luis.id]);

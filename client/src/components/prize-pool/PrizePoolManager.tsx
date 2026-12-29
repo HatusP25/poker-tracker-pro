@@ -149,8 +149,8 @@ const PrizePoolManager = ({ groupId, canEdit }: PrizePoolManagerProps) => {
           Prize pool
         </CardTitle>
         <CardDescription>
-          Every buy-in adds a little to a yearly pot, paid on top of the buy-in. At the end of the
-          year it pays first, second and third.
+          Money bought in adds a little to a yearly pot, paid on top of it. At the end of the year the
+          pot pays first, second and third.
         </CardDescription>
       </CardHeader>
 
@@ -182,8 +182,12 @@ const PrizePoolManager = ({ groupId, canEdit }: PrizePoolManagerProps) => {
                     </span>
                   </div>
                   <div className="text-sm text-muted-foreground tnum">
-                    {money(pool.contribution)} per buy-in · {pool.firstPct}/{pool.secondPct}/
-                    {pool.thirdPct}
+                    {money(pool.contribution)} for every{' '}
+                    {formatMoney(pool.baseBuyIn, {
+                      currency: group?.currency,
+                      decimals: Number.isInteger(pool.baseBuyIn) ? 0 : 2,
+                    })}{' '}
+                    · {pool.firstPct}/{pool.secondPct}/{pool.thirdPct}
                     {pool.trophyCost > 0 && ` · ${money(pool.trophyCost)} trophy`}
                   </div>
                 </div>
@@ -243,7 +247,7 @@ const PrizePoolManager = ({ groupId, canEdit }: PrizePoolManagerProps) => {
               <Field label="Ends" type="date" {...bind('endDate')} />
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Per buy-in" type="number" step="0.01" min="0.01" {...bind('contribution')} />
+              <Field label="Add" type="number" step="0.01" min="0.01" {...bind('contribution')} />
               <Field
                 label="For every"
                 help="Bought in on the night, rebuys included. Part of one counts as a whole one."
