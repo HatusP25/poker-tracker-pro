@@ -46,6 +46,15 @@ export interface NightContributions {
   players: PlayerContribution[];
 }
 
+/** What a player has put into the pool so far. */
+export interface PoolContributor {
+  playerId: string;
+  playerName: string;
+  amount: number;
+  /** Dollars bought in over the pool's nights, rebuys included. */
+  boughtIn: number;
+}
+
 export interface PoolRow {
   playerId: string;
   playerName: string;
@@ -68,6 +77,8 @@ export interface PoolStanding {
   minNights: number;
   ranked: PoolRow[];
   short: PoolRow[];
+  /** Everyone who has paid in, most first. Adds up to `total`. */
+  contributions: PoolContributor[];
 }
 
 const toCents = (amount: number): number => Math.round(amount * 100);
@@ -125,6 +136,33 @@ function playerTotals(nights: PoolNightRow[]): PlayerTotal[] {
   }
 
   return [...totals.values()];
+}
+
+/**
+ * Each player's part of the pool. Deactivated players stay in: their money did,
+ * and without them the list would not add up to the total.
+ */
+function contributors(nights: PoolNightRow[], terms: PoolTerms): PoolContributor[] {
+  const contributionCents = toCents(terms.contribution);
+  const totals = new Map<string, { playerName: string; cents: number; boughtInCents: number }>();
+
+  for (const night of nights) {
+    for (const { playerId, playerName, buyIn } of night.entries) {
+      const row = totals.get(playerId) ?? { playerName, cents: 0, boughtInCents: 0 };
+      row.cents += countBuyIns(buyIn, terms.baseBuyIn) * contributionCents;
+      row.boughtInCents += toCents(buyIn);
+      totals.set(playerId, row);
+    }
+  }
+
+  return [...totals]
+    .sort(([, a], [, b]) => b.cents - a.cents || a.playerName.localeCompare(b.playerName))
+    .map(([playerId, row]) => ({
+      playerId,
+      playerName: row.playerName,
+      amount: fromCents(row.cents),
+      boughtIn: fromCents(row.boughtInCents),
+    }));
 }
 
 /** First, second and third prize in cents. First takes whatever rounding leaves over. */
@@ -206,5 +244,6 @@ export function computePoolStanding(
     minNights,
     ranked: qualified.map((p, i) => toRow(p, awards[i].place, awards[i].cents)),
     short: players.filter((p) => p.nights < minNights).map((p) => toRow(p, null, 0)),
+    contributions: contributors(nights, terms),
   };
 }

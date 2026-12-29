@@ -10,6 +10,11 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 
 ## [Unreleased]
 
+### 2026-12-29 — Who put it in the pool
+
+- The prize pool card lists what each player has put in over the year, rebuys included, with the buy-ins
+  it comes from. Everyone who paid is there, so the list adds up to the pool.
+
 ### 2026-12-29 — A season decided by points
 
 - **A season can be decided by points instead of money.** First earns a point for every player at the

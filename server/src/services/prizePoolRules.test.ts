@@ -82,6 +82,24 @@ describe('computePoolStanding', () => {
     expect([...standing.ranked, ...standing.short].map((r) => r.playerName)).toEqual(['Ana']);
   });
 
+  it('adds up what each player put in over the year, whoever has left included', () => {
+    const { total, contributions } = computePoolStanding(
+      [
+        night([entry('Bo'), entry('Ana'), entry('Gone', 0, { buyIn: 20, isActive: false })]),
+        night([entry('Ana', 0, { buyIn: 12.5 })]),
+      ],
+      terms()
+    );
+
+    // Ana and Gone paid for four each; the name breaks the tie.
+    expect(contributions).toEqual([
+      { playerId: 'ana', playerName: 'Ana', amount: 2, boughtIn: 17.5 },
+      { playerId: 'gone', playerName: 'Gone', amount: 2, boughtIn: 20 },
+      { playerId: 'bo', playerName: 'Bo', amount: 0.5, boughtIn: 5 },
+    ]);
+    expect(contributions.reduce((sum, c) => sum + c.amount, 0)).toBe(total);
+  });
+
   it('pays 50/30/20', () => {
     const standing = computePoolStanding([night([...three, filler(4)])], terms({ contribution: 12.5 }));
 
@@ -202,6 +220,7 @@ describe('computePoolStanding', () => {
   it('handles a pool with no nights', () => {
     expect(computePoolStanding([], terms())).toEqual({
       scoring: 'MONEY', total: 0, prizeMoney: 0, unassigned: 0, nights: 0, minNights: 1, ranked: [], short: [],
+      contributions: [],
     });
   });
 });

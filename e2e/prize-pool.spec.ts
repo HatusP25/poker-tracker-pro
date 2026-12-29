@@ -121,6 +121,8 @@ test('a pool set up in Settings appears on Standings', async ({ page, request })
   // Two buy-ins at $0.50, half of it to the leader.
   await expect(card).toContainText('$1.00');
   await expect(card.getByRole('listitem').first()).toContainText(/1.*Ana.*\+\$5.*\$0\.50/);
+  const putIn = card.getByRole('list', { name: 'Who put it in' }).getByRole('listitem');
+  await expect(putIn).toHaveText([/Ana.*\$5 in.*\$0\.50/, /Luis.*\$5 in.*\$0\.50/]);
   await expect(card).toContainText('Needs 1 of 1 night');
   await expect(card).not.toContainText('of 1 nights');
   await expect(card).toContainText('$0.20 unassigned');
