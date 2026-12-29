@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { formatMoney } from '@/lib/viz';
+import { formatPoints } from '@/lib/seasonPoints';
 import { dayOf, firstName, personaCopy, plural, standing } from '@/lib/wrapped/copy';
 import { missedWinners } from '@/lib/wrapped/facts';
 import type { PersonalSlideId } from '@/lib/wrapped/slides';
@@ -79,7 +80,9 @@ const Year = () => {
         </Shout>
         <Rise at={0.9} className="wr-say">
           <Count at={1} seconds={7} value={me!.profit} format={(v) => money(v, true)} className="wr-strong" />
-          {`, good for ${standing(me!.rank, data.players)}`}
+          {data.scoring === 'POINTS'
+            ? `, but it’s the ${formatPoints(me!.points ?? 0)} that count: ${standing(me!.rank, data.players)}`
+            : `, good for ${standing(me!.rank, data.players)}`}
         </Rise>
         {me!.profit < 0 && me!.nights >= 3 && (
           <Rise at={5} className="wr-say">
@@ -181,6 +184,7 @@ const Card = () => {
                 currency: getCurrencySymbol(data.group.currency),
                 persona: persona.title,
                 rank: standing(me!.rank, data.players),
+                points: me!.points,
                 nights: `${me!.nights} of ${data.totals.nights}`,
                 profit: me!.profit,
                 bestNight: me!.bestNight?.value ?? null,

@@ -29,7 +29,7 @@ const year = (
     playerId: id, name: id, nickname: null,
     rank: ids.findIndex((o) => sum(results[o]) === sum(results[id])) + 1,
     nights: results[id].filter((r) => r !== null).length,
-    wins: 0, losses: 0, profit: sum(results[id]), rebuys: rebuys[id] ?? 0,
+    wins: 0, losses: 0, profit: sum(results[id]), points: null, rebuys: rebuys[id] ?? 0,
     longestWinStreak: 0, longestLossStreak: 0, results: results[id],
     bestNight: extreme(id, (a, b) => a > b, (v) => v > 0),
     worstNight: extreme(id, (a, b) => a < b, (v) => v < 0),
@@ -49,7 +49,7 @@ const year = (
       series: ids.map((playerId) => ({ playerId, totals: results[playerId].map((_, i) => sum(results[playerId].slice(0, i + 1))) })),
     },
     bestNight: null, worstNight: worst[0] ?? null, worstTies: [], hotStreak: null, coldStreak: null,
-    rivalry: null, belt: null, championId: ids[0], championIds: [ids[0]], players, ...over,
+    rivalry: null, belt: null, scoring: 'MONEY', championId: ids[0], championIds: [ids[0]], players, ...over,
   };
 };
 
@@ -84,6 +84,20 @@ describe('roasts', () => {
   it('does not spare the champion', () => {
     const d = year({ ana: [30, 20, 10], bo: [-30, -20, -10] });
     expect(chargeOf(d, 'ana')).toMatchObject({ id: 'insufferable' });
+  });
+
+  it('charges a points champion with the points, in profit or not', () => {
+    const d = year({ ana: [30, 20, 10], bo: [-25, -10, 5], caro: [-5, -10, -15] }, {
+      scoring: 'POINTS', championId: 'bo', championIds: ['bo'], worstNight: null,
+    });
+    d.players.find((p) => p.playerId === 'bo')!.points = 34;
+    // The money leader is not accused of winning anything.
+    expect(chargeOf(d, 'ana').id).not.toBe('insufferable');
+    d.players.find((p) => p.playerId === 'caro')!.profit = -40;
+    expect(chargeOf(d, 'bo')).toMatchObject({
+      id: 'insufferable',
+      line: 'Won it with 34 pts. We’re going to hear about it until we die.',
+    });
   });
 
   it('only calls it a hit and run if they got away with something', () => {

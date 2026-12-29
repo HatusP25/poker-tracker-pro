@@ -159,6 +159,7 @@ const Dashboard = () => {
         viewerId={viewerId}
         season={season}
         row={seasonLoading || points.isLoading ? undefined : viewerRow}
+        pointsFailed={points.isError}
         onPick={setPlayerId}
       />
 

@@ -189,6 +189,8 @@ export interface SessionSummary {
   streaks: StreakUpdate[];
   milestones: Milestone[];
   titles: NightTitle[];
+  /** What everyone at the table earned. Null in a money season, and for an unfinished night. */
+  points: { huntedId: string | null; players: PlayerNightPoints[] } | null;
 }
 
 export interface RankingChange {

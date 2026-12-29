@@ -37,6 +37,8 @@ interface YourCardProps {
   season: SeasonPeriod;
   /** The viewer on the current season's board; undefined while it loads. */
   row: StandingsRow | undefined;
+  /** Points decide the season and could not be loaded, so the money stands alone. */
+  pointsFailed?: boolean;
   onPick: (playerId: string | null) => void;
 }
 
@@ -75,7 +77,16 @@ const SeatPicker = ({
   </Card>
 );
 
-const YourCard = ({ groupId, currency, players, viewerId, season, row, onPick }: YourCardProps) => {
+const YourCard = ({
+  groupId,
+  currency,
+  players,
+  viewerId,
+  season,
+  row,
+  pointsFailed = false,
+  onPick,
+}: YourCardProps) => {
   const { data: me, isLoading } = usePlayerAngles(groupId, viewerId);
   const viewer = players.find((p) => p.id === viewerId) ?? null;
 
@@ -130,6 +141,7 @@ const YourCard = ({ groupId, currency, players, viewerId, season, row, onPick }:
             </span>
             <span className="text-label-sm text-muted-foreground">
               across {row.totalGames} {nightWord} · {season.label}
+              {pointsFailed && " · Points didn't load"}
             </span>
           </div>
         </div>

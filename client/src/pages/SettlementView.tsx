@@ -169,7 +169,7 @@ const SettlementView = () => {
 
       {/* Its own card on purpose: the pool is not one of the payments above. */}
       <ErrorBoundary title="The prize pool broke" description="The rest of the night is fine." retryInPlace>
-        <PrizePoolNightCard sessionId={session.id} currency={currency} />
+        <PrizePoolNightCard sessionId={session.id} entries={session.entries} currency={currency} />
       </ErrorBoundary>
 
       {results.length > 0 && (
@@ -180,7 +180,12 @@ const SettlementView = () => {
         <NightHands sessionId={session.id} currency={currency} canDelete={canEdit} />
       </ErrorBoundary>
 
-      <NightStory summary={summary} loading={summaryLoading} currency={currency} />
+      <NightStory
+        summary={summary}
+        entries={session.entries}
+        loading={summaryLoading}
+        currency={currency}
+      />
 
       <div className="flex flex-wrap gap-3">
         <Button onClick={() => navigate('/sessions')} className="flex-1">

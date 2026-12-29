@@ -20,6 +20,7 @@ import { useWrappedEnabled } from '@/hooks/useGroups';
 import { useSeasonPeriods } from '@/hooks/useSeasonScope';
 import { usePlayersByGroup } from '@/hooks/usePlayers';
 import { useGroupContext } from '@/context/GroupContext';
+import { formatChampionFigure } from '@/lib/seasonPoints';
 import { formatMoney, moneyTextClass } from '@/lib/viz';
 import { getCurrencySymbol } from '@/lib/nightMessage';
 import ShareCardButton from '@/components/share/ShareCardButton';
@@ -148,6 +149,7 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
               buildScene={() =>
                 buildSeasonCardScene({
                   period: data.period,
+                  scoring: data.scoring,
                   // Was hardcoded to "$" while Settings let the group pick EUR.
                   currency: getCurrencySymbol(currency),
                   totalSessions: data.totalSessions,
@@ -215,11 +217,11 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
                     />
                   </div>
                   <p
-                    className={`mt-2 font-display text-display-4 font-extrabold tnum sm:text-display-3 ${moneyTextClass(
-                      data.champion.value
-                    )}`}
+                    className={`mt-2 font-display text-display-4 font-extrabold tnum sm:text-display-3 ${
+                      data.scoring === 'POINTS' ? '' : moneyTextClass(data.champion.value)
+                    }`}
                   >
-                    {formatMoney(data.champion.value, { currency, signed: true })}
+                    {formatChampionFigure(data, currency)}
                   </p>
                 </>
               ) : (

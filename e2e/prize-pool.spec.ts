@@ -40,7 +40,7 @@ test('a live night shows what each player owes the pool', async ({ page, request
   await page.goto(`/live/${sessionId}`);
   const block = page.getByTestId('prize-pool-night');
   await expect(block).toContainText('Prize pool · collect $1.00 tonight');
-  await expect(block.getByRole('listitem')).toHaveText([/Ana.*1 buy-in.*\$0\.50/, /Luis.*1 buy-in.*\$0\.50/]);
+  await expect(block.getByRole('listitem')).toHaveText([/Ana.*\$5 in.*\$0\.50/, /Luis.*\$5 in.*\$0\.50/]);
 
   await page.getByRole('button', { name: 'Rebuy', exact: true }).click();
   await page.getByRole('combobox').click();
@@ -48,7 +48,7 @@ test('a live night shows what each player owes the pool', async ({ page, request
   await page.getByRole('button', { name: 'Add Rebuy' }).last().click();
 
   await expect(block).toContainText('collect $1.50 tonight');
-  await expect(block.getByRole('listitem')).toHaveText([/Ana.*2 buy-ins.*\$1\.00/, /Luis.*1 buy-in.*\$0\.50/]);
+  await expect(block.getByRole('listitem')).toHaveText([/Ana.*\$10 in.*\$1\.00/, /Luis.*\$5 in.*\$0\.50/]);
 
   await page.getByRole('button', { name: 'End Session' }).click();
   await page.getByTestId('cashout-input-Ana').fill('0');
@@ -57,7 +57,7 @@ test('a live night shows what each player owes the pool', async ({ page, request
 
   await expect(page).toHaveURL(/\/settlement$/);
   await expect(block).toContainText('Prize pool · collect $1.50 tonight');
-  await expect(block.getByRole('listitem')).toHaveText([/Ana.*2 buy-ins.*\$1\.00/, /Luis.*1 buy-in.*\$0\.50/]);
+  await expect(block.getByRole('listitem')).toHaveText([/Ana.*\$10 in.*\$1\.00/, /Luis.*\$5 in.*\$0\.50/]);
 });
 
 test('a group without a pool sees nothing new', async ({ page, request }) => {

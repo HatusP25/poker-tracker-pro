@@ -350,7 +350,12 @@ const SessionDetail = () => {
       </ErrorBoundary>
 
       {/* 5 — What it meant. */}
-      <NightStory summary={summary} loading={summaryLoading} currency={currency} />
+      <NightStory
+        summary={summary}
+        entries={session.entries}
+        loading={summaryLoading}
+        currency={currency}
+      />
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>

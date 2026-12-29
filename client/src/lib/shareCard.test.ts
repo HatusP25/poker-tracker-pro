@@ -3,6 +3,7 @@ import {
   heroSize,
   buildNightCardScene,
   buildBeltCardScene,
+  buildPersonalCardScene,
   buildSeasonCardScene,
   type Scene,
   type NightCardInput,
@@ -296,6 +297,14 @@ describe('buildSeasonCardScene', () => {
     expect(t).toContain('Champion');
   });
 
+  it('prints a points champion in points and leaves the money to the best night', () => {
+    const t = texts(buildSeasonCardScene({ ...season, scoring: 'POINTS' }));
+
+    expect(t).toContain('Lucho  86 pts');
+    expect(t).toContain('Lucho  +$45');
+    expect(texts(buildSeasonCardScene(season))).toContain('Lucho  +$86');
+  });
+
   it('is shorter when there is less to say', () => {
     const full = buildSeasonCardScene(season);
     const sparse = buildSeasonCardScene({
@@ -311,5 +320,17 @@ describe('buildSeasonCardScene', () => {
 
   it('keeps every element inside the card', () => {
     expect(withinBounds(buildSeasonCardScene(season))).toBe(true);
+  });
+});
+
+describe('buildPersonalCardScene', () => {
+  const card = {
+    name: 'Ana', period: '2026', groupName: 'Friday', currency: '$', persona: 'The Rock',
+    rank: '2nd of 8', nights: '9 of 11', profit: -12,
+  };
+
+  it('puts the points beside the place they earned, only when points decide', () => {
+    expect(texts(buildPersonalCardScene({ ...card, points: 30.5 }))).toContain('30.5 pts');
+    expect(texts(buildPersonalCardScene(card)).join(' ')).not.toMatch(/pts|Points/);
   });
 });

@@ -6,7 +6,7 @@ import { firstName, ordinal, personaCopy, plural } from './copy';
 
 const player = (playerId: string, rank: number, over: Partial<WrappedPlayer> = {}): WrappedPlayer => ({
   playerId, name: playerId.toUpperCase(), nickname: null, rank, nights: 4, wins: 2, losses: 2,
-  profit: 30 - rank * 10, rebuys: 1, longestWinStreak: 1, longestLossStreak: 1,
+  profit: 30 - rank * 10, points: null, rebuys: 1, longestWinStreak: 1, longestLossStreak: 1,
   results: [5, -5, null, 0], bestNight: null, worstNight: null, nemesis: null, favourite: null,
   persona: { id: 'regular', value: 4 }, ...over,
 });
@@ -20,7 +20,7 @@ const data = (over: Partial<WrappedResponse> = {}): WrappedResponse => ({
   biggestPot: null, rebuyKing: null,
   race: { dates: ['2026-01-01', '2026-01-08', '2026-01-15', '2026-01-22'], series: [], leaders: ['a', 'a', 'a', 'a'], leadChanges: 0 },
   bestNight: null, worstNight: null, worstTies: [], hotStreak: null, coldStreak: null, rivalry: null, belt: null,
-  championId: 'a', championIds: ['a'], players: [player('a', 1), player('b', 2), player('c', 3)], ...over,
+  scoring: 'MONEY', championId: 'a', championIds: ['a'], players: [player('a', 1), player('b', 2), player('c', 3)], ...over,
 });
 
 const ctx = (d: WrappedResponse): ShowContext => ({

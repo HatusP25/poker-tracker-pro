@@ -5,7 +5,7 @@ import { useGSAP } from '@gsap/react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { dayOf, firstName, ordinal, plural } from '@/lib/wrapped/copy';
-import { credits, leadSince, listOf, whatIf } from '@/lib/wrapped/facts';
+import { championLine, credits, finalFigure, leadSince, listOf, richest, whatIf } from '@/lib/wrapped/facts';
 import { BAR } from '@/lib/wrapped/scenes';
 import {
   LAST_ONES, REWIND_AT, band, creditsRoll, gridTiming, lastOneTime, podiumBeats, type GroupSlideId,
@@ -279,9 +279,6 @@ const Champion = () => {
   const beats = podiumBeats(data);
   const reveal = beats[beats.length - 1].nameAt;
   const champions = data.championIds;
-  const champion = player(champions[0]);
-  const second = data.players.find((p) => p.rank > 1);
-  const clear = second ? champion.profit - second.profit : 0;
 
   // A dot per click, for anyone watching with the sound off.
   useGSAP(
@@ -323,8 +320,8 @@ const Champion = () => {
                 <Shout at={b.nameAt} until={b.nameAt + 1.6}>{listOf(b.ids.map(name))}</Shout>
                 <Rise at={b.nameAt + 0.2} until={b.nameAt + 1.6} className="wr-say">
                   {b.ids.length > 1
-                    ? `Dead level on ${money(player(b.ids[0]).profit, true)}`
-                    : money(player(b.ids[0]).profit, true)}
+                    ? `Dead level on ${finalFigure(data, player(b.ids[0]), money)}`
+                    : finalFigure(data, player(b.ids[0]), money)}
                 </Rise>
               </div>
             )}
@@ -335,11 +332,7 @@ const Champion = () => {
           {champions.length > 1 ? listOf(champions.map(name)) : 'Your champion'}
         </Shout>
         <Rise at={reveal + 1.9} className="wr-say">
-          {champions.length > 1
-            ? `Nothing between them: ${money(champion.profit, true)} each`
-            : clear > 0
-              ? `${money(champion.profit, true)}, and ${money(clear)} clear of everybody else`
-              : `${money(champion.profit, true)} over ${plural(champion.nights, 'night')}`}
+          {championLine(data, money)}
         </Rise>
       </div>
     </div>
@@ -354,8 +347,24 @@ const Flashback = ({ slide }: SlideProps) => {
   const { still } = useShow();
   const race = slide.cues[slide.cues.length - 1].at;
   const since = leadSince(data);
-  const twist = whatIf(data);
   const champion = name(data.championId!);
+  // The lines are money. In a points season they are not how the title was won.
+  const byPoints = data.scoring === 'POINTS';
+  const onPoints = byPoints ? ' on points' : '';
+  const twist = whatIf(data);
+  const rich = richest(data);
+  const ending = !byPoints
+    ? {
+        text: twist
+          ? `Erase ${dayOf(twist.date)}, though, and ${name(twist.championId)} wins the year`
+          : 'And no single night would have changed it',
+        who: twist?.championId,
+      }
+    : rich.length === 0
+      ? null
+      : rich.includes(data.championId!)
+        ? { text: `${champion} won the most money too. Greedy bastard.`, who: data.championId! }
+        : { text: `${listOf(rich.map(name))} won the most money, and it was worth fuck all`, who: rich[0] };
 
   useGSAP(
     () => {
@@ -372,10 +381,10 @@ const Flashback = ({ slide }: SlideProps) => {
   const line = !since
     ? 'Here is how it happened'
     : since.index === 0
-      ? `${champion} led from the very first night`
+      ? `${champion} led${onPoints} from the very first night`
       : since.index === last
-        ? `${champion} only took the lead on the very last night`
-        : `In front since ${dayOf(since.date)}`;
+        ? `${champion} only took the lead${onPoints} on the very last night`
+        : `In front${onPoints} since ${dayOf(since.date)}`;
 
   return (
     <div ref={ref}>
@@ -388,13 +397,18 @@ const Flashback = ({ slide }: SlideProps) => {
         <Rise at={race + 7.3} className="wr-say">
           {since && since.index < last ? 'Nobody said a word' : 'Nobody saw it coming'}
         </Rise>
-        <Rise at={race + 9} className="wr-say" style={{ color: twist ? color(twist.championId) : undefined }}>
-          {twist
-            ? `Erase ${dayOf(twist.date)}, though, and ${name(twist.championId)} wins the year`
-            : 'And no single night would have changed it'}
-        </Rise>
+        {ending && (
+          <Rise at={race + 9} className="wr-say" style={{ color: ending.who ? color(ending.who) : undefined }}>
+            {ending.text}
+          </Rise>
+        )}
       </div>
-      <RaceLines race={data.race} at={still ? 0 : race + 0.3} seconds={5.8} mark={since && since.index > 0 ? since.index : undefined} />
+      <RaceLines
+        race={data.race}
+        at={still ? 0 : race + 0.3}
+        seconds={5.8}
+        mark={!byPoints && since && since.index > 0 ? since.index : undefined}
+      />
     </div>
   );
 };
@@ -663,11 +677,16 @@ const Finale = ({ slide }: SlideProps) => {
             buildScene={() =>
               buildSeasonCardScene({
                 period: data.period.label,
+                scoring: data.scoring,
                 currency: getCurrencySymbol(data.group.currency),
                 totalSessions: data.totals.nights,
                 totalPot: data.totals.pot,
                 champion: data.championId
-                  ? { playerName: player(data.championId).name, value: player(data.championId).profit }
+                  ? {
+                      playerName: player(data.championId).name,
+                      // Null when money decides.
+                      value: player(data.championId).points ?? player(data.championId).profit,
+                    }
                   : null,
                 bestSingleNight: data.bestNight
                   ? { playerName: player(data.bestNight.playerId).name, value: data.bestNight.value }

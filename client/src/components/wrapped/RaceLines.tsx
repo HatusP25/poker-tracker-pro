@@ -28,7 +28,9 @@ interface RaceLinesProps {
 }
 
 const RaceLines = ({ race, focus, mark, at = 0.8, seconds = 9 }: RaceLinesProps) => {
-  const { color, player, money, still } = useShow();
+  const { data, color, player, money, still } = useShow();
+  // The totals are money, so in a points season the top line is not the leader.
+  const byPoints = data.scoring === 'POINTS';
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
 
@@ -163,7 +165,7 @@ const RaceLines = ({ race, focus, mark, at = 0.8, seconds = 9 }: RaceLinesProps)
 
   return (
     <div ref={box} className="wr-race" role="img" aria-label={
-      'Running totals. ' +
+      (byPoints ? 'Running money totals, which do not decide this season. ' : 'Running totals. ') +
       race.series
         .map((s) => `${player(s.playerId).name} ${money(s.totals[s.totals.length - 1], true)}`)
         .join(', ')
@@ -190,6 +192,7 @@ const RaceLines = ({ race, focus, mark, at = 0.8, seconds = 9 }: RaceLinesProps)
             <span className="wr-race-value" data-value />
           </div>
         ))}
+      {byPoints && <p className="wr-race-note" aria-hidden>Money, not points</p>}
       <p data-date className="wr-race-date" aria-hidden />
     </div>
   );

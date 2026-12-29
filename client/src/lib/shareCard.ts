@@ -1,7 +1,9 @@
 import { format } from 'date-fns';
 import { parseLocalDate } from './dateUtils';
 import { CHART } from '@/components/insights/charts/chartTheme';
+import { formatPoints } from './seasonPoints';
 import type { NightMessageResult } from './nightMessage';
+import type { SeasonScoring } from '@/types';
 
 /**
  * Layout for shareable result images.
@@ -221,6 +223,8 @@ export interface SeasonCardInput {
   currency: string;
   totalSessions: number;
   totalPot: number;
+  /** What the champion's value is counted in. Money unless told otherwise. */
+  scoring?: SeasonScoring;
   champion?: { playerName: string; value: number } | null;
   attendanceKing?: { playerName: string; value: number } | null;
   biggestMover?: { playerName: string; positionsGained: number } | null;
@@ -233,7 +237,9 @@ export function buildSeasonCardScene(input: SeasonCardInput): Scene {
   const b = start(`${input.period} Wrapped`, `${input.totalSessions} nights · ${plain(input.totalPot, input.currency)} across the table`);
 
   if (input.champion) {
-    row(b, '👑  Champion', `${input.champion.playerName}  ${signed(input.champion.value, input.currency)}`, ACCENT);
+    const { playerName, value } = input.champion;
+    const figure = input.scoring === 'POINTS' ? formatPoints(value) : signed(value, input.currency);
+    row(b, '👑  Champion', `${playerName}  ${figure}`, ACCENT);
   }
   if (input.bestSingleNight) {
     row(b, '🔥  Best night', `${input.bestSingleNight.playerName}  ${signed(input.bestSingleNight.value, input.currency)}`, FG);
@@ -258,6 +264,8 @@ export interface PersonalCardInput {
   currency: string;
   persona: string;
   rank: string;
+  /** Set when points decided the rank. */
+  points?: number | null;
   nights: string;
   profit: number;
   bestNight?: number | null;
@@ -269,6 +277,7 @@ export function buildPersonalCardScene(input: PersonalCardInput): Scene {
   const b = start(`${input.name}'s ${input.period}`, input.groupName);
   row(b, 'Card dealt', input.persona, ACCENT);
   row(b, 'Finished', input.rank, FG);
+  if (input.points != null) row(b, 'Points', formatPoints(input.points), FG);
   row(b, 'The damage', signed(input.profit, input.currency), profitColor(input.profit));
   row(b, 'Showed up', input.nights, FG);
   if (input.bestNight) row(b, 'Best night', signed(input.bestNight, input.currency), FG);

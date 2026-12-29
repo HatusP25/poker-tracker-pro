@@ -1,9 +1,10 @@
 import { Loader2, Sparkles } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import NightPointsList from '@/components/season-points/NightPointsList';
 import RankingChangesSection from '@/components/session/RankingChangesSection';
 import SessionHighlightsSection from '@/components/session/SessionHighlightsSection';
 import StreaksSection from '@/components/session/StreaksSection';
-import type { SessionSummary } from '@/types';
+import type { SessionEntry, SessionSummary } from '@/types';
 
 /**
  * Everything the night meant, in one panel.
@@ -18,6 +19,7 @@ import type { SessionSummary } from '@/types';
 
 interface NightStoryProps {
   summary?: SessionSummary;
+  entries?: SessionEntry[];
   loading?: boolean;
   currency?: string | null;
 }
@@ -27,7 +29,7 @@ const Part = ({ children }: { children: React.ReactNode }) => (
   <div className="border-t border-border/70 pt-6 first:border-t-0 first:pt-0">{children}</div>
 );
 
-const NightStory = ({ summary, loading = false, currency }: NightStoryProps) => {
+const NightStory = ({ summary, entries = [], loading = false, currency }: NightStoryProps) => {
   if (loading) {
     return (
       <Card className="flex items-center justify-center py-14">
@@ -45,7 +47,7 @@ const NightStory = ({ summary, loading = false, currency }: NightStoryProps) => 
   const hasRuns = summary.streaks.length > 0 || summary.milestones.length > 0;
   const hasMovement = summary.rankingChanges.length > 0;
 
-  if (!hasMoments && !hasRuns && !hasMovement) return null;
+  if (!summary.points && !hasMoments && !hasRuns && !hasMovement) return null;
 
   return (
     <Card className="p-5 sm:p-6">
@@ -55,6 +57,11 @@ const NightStory = ({ summary, loading = false, currency }: NightStoryProps) => 
       </h2>
 
       <div className="mt-5 space-y-6">
+        {summary.points && (
+          <Part>
+            <NightPointsList points={summary.points.players} entries={entries} />
+          </Part>
+        )}
         {hasMoments && (
           <Part>
             <SessionHighlightsSection highlights={summary.highlights} />

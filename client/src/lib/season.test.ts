@@ -5,6 +5,7 @@ import {
   latestPlayedPeriod,
   listPeriods,
   pointsInWindow,
+  seasonCovering,
   toDateParam,
   yearWindow,
 } from './season';
@@ -131,5 +132,20 @@ describe('a season that starts before New Year', () => {
     expect(inWindow('2026-02-28T00:00:00.000Z', window)).toBe(true);
     expect(inWindow('2026-04-01T00:00:00.000Z', window)).toBe(false);
     expect(inWindow('2026-06-01T00:00:00.000Z', window)).toBe(true);
+  });
+});
+
+describe('seasonCovering', () => {
+  const winter = season('w', 'Winter', '2026-01-10', '2026-03-31');
+  const spring = season('sp', 'Spring', '2026-04-01', '2026-06-30');
+
+  it('goes by the night, both end days included', () => {
+    expect(seasonCovering('2026-03-31T00:00:00.000Z', [spring, winter])).toBe(winter);
+    expect(seasonCovering('2026-04-01T00:00:00.000Z', [spring, winter])).toBe(spring);
+  });
+
+  it('is undefined outside every season, and before they load', () => {
+    expect(seasonCovering('2026-01-09T00:00:00.000Z', [spring, winter])).toBeUndefined();
+    expect(seasonCovering('2026-04-01T00:00:00.000Z', undefined)).toBeUndefined();
   });
 });

@@ -69,6 +69,12 @@ export const seasonOf = (
   seasons: readonly Season[] | undefined
 ): Season | undefined => (seasons ?? []).find((season) => season.id === period.seasonId);
 
+/** The group's own season a night belongs to, by the night's date; undefined outside them all. */
+export const seasonCovering = (
+  date: string,
+  seasons: readonly Season[] | undefined
+): Season | undefined => (seasons ?? []).find((season) => inWindow(date, seasonWindow(season)));
+
 /** Mid-sentence: "won the 2026 season", but "won Winter Run". */
 export const periodPhrase = (period: SeasonPeriod): string =>
   period.year !== null ? `the ${period.label}` : period.label;

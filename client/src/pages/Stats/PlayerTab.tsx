@@ -264,6 +264,7 @@ const PlayerTab = () => {
           player={subject}
           balance={seasonStats.balance}
           points={seasonRow?.points}
+          pointsFailed={points.isError}
           // 0 is a player still short of the nights it takes to be ranked.
           place={seasonRow?.points != null ? seasonRow.rank || null : null}
           periodLabel={season.isAllTime ? 'Career' : season.label}

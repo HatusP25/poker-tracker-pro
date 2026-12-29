@@ -36,6 +36,8 @@ interface PlayerIdentityCardProps {
   balance: number;
   /** Set when a points season is on screen: points lead and the balance follows. */
   points?: number | null;
+  /** Points decide the season on screen and could not be loaded. */
+  pointsFailed?: boolean;
   /** Their place on that season's standings, once they are ranked. */
   place?: number | null;
   /** Which stretch the balance covers: "2027 season", "Career". */
@@ -54,6 +56,7 @@ const PlayerIdentityCard = ({
   player,
   balance,
   points = null,
+  pointsFailed = false,
   place = null,
   periodLabel,
   games,
@@ -131,6 +134,9 @@ const PlayerIdentityCard = ({
               )}
               across {games} {games === 1 ? 'night' : 'nights'}
             </p>
+            {pointsFailed && (
+              <p className="mt-1 text-label-sm text-muted-foreground">Points didn't load</p>
+            )}
           </div>
         </div>
 

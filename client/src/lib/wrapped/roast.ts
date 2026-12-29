@@ -1,5 +1,6 @@
 import type { WrappedPlayer, WrappedResponse } from '@/types';
 import { dayOf, firstName, plural, type Money } from './copy';
+import { formatPoints } from '@/lib/seasonPoints';
 import { absence, heroOrZero, nightTally } from './facts';
 
 /**
@@ -60,9 +61,10 @@ export function roasts(data: WrappedResponse, money: Money): Charge[] {
       accuse('giveaway', 92 + (lost(p) / worstLoss) * 3, 'Giving money the fuck away',
         `${money(lost(p))}, no receipt. It isn’t even tax deductible.`);
     }
-    if (data.championIds.length === 1 && is(data.championIds[0]) && p.profit > 0) {
+    const byPoints = data.scoring === 'POINTS';
+    if (data.championIds.length === 1 && is(data.championIds[0]) && (byPoints || p.profit > 0)) {
       accuse('insufferable', 90, 'Being fucking insufferable',
-        `Up ${money(p.profit)}. We’re going to hear about it until we die.`);
+        `${byPoints ? `Won it with ${formatPoints(p.points ?? 0)}` : `Up ${money(p.profit)}`}. We’re going to hear about it until we die.`);
     }
     if (data.rebuyKing && is(data.rebuyKing.playerId) && data.rebuyKing.value >= 3) {
       accuse('atm', 88, 'Refusing to go the fuck home',

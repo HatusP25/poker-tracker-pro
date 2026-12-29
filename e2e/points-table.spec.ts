@@ -144,13 +144,22 @@ test('points that cannot be loaded are not replaced by a money ranking', async (
   page,
   request,
 }) => {
-  await setup(page, request, 'POINTS');
+  const seed = await setup(page, request, 'POINTS');
   await page.route(/\/api\/stats\/seasons\//, (route) => route.fulfill({ status: 500, json: {} }));
 
   await page.goto('/stats/standings');
   await expect(page.getByRole('alert')).toContainText("The points couldn't be loaded");
   await expect(page.getByText('Champion', { exact: true })).toHaveCount(0);
 
+  // Two cards still have the money to show, so they say what is missing.
+  await page.goto(`/stats/player/${seed.players[1].id}`);
+  await expect(page.getByText("Points didn't load")).toBeVisible();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Luis' }).click();
+  await expect(page.getByText(/across 3 nights · Season 3 · Points didn't load/)).toBeVisible();
+
+  await page.goto('/stats/standings');
+  await expect(page.getByRole('alert')).toContainText("The points couldn't be loaded");
   await page.unroute(/\/api\/stats\/seasons\//);
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(champion(page)).toContainText('Luis');

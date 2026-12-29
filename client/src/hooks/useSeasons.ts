@@ -32,7 +32,6 @@ const invalidate = (queryClient: ReturnType<typeof useQueryClient>, groupId: str
   queryClient.invalidateQueries({ queryKey: ['insights'] });
   queryClient.invalidateQueries({ queryKey: ['stats'] });
   queryClient.invalidateQueries({ queryKey: ['sessions', groupId, 'prize-pools'] });
-  queryClient.invalidateQueries({ queryKey: ['session-summary'] });
 };
 
 const errorMessage = (error: any, fallback: string) =>
