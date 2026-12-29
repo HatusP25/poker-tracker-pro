@@ -417,7 +417,7 @@ only path that computes settlements and enforces zero-sum.
 | POST | `/prize-pools` | Create a pool; `{ groupId, startDate, endDate }`, optionally the settings below |
 | PATCH | `/prize-pools/:id` | Update dates or settings (the group cannot change) |
 | DELETE | `/prize-pools/:id` | Delete a pool's settings; no night is touched |
-| GET | `/prize-pools/:id/standing` | `{ total, prizeMoney, unassigned, nights, minNights, ranked, short }` |
+| GET | `/prize-pools/:id/standing` | `{ total, prizeMoney, unassigned, nights, minNights, ranked, short, contributions }` |
 | GET | `/prize-pools/sessions/:sessionId` | One night's `{ total, players }`, live or finished; `null` if no pool covers it or it is deleted |
 
 Settings and their defaults: `contribution` (0.50), `baseBuyIn` (the group's `defaultBuyIn`, copied at

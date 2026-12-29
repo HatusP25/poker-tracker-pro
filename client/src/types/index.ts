@@ -447,6 +447,14 @@ export interface PoolRow {
   prize: number;
 }
 
+/** What a player has put into the pool so far, and the buy-ins it comes from. */
+export interface PoolContributor {
+  playerId: string;
+  playerName: string;
+  amount: number;
+  boughtIn: number;
+}
+
 export interface PoolStanding {
   scoring: SeasonScoring;
   total: number;
@@ -456,6 +464,8 @@ export interface PoolStanding {
   minNights: number;
   ranked: PoolRow[];
   short: PoolRow[];
+  /** Everyone who has paid in, most first. Adds up to `total`. */
+  contributions: PoolContributor[];
 }
 
 // ---- Saved hands ----

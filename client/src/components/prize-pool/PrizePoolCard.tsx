@@ -88,6 +88,35 @@ const PoolStandingCard = ({
               </ul>
             )}
 
+            <div className="border-t pt-3">
+              <h4 id={`put-in-${pool.id}`} className="eyebrow">
+                Who put it in
+              </h4>
+              <ul
+                aria-labelledby={`put-in-${pool.id}`}
+                className="mt-2.5 grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-2"
+              >
+                {standing.contributions.map((row) => (
+                  <li
+                    key={row.playerId}
+                    className="col-span-3 grid items-baseline [grid-template-columns:subgrid]"
+                  >
+                    <span className="truncate text-label font-semibold">{row.playerName}</span>
+                    <span className="text-right text-label text-muted-foreground tnum">
+                      {formatMoney(row.boughtIn, {
+                        currency,
+                        decimals: Number.isInteger(row.boughtIn) ? 0 : 2,
+                      })}{' '}
+                      in
+                    </span>
+                    <span className="text-right font-display text-label font-bold tnum">
+                      {money(row.amount)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
             <div className="space-y-1 border-t pt-3 text-label-sm text-muted-foreground tnum">
               <p>{poolFooter(standing)}</p>
               {datesNote && <p>{datesNote}</p>}
