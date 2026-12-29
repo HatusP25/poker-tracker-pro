@@ -81,6 +81,38 @@ describe('GET /stats/groups/:groupId/wrapped', () => {
     expect((await wrapped(other.id, { seasonId: season.id })).status).toBe(400);
   });
 
+  it('keeps a season that starts before New Year out of the old year', async () => {
+    const { group, ana, beto } = await seed();
+    const last = new Date().getUTCFullYear();
+    const next = last + 1;
+    await night(group.id, `${last}-06-01`, { [ana.id]: 10, [beto.id]: -10 });
+    await night(group.id, `${last}-12-28`, { [ana.id]: -20, [beto.id]: 20 });
+    const season = await prisma.season.create({
+      data: {
+        groupId: group.id,
+        name: 'Early',
+        startDate: new Date(`${last}-12-28`),
+        endDate: new Date(`${next}-12-31T23:59:59.999Z`),
+      },
+    });
+
+    // No period given: still last year's show while last year is running.
+    for (const query of [{}, { year: last }]) {
+      const { body } = await wrapped(group.id, query);
+      expect(body.period.id).toBe(String(last));
+      expect(body.totals.nights).toBe(1);
+      expect(body.championId).toBe(ana.id);
+      expect(body.periods.map((p: { nights: number }) => p.nights)).toEqual([1, 1]);
+    }
+
+    // Every night of the next year is in the season, so that year is the season.
+    await night(group.id, `${next}-02-01`, { [ana.id]: 5, [beto.id]: -5 });
+    const { body } = await wrapped(group.id, { year: next });
+    expect(body.period).toEqual({ kind: 'season', id: season.id, label: 'Early' });
+    expect(body.totals.nights).toBe(2);
+    expect(body.periods).toHaveLength(2);
+  });
+
   it('ignores a live night and leaves deactivated players out of the cast (D-006, D-010)', async () => {
     const { group, ana, beto, cami } = await seed();
     await night(group.id, '2026-01-01', { [ana.id]: 10, [beto.id]: 10, [cami.id]: -20 });

@@ -21,6 +21,14 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
   Settings card.
 - Backups include pools. A backup without them warns that a replace restore removes the group's pools.
 
+### 2026-12-28 — A season can start before New Year
+
+- **A night counts for one season only.** Add a season in Settings that starts on 28 December and its
+  nights no longer count for the old year too: not in the standings, charts, player cards, recap or
+  Poker Wrapped.
+- Poker Wrapped still opens on the old year until New Year. Once a season covers all of a year's nights,
+  that year's Wrapped is the season's.
+
 ### 2026-12-27 — Save the big hands, and a Hand of the Night
 
 - **Save hand** appears in the live odds calculator once the river is in. Say when the money went in and,

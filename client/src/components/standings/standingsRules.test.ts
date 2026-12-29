@@ -507,3 +507,29 @@ describe('a calendar-year season', () => {
     expect(boardFor(2028).absent).toHaveLength(2);
   });
 });
+
+describe('a year cut short by the next season', () => {
+  it('leaves the new season’s opening night out of the old balance and streak', () => {
+    const early: Season = {
+      id: 's27',
+      groupId: 'g1',
+      name: '2027 season',
+      startDate: '2026-12-28T00:00:00.000Z',
+      endDate: '2027-12-31T23:59:59.999Z',
+      createdAt: '',
+      updatedAt: '',
+    };
+    const window = scopeWindow({ kind: 'year', year: 2026 }, new Date(2026, 11, 29), [early]);
+    const { rows } = buildStandings({
+      sessions: [
+        session('s1', '2026-12-20T00:00:00.000Z', { a: [100, 110] }),
+        session('s2', '2026-12-28T00:00:00.000Z', { a: [100, 50] }),
+      ],
+      players: [player('a', 'Ana')],
+      window,
+      minGames: 1,
+    });
+    expect(rows[0].balance).toBe(10);
+    expect(rows[0].currentStreak).toEqual({ type: 'win', count: 1 });
+  });
+});

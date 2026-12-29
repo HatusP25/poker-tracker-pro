@@ -12,7 +12,7 @@ Live backlog is now [/BACKLOG.md](../BACKLOG.md); high-level summary log is [/CH
 
 ## 2026-12-28 — Annual prize pool
 
-**Why** User request: something to win at the end of the season. See DECISIONS D-018.
+**Why** User request: something to win at the end of the season. See DECISIONS D-019.
 
 **What**
 - `PrizePool` model, migration `20261228120000_add_prize_pool` (creates the table, writes no rows).
@@ -36,6 +36,23 @@ into `main` or deployed.
 
 **Verification** (merged with saved hands) Server unit 459 ✓, integration 249 ✓, client 603 ✓, e2e 52 ✓,
 both typechecks and the production build ✓.
+
+---
+
+## 2026-12-28 — One night, one season
+
+**Why** The group starts its 2027 season on 28 December. A calendar year still counted every night to 31
+December, so nights in the overlap counted twice. See DECISIONS D-018.
+
+**What**
+- Server: `seasonRules` gains `isYearNight`, `sameSeason` (replaces `seasonRangeFor`), `yearEnd` and
+  `seasonEndingIn`; used by the recap, Wrapped, the night summary and `GET /stats/players/:id/stats`,
+  which now takes `year`.
+- Client: `yearWindow` takes the group's seasons. Changing a season now refreshes `['stats']` too.
+- No migration and no writes to sessions.
+
+**Verification** Server unit 423 ✓, integration 210 ✓, client 583 ✓, e2e 43 ✓ (one new), both
+typechecks ✓.
 
 ## 2026-12-27 — Saved hands and Hand of the Night
 

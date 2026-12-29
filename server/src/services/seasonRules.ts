@@ -87,17 +87,39 @@ export function findOverlap<T extends DatedRow>(
   return existing.find((s) => s.id !== candidate.id && overlaps(s, candidate)) ?? null;
 }
 
+type SeasonDates = Pick<SeasonRow, 'startDate' | 'endDate'>;
+
+const covers = (season: SeasonDates, night: Date): boolean =>
+  season.startDate <= night && night <= season.endDate;
+
 /**
- * The dates of the season a night belongs to: the group's own season if one
- * covers it, otherwise its calendar year (D-013). In UTC, like session dates.
+ * Whether a night counts for a calendar year: played in it (in UTC, like session
+ * dates) and not in a season of the group's own. A night belongs to one season,
+ * so one that opens "2027" on 28 December is no longer part of 2026 (D-018).
  */
-export function seasonRangeFor(
-  seasons: Array<Pick<SeasonRow, 'startDate' | 'endDate'>>,
-  night: Date
-): { start: Date; end: Date } {
-  const custom = seasons.find((s) => s.startDate <= night && night <= s.endDate);
-  if (custom) return { start: custom.startDate, end: custom.endDate };
-  return yearRange(night.getUTCFullYear());
+export const isYearNight = (seasons: SeasonDates[], year: number, night: Date): boolean =>
+  night.getUTCFullYear() === year && !seasons.some((s) => covers(s, night));
+
+/** Whether two nights share a season: the group's own if one covers `a`, else its calendar year. */
+export function sameSeason(seasons: SeasonDates[], a: Date, b: Date): boolean {
+  const custom = seasons.find((s) => covers(s, a));
+  return custom ? covers(custom, b) : isYearNight(seasons, a.getUTCFullYear(), b);
+}
+
+/** The last moment of a calendar year, or of the day before a season that runs over it. */
+export function yearEnd(seasons: SeasonDates[], year: number): Date {
+  const { end } = yearRange(year);
+  const next = seasons.find((s) => covers(s, end));
+  return next ? new Date(next.startDate.getTime() - 1) : end;
+}
+
+/** The last season to end in a year: what that year means once seasons cover all its nights. */
+export function seasonEndingIn<T extends SeasonDates>(seasons: T[], year: number): T | null {
+  return (
+    seasons
+      .filter((s) => s.endDate.getUTCFullYear() === year)
+      .sort((a, b) => b.endDate.getTime() - a.endDate.getTime())[0] ?? null
+  );
 }
 
 /** A calendar year as whole UTC days, inclusive of both ends. */

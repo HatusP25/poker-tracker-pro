@@ -317,7 +317,26 @@ Full design: [docs/superpowers/specs/2026-12-27-saved-hands-design.md](superpowe
 
 ---
 
-## D-018 — The prize pool is counted, not collected (2026-12-28, accepted)
+## D-018 — A night belongs to one season (2026-12-28, accepted)
+
+**Context:** The group starts 2027 on 28 December 2026. D-013 made that the current season, but the
+calendar year still counted every night to 31 December, so one night could decide two seasons.
+
+**Decision:** A calendar year leaves out nights a group-defined season covers, everywhere it is totalled.
+Its streaks and belt stop the day before a season that runs over New Year. When seasons cover all of a
+year's nights, that year's recap and Wrapped are the season that ends in it.
+
+**Alternatives rejected:** also defining a season for the old year (Wrapped and the recap still offer the
+plain year); storing a season on each session (writes to history, against D-004).
+
+**Consequences:** Refines D-013. Adding or removing a season changes the year's totals at once. New
+queries for a year must use `isYearNight` (server) or `yearWindow` with the group's seasons (client).
+
+Full design: [docs/superpowers/specs/2026-12-28-one-night-one-season-design.md](superpowers/specs/2026-12-28-one-night-one-season-design.md).
+
+---
+
+## D-019 — The prize pool is counted, not collected (2026-12-28, accepted)
 
 **Context:** The owner wants the 2027 season to end with something to win: every buy-in adds $0.50 to a
 pool that buys a trophy and pays first, second and third.

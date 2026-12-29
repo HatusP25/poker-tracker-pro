@@ -1,16 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
 import { statsApi } from '@/lib/api';
-import { toDateParam, type DateWindow } from '@/lib/season';
+import { toDateParam, type SeasonPeriod } from '@/lib/season';
 import type { LeaderboardTimeframe } from '@/types';
 
-/** Career figures, or one season's when given its window. */
-export const usePlayerStats = (playerId: string, window?: DateWindow) => {
-  const from = toDateParam(window?.start ?? null);
-  const to = toDateParam(window?.end ?? null);
+/**
+ * Career figures, or one season's. A calendar year goes by name, because the
+ * server leaves out the nights another season covers; dates alone could not say so.
+ */
+export const usePlayerStats = (
+  playerId: string,
+  period?: Pick<SeasonPeriod, 'window' | 'year'>
+) => {
+  const year = period?.year ?? undefined;
+  const from = year ? undefined : toDateParam(period?.window.start ?? null);
+  const to = year ? undefined : toDateParam(period?.window.end ?? null);
   return useQuery({
-    queryKey: ['stats', 'player', playerId, from, to],
+    queryKey: ['stats', 'player', playerId, from, to, year],
     queryFn: async () => {
-      const response = await statsApi.getPlayerStats(playerId, { from, to });
+      const response = await statsApi.getPlayerStats(playerId, { from, to, year });
       return response.data;
     },
     enabled: !!playerId,

@@ -98,7 +98,7 @@ const PlayerTab = () => {
   // Career stats feed the streak, the fine print and the export; the season's
   // feed everything the race is about.
   const { data: stats, isLoading: statsLoading } = usePlayerStats(id ?? '');
-  const { data: seasonStats } = usePlayerStats(id ?? '', season.window);
+  const { data: seasonStats } = usePlayerStats(id ?? '', season);
   const { data: player } = usePlayer(id ?? '');
   const { data: trend, isLoading: trendLoading } = usePlayerPerformanceTrend(id ?? '');
   const { data: sessions } = useSessionsByGroup(groupId);

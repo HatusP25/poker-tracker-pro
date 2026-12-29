@@ -341,3 +341,61 @@ describe('a new season starts over', () => {
     expect((await stats('?from=nope&to=2027-12-31')).status).toBe(400);
   });
 });
+
+describe('a season that starts before New Year', () => {
+  /** Dave wins 2026. Ana's huge night on 28 December opens the 2027 season. */
+  async function earlyStart() {
+    const { group, ana, dave } = await seedGroup();
+    await night(group.id, '2026-06-01', dave.id, ana.id, 10);
+    await night(group.id, '2026-12-27', dave.id, ana.id, 5);
+    const opener = await night(group.id, '2026-12-28', ana.id, dave.id, 20);
+    const season = await makeSeason(group.id, '2027 season', '2026-12-28', '2027-12-31');
+    return { group, ana, dave, opener, seasonId: season.body.id as string };
+  }
+  const get = async (path: string) => (await request(app).get(`/api/stats${path}`)).body;
+
+  it('counts the opening night for the new season only', async () => {
+    const { group, seasonId } = await earlyStart();
+    expect(await get(`/groups/${group.id}/season?year=2026`)).toMatchObject({
+      totalSessions: 2,
+      champion: { playerName: 'Dave' },
+    });
+    expect(await get(`/groups/${group.id}/season?seasonId=${seasonId}`)).toMatchObject({
+      totalSessions: 1,
+      champion: { playerName: 'Ana' },
+    });
+  });
+
+  it('gives the season for a year whose nights are all in it', async () => {
+    const { group, ana, dave } = await earlyStart();
+    await night(group.id, '2027-05-01', ana.id, dave.id);
+    expect(await get(`/groups/${group.id}/season?year=2027`)).toMatchObject({
+      period: '2027 season',
+      totalSessions: 2,
+    });
+  });
+
+  it('splits a player’s figures the same way', async () => {
+    const { ana } = await earlyStart();
+    expect(await get(`/players/${ana.id}/stats?year=2026`)).toMatchObject({
+      totalGames: 2,
+      balance: -15,
+    });
+    expect((await request(app).get(`/api/stats/players/${ana.id}/stats?year=x`)).status).toBe(400);
+  });
+
+  it('ranks the opening night from zero, and a year without the season inside it', async () => {
+    const { group, ana, dave, opener } = await earlyStart();
+    const rank = async (sessionId: string) =>
+      (await get(`/sessions/${sessionId}/summary?groupId=${group.id}`)).rankingChanges.find(
+        (c: any) => c.playerId === ana.id
+      );
+    expect(await rank(opener.id)).toMatchObject({ oldRank: 0, newRank: 1 });
+
+    // Ana's +20 in spring must not carry her in the rest of 2025.
+    await makeSeason(group.id, 'Spring', '2025-03-01', '2025-05-31');
+    await night(group.id, '2025-04-01', ana.id, dave.id, 20);
+    const summer = await night(group.id, '2025-07-01', dave.id, ana.id, 5);
+    expect(await rank(summer.id)).toMatchObject({ oldRank: 0, newRank: 2 });
+  });
+});

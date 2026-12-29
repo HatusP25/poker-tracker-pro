@@ -120,7 +120,8 @@ const SeasonManager = ({ groupId, canEdit }: SeasonManagerProps) => {
               Add season
             </Button>
             <p className="text-xs text-muted-foreground">
-              Both dates are included. Seasons can't overlap — a night has to belong to just one.
+              Both dates are included. Seasons can't overlap — a night has to belong to just one. Nights in a season
+              here don't count for their calendar year.
             </p>
           </div>
         )}
