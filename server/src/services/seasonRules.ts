@@ -138,6 +138,10 @@ export function seasonEndingIn<T extends SeasonDates>(seasons: T[], year: number
   );
 }
 
+/** Whether a season's last day is behind us. Until then it has no Wrapped (D-021). */
+export const isOver = (season: Pick<SeasonDates, 'endDate'>, now: Date = new Date()): boolean =>
+  season.endDate < now;
+
 /** A calendar year as whole UTC days, inclusive of both ends. */
 export const yearRange = (year: number): { start: Date; end: Date } =>
   normaliseRange(`${year}-01-01`, `${year}-12-31`);

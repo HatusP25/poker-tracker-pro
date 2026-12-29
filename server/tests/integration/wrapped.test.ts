@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import request from 'supertest';
 import app from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
@@ -102,11 +102,23 @@ describe('GET /stats/groups/:groupId/wrapped', () => {
       expect(body.period.id).toBe(String(last));
       expect(body.totals.nights).toBe(1);
       expect(body.championId).toBe(ana.id);
-      expect(body.periods.map((p: { nights: number }) => p.nights)).toEqual([1, 1]);
+      expect(body.periods.map((p: { id: string }) => p.id)).toEqual([String(last)]);
     }
 
-    // Every night of the next year is in the season, so that year is the season.
+    // Every night of the next year is in the season, so that year is the season,
+    // and neither has a Wrapped until the season's last day is over (D-021).
     await night(group.id, `${next}-02-01`, { [ana.id]: 5, [beto.id]: -5 });
+    for (const query of [{ year: next }, { seasonId: season.id }]) {
+      const res = await wrapped(group.id, query);
+      expect(res.status).toBe(400);
+      expect(res.body.message).toContain('Early isn’t over');
+    }
+
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${next + 1}-01-01T00:00:01Z`) });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    expect((await wrapped(group.id)).body.period.id).toBe(season.id);
     const { body } = await wrapped(group.id, { year: next });
     expect(body.period).toEqual({ kind: 'season', id: season.id, label: 'Early' });
     expect(body.totals.nights).toBe(2);

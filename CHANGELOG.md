@@ -21,6 +21,8 @@ prod), so entries are dated rather than versioned. Add an entry whenever somethi
 - Existing seasons stay by money until someone switches them in Settings. A new season copies the latest
   one's choice.
 - When the seasons or the points can't be loaded, pages say so instead of ranking by money.
+- **A season's Poker Wrapped stays shut until the season is over.** That covers the show, its links and the
+  recap on Insights, which stay on the last finished season. Calendar years work as before.
 - Long names no longer hide the amounts on a phone or run off the shared images.
 - After an update, phones get the new version the next time they open the app, not up to a day later.
 - Restoring a backup from before this in replace mode warns that its seasons go back to money.

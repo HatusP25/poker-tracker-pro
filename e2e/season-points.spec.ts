@@ -95,7 +95,10 @@ test('the leader is hunted on the eleventh night, and one leader is named afterw
   );
 
   await nav(page, 'Insights');
-  await expect(page.getByText('Champion of Season 3').locator('..')).toContainText(/Ana.*30 pts/);
+  // A season still being played has no Wrapped (D-021).
+  await expect(page.getByText("Season 3 isn't over")).toBeVisible();
+  await expect(page.getByText(/^Champion of/)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Play the show' })).toHaveCount(0);
 
   // The same night, opened from the archive.
   await page.goto(`/sessions/${night.id}`);
@@ -117,7 +120,6 @@ test('a money season shows none of it', async ({ page, request }) => {
   await expect(page.getByTestId('night-points')).toHaveCount(0);
 
   await nav(page, 'Insights');
-  await expect(page.getByText('Champion of Season 3').locator('..')).toContainText(/Luis.*\+\$140/);
   await expect(page.getByText(/\d pts/)).toHaveCount(0);
 });
 
@@ -199,6 +201,12 @@ test('Wrapped crowns the points champion and never claims the money would have',
     data: { wrappedEnabled: true },
   });
   expect(released.ok()).toBeTruthy();
+
+  // Nobody sees the show while the season is on, not even by its link.
+  await page.goto(`/wrapped/${seed.groupId}?season=${seed.season.id}`);
+  await expect(page.getByText('Season 3 isn’t over. Its Wrapped comes out when it ends.')).toBeVisible();
+  const ended = await request.patch(`/api/seasons/${seed.season.id}`, { data: { endDate: isoDay(-2) } });
+  expect(ended.ok(), await ended.text()).toBeTruthy();
 
   const slide = (id: string) => page.locator(`.wr-slide:not(.is-leaving)[data-slide="${id}"]`);
   const playTo = async (id: string) => {

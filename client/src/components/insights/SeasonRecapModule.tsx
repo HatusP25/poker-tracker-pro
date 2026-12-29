@@ -22,6 +22,7 @@ import { usePlayersByGroup } from '@/hooks/usePlayers';
 import { useGroupContext } from '@/context/GroupContext';
 import { formatChampionFigure } from '@/lib/seasonPoints';
 import { formatMoney, moneyTextClass } from '@/lib/viz';
+import { isOver, latestPlayedPeriod, runningSeasonOfYear, wrappablePeriods } from '@/lib/season';
 import { getCurrencySymbol } from '@/lib/nightMessage';
 import ShareCardButton from '@/components/share/ShareCardButton';
 import { buildSeasonCardScene } from '@/lib/shareCard';
@@ -101,8 +102,9 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
   const {
     seasons = [],
+    periods,
+    sessions,
     current,
-    lastPlayed,
     isLoading: seasonsLoading,
     seasonsFailed,
   } = useSeasonPeriods(groupId);
@@ -116,17 +118,24 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
   // did before seasons existed.
   //
   // Untouched, it opens on the newest season with a night in it: in January
-  // that is still last year's story, until the new season has one to tell.
+  // that is still last year's story, until the new season has one to tell. A
+  // season of the group's own has none until it is over (D-021).
   const [picked, setPicked] = useState<string | null>(null);
-  const selection = picked ?? (lastPlayed ?? current).value;
+  const wrappable = wrappablePeriods(periods, seasons);
+  const selection = picked ?? (latestPlayedPeriod(wrappable, sessions) ?? current).value;
   const seasonId = selection.startsWith('season:') ? selection.slice(7) : null;
   const year = selection.startsWith('year:') ? parseInt(selection.slice(5)) : currentYear;
 
+  const running = seasonId
+    ? seasons.find((s) => s.id === seasonId && !isOver(s))
+    : runningSeasonOfYear(year, periods, seasons);
+  const finishedSeasons = seasons.filter((s) => isOver(s));
+
   const yearRecap = useSeasonRecap(
     groupId,
-    seasonsLoading || seasonsFailed || seasonId ? null : year
+    seasonsLoading || seasonsFailed || running || seasonId ? null : year
   );
-  const seasonRecap = useSeasonRecapForSeason(groupId, seasonId);
+  const seasonRecap = useSeasonRecapForSeason(groupId, running ? null : seasonId);
   const { data, isLoading } = seasonId ? seasonRecap : yearRecap;
 
   const named = (id: string, name: string): Player | { id: string; name: string } =>
@@ -175,13 +184,13 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
           )}
           <Select value={selection} onValueChange={setPicked}>
             <SelectTrigger aria-label="Period" className="h-9 w-[150px]">
-              <SelectValue />
+              <SelectValue placeholder="Pick one" />
             </SelectTrigger>
             <SelectContent>
-              {seasons.length > 0 && (
+              {finishedSeasons.length > 0 && (
                 <SelectGroup>
                   <SelectLabel>Seasons</SelectLabel>
-                  {seasons.map((s) => (
+                  {finishedSeasons.map((s) => (
                     <SelectItem key={s.id} value={`season:${s.id}`}>
                       {s.name}
                     </SelectItem>
@@ -190,7 +199,7 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
               )}
               <SelectGroup>
                 <SelectLabel>Years</SelectLabel>
-                {years.map((y) => (
+                {years.filter((y) => !runningSeasonOfYear(y, periods, seasons)).map((y) => (
                   <SelectItem key={y} value={`year:${y}`}>
                     {String(y)}
                   </SelectItem>
@@ -210,6 +219,14 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
             icon={Crown}
             title="No recap without the seasons"
             description="They didn't load, so there is no telling who the champion is."
+          />
+        </Card>
+      ) : running ? (
+        <Card>
+          <EmptyState
+            icon={Crown}
+            title={`${running.name} isn't over`}
+            description="Its Wrapped comes out when the season ends."
           />
         </Card>
       ) : !data || data.totalSessions === 0 ? (

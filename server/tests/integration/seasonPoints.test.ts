@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import app from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
@@ -9,6 +9,15 @@ import { prisma } from '../../src/lib/prisma';
  */
 
 const LEAGUE = { startDate: '2027-01-01', endDate: '2027-12-31' };
+
+// The league is over, or it would have no Wrapped to compare (D-021).
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2028-01-05') });
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
+
 type Ids = Record<'ana' | 'bo' | 'cleo', string>;
 
 async function seedGroup() {

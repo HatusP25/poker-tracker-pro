@@ -208,14 +208,12 @@ test('correcting an old night names one new champion everywhere, without a reloa
   const wrong = await record(-7, [90, 110, 100]);
   for (const day of [-6, -5, -4]) await record(day, [110, 100, 90]);
 
-  const recapChampion = page.getByText('Champion of Season 3').locator('..');
   const namesEverywhere = async (name: string, points: string) => {
     await nav(page, 'Stats');
     await expect(champion(page)).toContainText(name);
     await expect(champion(page)).toContainText(points);
     await nav(page, 'Insights');
-    await expect(recapChampion).toContainText(name);
-    await expect(recapChampion).toContainText(points);
+    await expect(page.getByText(NAMES_A_LEADER)).toContainText(name);
   };
 
   await page.goto('/');
@@ -368,18 +366,17 @@ test('what another phone changed counts on the next page, without a reload', asy
   await expect(page.getByText(/4 nights · ranked by points/)).toBeVisible();
 });
 
-test('the race and the recap name the same leader after another phone adds a night', async ({
-  page,
-  request,
-}) => {
+test('the recap follows a night another phone adds to a finished season', async ({ page, request }) => {
   const seed = await setup(page, request, 'POINTS');
-  const recap = page.getByText(/^Champion of/).locator('..');
+  const seasons = await (await request.get(`/api/seasons/groups/${seed.groupId}/seasons`)).json();
+  const ended = await request.patch(`/api/seasons/${seasons[0].id}`, { data: { endDate: isoDay(-2) } });
+  expect(ended.ok(), await ended.text()).toBeTruthy();
+  const recap = page.getByText('Champion of Season 3').locator('..');
   await page.goto('/insights');
   await expect(recap).toContainText('Luis');
   await nav(page, 'Dashboard');
 
-  // Another phone adds three nights that put Ana in front.
-  for (const day of [-2, -1, 0]) {
+  for (const day of [-4, -3, -2]) {
     await seed.post('/api/sessions', {
       groupId: seed.groupId,
       date: isoDay(day),
@@ -388,6 +385,5 @@ test('the race and the recap name the same leader after another phone adds a nig
   }
 
   await nav(page, 'Insights');
-  await expect(page.getByText(NAMES_A_LEADER)).toContainText('Ana');
   await expect(recap).toContainText('Ana');
 });

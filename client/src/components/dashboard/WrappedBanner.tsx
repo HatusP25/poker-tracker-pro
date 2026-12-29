@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { Play } from 'lucide-react';
 import { useWrappedEnabled } from '@/hooks/useGroups';
 import { useSeasonRecap } from '@/hooks/useInsights';
+import { useSeasonPeriods } from '@/hooks/useSeasonScope';
+import { runningSeasonOfYear } from '@/lib/season';
 import { wrappedYear } from '@/lib/wrapped/season';
 
 /**
@@ -10,7 +12,12 @@ import { wrappedYear } from '@/lib/wrapped/season';
  */
 const WrappedBanner = ({ groupId }: { groupId: string }) => {
   const released = useWrappedEnabled(groupId);
-  const year = released ? wrappedYear(new Date()) : null;
+  const { periods, seasons, isLoading, seasonsFailed } = useSeasonPeriods(groupId);
+  const holidayYear = released && !isLoading && !seasonsFailed ? wrappedYear(new Date()) : null;
+  const year =
+    holidayYear !== null && !runningSeasonOfYear(holidayYear, periods, seasons)
+      ? holidayYear
+      : null;
   const { data } = useSeasonRecap(year === null ? '' : groupId, year ?? 0);
   if (year === null || !data?.totalSessions) return null;
 

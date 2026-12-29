@@ -381,3 +381,22 @@ is worth more than a small one. Correcting, adding or deleting an old night reco
 so later hunt points can move. Switching a season recounts all of it, and switching back restores the money
 ranking. Deactivating a player hides them and moves nobody else's points. Money, settlements, The Belt,
 records, rivalries and streaks never see points.
+
+---
+
+## D-021 — A season has no Wrapped until it is over (2026-12-29, accepted)
+
+**Context:** After the 2027 season's first night, Wrapped on Insights opened on it and crowned a champion.
+The owner wants only 2026 there for now.
+
+**Decision:** A group-defined season gets its show, its links and its Insights recap once its last day is
+over. Until then the server refuses the show, preview included, and the pickers leave the season out. The
+release switch (D-016) still applies on top.
+
+**Alternatives rejected:** a release switch per season (one more thing to remember every year).
+
+**Consequences:** Calendar years without a season keep working as before, open while they run. Moving a
+season's last day into the past opens its Wrapped at once. Standings, the Race for #1 and the recap
+endpoint still follow the running season.
+
+---

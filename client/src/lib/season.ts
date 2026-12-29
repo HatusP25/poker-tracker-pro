@@ -148,6 +148,40 @@ export const latestPlayedPeriod = (
 ): SeasonPeriod | undefined =>
   periods.find((p) => (sessions ?? []).some((s) => isPlayed(s) && inWindow(s.date, p.window)));
 
+/** Whether a season's last day is behind the viewer. */
+export const isOver = (season: Pick<Season, 'endDate' | 'startDate'>, now = new Date()): boolean =>
+  seasonWindow(season).end!.getTime() < now.getTime();
+
+/**
+ * What Poker Wrapped may look back on: a season of the group's own only once it
+ * is over (D-021), and any calendar year with nights of its own.
+ */
+export const wrappablePeriods = (
+  periods: readonly SeasonPeriod[],
+  seasons: readonly Season[] | undefined,
+  now: Date = new Date()
+): SeasonPeriod[] =>
+  periods.filter((period) => {
+    const season = seasonOf(period, seasons);
+    return !season || isOver(season, now);
+  });
+
+/**
+ * The season still being played that a year stands for, once that season has
+ * taken all the year's nights. That year has no Wrapped yet either.
+ */
+export const runningSeasonOfYear = (
+  year: number,
+  periods: readonly SeasonPeriod[],
+  seasons: readonly Season[] | undefined,
+  now: Date = new Date()
+): Season | undefined =>
+  periods.some((p) => p.year === year)
+    ? undefined
+    : (seasons ?? []).find(
+        (s) => parseLocalDate(s.endDate).getFullYear() === year && !isOver(s, now)
+      );
+
 /** A player's nights inside the window, with the running total restarted at zero. */
 export function pointsInWindow<
   T extends { date: string; sessionProfit: number; cumulativeProfit: number },

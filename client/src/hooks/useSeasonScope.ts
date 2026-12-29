@@ -28,6 +28,7 @@ export const useSeasonPeriods = (groupId: string) => {
   return {
     ...derived,
     seasons,
+    sessions,
     isLoading: (!!groupId && query.isPending) || sessionsLoading,
     /**
      * The seasons never arrived; ones already in the cache still count. Every

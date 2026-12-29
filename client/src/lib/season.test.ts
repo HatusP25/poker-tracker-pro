@@ -3,6 +3,8 @@ import {
   currentPeriod,
   inWindow,
   latestPlayedPeriod,
+  runningSeasonOfYear,
+  wrappablePeriods,
   listPeriods,
   pointsInWindow,
   seasonCovering,
@@ -84,6 +86,28 @@ describe('latestPlayedPeriod', () => {
     expect(pick([...old, night('2027-01-02', { status: 'IN_PROGRESS' })])).toBe('year:2026');
     expect(pick([...old, night('2027-01-02')])).toBe('year:2027');
     expect(pick([])).toBeUndefined();
+  });
+});
+
+describe('what Poker Wrapped may look back on', () => {
+  const next = season('s1', 'The Second Year', '2026-12-28', '2027-12-31');
+  const nights = [night('2026-05-01'), night('2026-12-28'), night('2027-03-01')];
+  const at = (now: Date) => {
+    const periods = listPeriods([next], nights, now);
+    return {
+      periods: wrappablePeriods(periods, [next], now).map((p) => p.value),
+      waiting: [2026, 2027].map((y) => runningSeasonOfYear(y, periods, [next], now)?.name),
+    };
+  };
+
+  it('leaves out a season until its last day is over, and the year it stands for', () => {
+    expect(at(new Date(2026, 11, 29))).toEqual({
+      periods: ['year:2026'],
+      waiting: [undefined, 'The Second Year'],
+    });
+    expect(at(new Date(2027, 11, 31, 23, 59)).periods).toEqual(['year:2026']);
+    expect(at(new Date(2028, 0, 1)).periods).toContain('season:s1');
+    expect(at(new Date(2028, 0, 1)).waiting).toEqual([undefined, undefined]);
   });
 });
 
