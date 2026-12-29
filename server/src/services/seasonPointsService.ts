@@ -48,6 +48,19 @@ const toPointsNight = ({ id, date, createdAt, entries }: PointsSession): PointsN
 export const countPoints = (sessions: PointsSession[]): SeasonPoints =>
   computeSeasonPoints(sessions.map(toPointsNight));
 
+/** `countPoints` for nights already turned into rows, under the same conditions. */
+export const countRowPoints = (
+  rows: { id: string; date: string; createdAt: string; entries: PointsNightRow['entries'] }[]
+): SeasonPoints =>
+  computeSeasonPoints(
+    rows.map(({ id, date, createdAt, entries }) => ({
+      sessionId: id,
+      date: new Date(date),
+      createdAt: new Date(createdAt),
+      entries,
+    }))
+  );
+
 export class SeasonPointsService {
   /** Counted whatever the season's scoring; the caller decides whether it matters. */
   async forSeason(season: {

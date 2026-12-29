@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { refreshResults } from '@/hooks/refreshResults';
 import { sessionsApi } from '@/lib/api';
 
 export const useSessionsByGroup = (groupId: string, limit?: number) => {
@@ -39,8 +40,7 @@ export const useCreateSession = () => {
       entries: Array<{ playerId: string; buyIn: number; cashOut: number }>;
     }) => sessionsApi.create(data),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['sessions', variables.groupId] });
-      queryClient.invalidateQueries({ queryKey: ['stats'] });
+      refreshResults(queryClient);
       queryClient.invalidateQueries({ queryKey: ['players'] });
       toast.success('Session created successfully');
     },
@@ -68,11 +68,8 @@ export const useUpdateSession = () => {
         photoUrls?: string[];
       };
     }) => sessionsApi.update(id, data),
-    onSuccess: (response) => {
-      const session = response.data;
-      queryClient.invalidateQueries({ queryKey: ['sessions', session.groupId] });
-      queryClient.invalidateQueries({ queryKey: ['sessions', session.id] });
-      queryClient.invalidateQueries({ queryKey: ['stats'] });
+    onSuccess: () => {
+      refreshResults(queryClient);
       toast.success('Session updated successfully');
     },
     onError: () => {
@@ -87,8 +84,7 @@ export const useDeleteSession = () => {
   return useMutation({
     mutationFn: (id: string) => sessionsApi.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['sessions'] });
-      queryClient.invalidateQueries({ queryKey: ['stats'] });
+      refreshResults(queryClient);
       queryClient.invalidateQueries({ queryKey: ['players'] });
       toast.success('Session moved to trash');
     },
@@ -129,8 +125,7 @@ export const useRestoreSession = () => {
   return useMutation({
     mutationFn: (id: string) => sessionsApi.restore(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['sessions'] });
-      queryClient.invalidateQueries({ queryKey: ['stats'] });
+      refreshResults(queryClient);
       queryClient.invalidateQueries({ queryKey: ['players'] });
       toast.success('Session restored successfully');
     },

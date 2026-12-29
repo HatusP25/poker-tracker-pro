@@ -280,6 +280,17 @@ describe('a points season', () => {
     expect(race.series.find((s) => s.playerId === 'b')?.totals).toEqual([10, 10, 10, 110]);
   });
 
+  it('takes two nights created at the same moment in the order points count them', () => {
+    const [first, second] = [
+      night('2027-01-01', { a: 5, b: 0, c: -5 }),
+      night('2027-01-01', { a: -40, b: 100, c: -60 }, { buyIn: 100 }),
+    ].map((n, i) => ({ ...n, id: `same-${i}`, createdAt: '2027-01-02T00:00:00.000Z' }));
+
+    const { race } = runPoints([second, first]);
+    expect(race.leaders).toEqual(['a', 'b']);
+    expect(race.series.find((s) => s.playerId === 'b')?.totals).toEqual([0, 100]);
+  });
+
   it('ranks the same nights by money in a money season', () => {
     const w = run(nights());
 

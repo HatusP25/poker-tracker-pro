@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { refreshResults } from '@/hooks/refreshResults';
 import { liveSessionsApi } from '@/lib/api';
 
 export const useStartLiveSession = () => {
@@ -162,10 +163,9 @@ export const useEndLiveSession = () => {
       cashOuts: Array<{ playerId: string; cashOut: number }>;
     }) => liveSessionsApi.end(sessionId, { endTime, cashOuts }),
     onSuccess: (response, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      refreshResults(queryClient);
       queryClient.invalidateQueries({ queryKey: ['live-session', variables.sessionId] });
       queryClient.invalidateQueries({ queryKey: ['live-sessions'] });
-      queryClient.invalidateQueries({ queryKey: ['stats'] });
       toast.success('Session completed!');
       // Note: Navigation is now handled by the component to allow for session summary modal
     },
@@ -181,10 +181,9 @@ export const useForceEndSession = () => {
   return useMutation({
     mutationFn: (sessionId: string) => liveSessionsApi.forceEnd(sessionId, new Date()),
     onSuccess: (_, sessionId) => {
-      queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      refreshResults(queryClient);
       queryClient.invalidateQueries({ queryKey: ['live-session', sessionId] });
       queryClient.invalidateQueries({ queryKey: ['live-sessions'] });
-      queryClient.invalidateQueries({ queryKey: ['stats'] });
       toast.success('Session force ended');
     },
     onError: (error: any) => {
@@ -200,10 +199,9 @@ export const useReopenSession = () => {
   return useMutation({
     mutationFn: (sessionId: string) => liveSessionsApi.reopen(sessionId),
     onSuccess: (response) => {
-      queryClient.invalidateQueries({ queryKey: ['sessions'] });
+      refreshResults(queryClient);
       queryClient.invalidateQueries({ queryKey: ['live-session', response.data.id] });
       queryClient.invalidateQueries({ queryKey: ['live-sessions'] });
-      queryClient.invalidateQueries({ queryKey: ['stats'] });
       toast.success('Session reopened');
       navigate(`/live/${response.data.id}`);
     },

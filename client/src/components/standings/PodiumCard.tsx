@@ -127,7 +127,7 @@ const PodiumCard = ({
          * Below `lg` they sit two-up and the form line collapses to a vertical
          * scratch; at `lg` itself its label wraps. Either way the form stays
          * clear of the ghost numeral's corner. */}
-        <div className={cn('mt-2.5', !hero && 'xl:flex xl:items-end xl:gap-x-8')}>
+        <div className={cn('mt-2.5', !hero && 'xl:flex xl:items-end xl:gap-x-8 xl:pb-3')}>
           <div className="min-w-0">
             <p
               className={cn(

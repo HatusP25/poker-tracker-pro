@@ -4,6 +4,7 @@ import {
   isPoolFinal,
   poolDatesNote,
   poolFooter,
+  poolTitle,
   poolsInWindow,
   readPoolForm,
   suggestPoolDates,
@@ -128,6 +129,28 @@ describe('poolsInWindow', () => {
     expect(poolsInWindow(pools, windowOf('2027-07-01', '2028-06-30'))).toEqual([y2027, y2028]);
     // The query cache owns the list.
     expect(pools).toEqual([y2029, y2028, y2027]);
+  });
+});
+
+describe('poolTitle', () => {
+  it('is named after the year it ends in', () => {
+    const stored = (endDate: string) => ({ endDate: `${endDate}T23:59:59.999Z` });
+    expect(poolTitle(stored('2027-12-31'))).toBe('2027 prize pool');
+    expect(poolTitle(stored('2026-12-31'))).toBe('2026 prize pool');
+  });
+
+  it('reads the stored day, not the viewer’s', () => {
+    const pool = { endDate: '2027-12-31T23:59:59.999Z' };
+    const zone = process.env.TZ;
+    try {
+      for (const tz of ['Pacific/Kiritimati', 'America/Los_Angeles']) {
+        process.env.TZ = tz;
+        expect(poolTitle(pool)).toBe('2027 prize pool');
+      }
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
   });
 });
 

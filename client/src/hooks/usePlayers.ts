@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { refreshResults } from '@/hooks/refreshResults';
 import { playersApi } from '@/lib/api';
 
 export const usePlayersByGroup = (groupId: string, activeOnly?: boolean) => {
@@ -57,7 +58,7 @@ export const useUpdatePlayer = () => {
       const player = response.data;
       queryClient.invalidateQueries({ queryKey: ['players', player.groupId] });
       queryClient.invalidateQueries({ queryKey: ['players', player.id] });
-      queryClient.invalidateQueries({ queryKey: ['stats'] });
+      refreshResults(queryClient);
       toast.success('Player updated successfully');
     },
     onError: () => {
@@ -75,7 +76,7 @@ export const useTogglePlayerActive = () => {
       const player = response.data;
       queryClient.invalidateQueries({ queryKey: ['players', player.groupId] });
       queryClient.invalidateQueries({ queryKey: ['players', player.id] });
-      queryClient.invalidateQueries({ queryKey: ['stats'] });
+      refreshResults(queryClient);
       toast.success(`Player ${player.isActive ? 'activated' : 'deactivated'} successfully`);
     },
     onError: () => {
@@ -91,7 +92,7 @@ export const useDeletePlayer = () => {
     mutationFn: (id: string) => playersApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['players'] });
-      queryClient.invalidateQueries({ queryKey: ['stats'] });
+      refreshResults(queryClient);
       toast.success('Player deleted successfully');
     },
     onError: () => {

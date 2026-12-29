@@ -1,8 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePoolStanding, usePrizePools } from '@/hooks/usePrizePool';
-import { parseLocalDate } from '@/lib/dateUtils';
-import { isPoolFinal, poolDatesNote, poolFooter, poolsInWindow } from '@/lib/prizePool';
+import { isPoolFinal, poolDatesNote, poolFooter, poolTitle, poolsInWindow } from '@/lib/prizePool';
 import { formatPoints } from '@/lib/seasonPoints';
 import type { DateWindow } from '@/lib/season';
 import { cn } from '@/lib/utils';
@@ -40,9 +39,7 @@ const PoolStandingCard = ({
     <Card data-testid="prize-pool-card">
       <CardHeader className="flex-row items-center justify-between gap-4 space-y-0 pb-4">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <CardTitle className="tnum">
-            {parseLocalDate(pool.startDate).getFullYear()} prize pool
-          </CardTitle>
+          <CardTitle className="tnum">{poolTitle(pool)}</CardTitle>
           {isPoolFinal(pool, new Date()) && <Badge variant="secondary">Final</Badge>}
         </div>
         <p className="font-display text-display-4 tnum leading-none">{money(standing.total)}</p>

@@ -48,7 +48,12 @@ interface PlayerNight {
 }
 
 const inOrder = (rows: WrappedSessionRow[]): WrappedSessionRow[] =>
-  [...rows].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+  [...rows].sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.createdAt.localeCompare(b.createdAt) ||
+      a.id.localeCompare(b.id)
+  );
 
 const potOf = (s: WrappedSessionRow): number =>
   s.nightPot ?? s.entries.reduce((sum, e) => sum + e.buyIn, 0);

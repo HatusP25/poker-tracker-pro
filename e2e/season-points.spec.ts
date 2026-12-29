@@ -71,7 +71,7 @@ test('the leader is hunted on the eleventh night, and one leader is named afterw
 
   await page.goto('/settings');
   const row = page.getByTestId('season-Season 3');
-  await row.getByRole('button', { name: 'Decide Season 3 by points' }).click();
+  await row.getByRole('button', { name: 'Switch to points: Season 3' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Switch to points' }).click();
   await expect(row).toContainText('Decided by points');
 

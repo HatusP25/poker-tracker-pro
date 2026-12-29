@@ -18,8 +18,8 @@ import {
 } from '@/hooks/usePrizePool';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useSessionsByGroup } from '@/hooks/useSessions';
-import { formatLocalDate, parseLocalDate } from '@/lib/dateUtils';
-import { readPoolForm, suggestPoolDates, type PoolDraft } from '@/lib/prizePool';
+import { formatLocalDate } from '@/lib/dateUtils';
+import { poolTitle, readPoolForm, suggestPoolDates, type PoolDraft } from '@/lib/prizePool';
 import { currentPeriod, seasonWindow } from '@/lib/season';
 import { formatMoney } from '@/lib/viz';
 import type { PrizePool } from '@/types';
@@ -28,9 +28,6 @@ interface PrizePoolManagerProps {
   groupId: string;
   canEdit: boolean;
 }
-
-const poolName = (pool: PrizePool) =>
-  `${parseLocalDate(pool.startDate).getFullYear()} prize pool`;
 
 const draftOf = (pool: PrizePool): PoolDraft => ({
   startDate: pool.startDate.slice(0, 10),
@@ -171,7 +168,7 @@ const PrizePoolManager = ({ groupId, canEdit }: PrizePoolManagerProps) => {
                 className="flex items-center justify-between gap-2 rounded-lg border p-3"
               >
                 <div className="min-w-0">
-                  <div className="font-medium tnum">{poolName(pool)}</div>
+                  <div className="font-medium tnum">{poolTitle(pool)}</div>
                   <div className="text-sm text-muted-foreground tnum">
                     {/* A narrow screen breaks between the dates, not inside one. */}
                     <span className="whitespace-nowrap">
@@ -196,20 +193,20 @@ const PrizePoolManager = ({ groupId, canEdit }: PrizePoolManagerProps) => {
                     <Button
                       variant="ghost"
                       size="sm"
-                      aria-label={`Edit the ${poolName(pool)}`}
+                      aria-label={`Edit the ${poolTitle(pool)}`}
                       onClick={() => startOver(pool.id)}
                     >
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="sm" aria-label={`Delete the ${poolName(pool)}`}>
+                        <Button variant="ghost" size="sm" aria-label={`Delete the ${poolTitle(pool)}`}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>Delete the {poolName(pool)}?</AlertDialogTitle>
+                          <AlertDialogTitle>Delete the {poolTitle(pool)}?</AlertDialogTitle>
                           <AlertDialogDescription>
                             Its settings are removed, and the pool no longer shows on Standings or on
                             its nights. Saved nights are not affected.
@@ -240,7 +237,7 @@ const PrizePoolManager = ({ groupId, canEdit }: PrizePoolManagerProps) => {
           // The browser's own bubbles are off: readPoolForm says what is wrong.
           <form className="space-y-4 border-t pt-4" onSubmit={handleSubmit} noValidate>
             <h3 className="text-sm font-medium">
-              {editing ? `Edit the ${poolName(editing)}` : 'Add a prize pool'}
+              {editing ? `Edit the ${poolTitle(editing)}` : 'Add a prize pool'}
             </h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Starts" type="date" {...bind('startDate')} />

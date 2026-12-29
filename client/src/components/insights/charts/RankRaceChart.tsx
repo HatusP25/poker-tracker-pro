@@ -125,19 +125,21 @@ const RaceTooltip = ({ payload, ...props }: ChartTooltipProps) => {
 };
 
 const RankRaceChart = ({ groupId, sessions, loading = false, kicker }: RankRaceChartProps) => {
-  const { periods, value, setValue, window, label, ownSeason } = useSeasonScope(groupId);
+  const scope = useSeasonScope(groupId);
+  const { periods, value, setValue, window, label, ownSeason } = scope;
   const points = useSeasonPoints(ownSeason);
   const { decidesByPoints, data: counted } = points;
   const theme = resolveChartTheme();
+  const isLoading = loading || scope.isLoading || points.isLoading;
   const race = useMemo(() => {
-    const inScope = sessions.filter((s) => inWindow(s.date, window));
-    // Until the points arrive there is no race: money would draw another one.
+    // Until the seasons and the points arrive there is no race: money would
+    // draw, and headline, another one.
+    const inScope = isLoading ? [] : sessions.filter((s) => inWindow(s.date, window));
     const full = decidesByPoints
       ? buildPointsRace(inScope, counted ?? { nights: [], table: [] })
       : buildRankRace(inScope);
     return focusRankRace(full, TOP_N);
-  }, [sessions, window, decidesByPoints, counted]);
-  const isLoading = loading || points.isLoading;
+  }, [sessions, window, decidesByPoints, counted, isLoading]);
   // Whose line is isolated. Hover sets it on desktop; tapping a name toggles it.
   const [activeId, setActiveId] = useState<string | null>(null);
   // playerColor is de-conflicted across the registered roster, so a line here

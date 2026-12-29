@@ -38,6 +38,9 @@ async function setup(page: Page, request: APIRequestContext, scoring: 'MONEY' | 
   return { ...seed, post };
 }
 
+/** The Race for #1's headline, once it has somebody to name. */
+const NAMES_A_LEADER = /has held #1|just took #1|is back on top/;
+
 const nav = (page: Page, name: string) =>
   page.getByRole('navigation').getByRole('link', { name, exact: true }).first().click();
 
@@ -68,10 +71,17 @@ test('switching a season to points names one leader everywhere, and back again',
   await expect(row).toContainText('Decided by money');
   // A new season is offered what the latest one uses.
   await expect(page.getByLabel('Decided by')).toHaveText('Money');
-  await row.getByRole('button', { name: 'Decide Season 3 by points' }).click();
+  // Slow enough that the dialog is gone before the season is saved.
+  await page.route(/\/api\/seasons\/[^/]+$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.continue();
+  });
+  await row.getByRole('button', { name: 'Switch to points: Season 3' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('This recounts the whole season.');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Switch to points' }).click();
   await expect(row).toContainText('Decided by points');
+  // The button is relabelled in place, so the keyboard stays where it was.
+  await expect(row.getByRole('button', { name: 'Switch to money: Season 3' })).toBeFocused();
   await expect(page.getByLabel('Decided by')).toHaveText('Points');
 
   await nav(page, 'Stats');
@@ -102,7 +112,7 @@ test('switching a season to points names one leader everywhere, and back again',
   await expect(page.getByText(/#1 · -\$20\.00 across 3 nights/)).toBeVisible();
 
   await page.goto('/settings');
-  await row.getByRole('button', { name: 'Decide Season 3 by money' }).click();
+  await row.getByRole('button', { name: 'Switch to money: Season 3' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Switch to money' }).click();
   await expect(row).toContainText('Decided by money');
   await nav(page, 'Stats');
@@ -140,6 +150,90 @@ test('a night finished in the app counts on Standings without a reload', async (
   await expect(champion(page)).toContainText('11 pts');
 });
 
+test('no money ranking shows while the seasons are still loading', async ({ page, request }) => {
+  const seed = await setup(page, request, 'POINTS');
+  /** Opens a page with every night in and the seasons still on their way. */
+  const openWithoutSeasons = async (path: string) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/api\/seasons/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    const nights = page.waitForResponse(/\/api\/sessions\/groups\//);
+    await page.goto(path);
+    await (await nights).finished();
+    await page.waitForTimeout(500);
+    return release;
+  };
+
+  let release = await openWithoutSeasons('/insights');
+  await expect(page.getByRole('heading', { name: 'The Race for #1' })).toBeVisible();
+  await expect(page.getByText(NAMES_A_LEADER)).toHaveCount(0);
+  release();
+  await expect(page.getByText('Luis has held #1 for 2 nights')).toBeVisible();
+
+  release = await openWithoutSeasons(`/stats/player/${seed.players[1].id}`);
+  await expect(page.getByText(/season balance/)).toHaveCount(0);
+  release();
+  await expect(page.getByText('Season 3 points')).toBeVisible();
+});
+
+test('changing season never leaves last place on the podium', async ({ page, request }) => {
+  await setup(page, request, 'POINTS');
+  await page.goto('/stats/standings');
+  await expect(champion(page)).toContainText('Luis');
+  await page.getByRole('button', { name: 'Sort ascending' }).click();
+  await expect(page.getByText(/lowest first/)).toBeVisible();
+
+  await page.getByLabel('Season', { exact: true }).click();
+  await page.getByRole('option', { name: 'All time' }).click();
+  await expect(champion(page)).toContainText('Ana');
+  await expect(page.getByText(/lowest first/)).toHaveCount(0);
+});
+
+test('correcting an old night names one new champion everywhere, without a reload', async ({
+  page,
+  request,
+}) => {
+  const seed = await setup(page, request, 'POINTS');
+  const record = (offsetDays: number, cashOuts: number[]) =>
+    seed.post('/api/sessions', {
+      groupId: seed.groupId,
+      date: isoDay(offsetDays),
+      entries: seed.players.map((p, i) => ({ playerId: p.id, buyIn: 100, cashOut: cashOuts[i] })),
+    });
+  // Luis leads Ana 17 to 15 because of the first of these. Without it they are
+  // level, and Ana has won more nights.
+  const wrong = await record(-7, [90, 110, 100]);
+  for (const day of [-6, -5, -4]) await record(day, [110, 100, 90]);
+
+  const recapChampion = page.getByText('Champion of Season 3').locator('..');
+  const namesEverywhere = async (name: string, points: string) => {
+    await nav(page, 'Stats');
+    await expect(champion(page)).toContainText(name);
+    await expect(champion(page)).toContainText(points);
+    await nav(page, 'Insights');
+    await expect(recapChampion).toContainText(name);
+    await expect(recapChampion).toContainText(points);
+  };
+
+  await page.goto('/');
+  await page.evaluate(() => Object.assign(window, { notReloaded: true }));
+  await namesEverywhere('Luis', '17 pts');
+
+  await nav(page, 'Sessions');
+  // Newest first, so three nights sit above it.
+  await page.getByTestId('session-row').nth(3).click();
+  await expect(page).toHaveURL(new RegExp(`/sessions/${wrong.id}$`));
+  await page.getByRole('button', { name: 'Move to Trash' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: /trash|delete/i }).click();
+  await expect(page).toHaveURL(/\/sessions$/);
+  await namesEverywhere('Ana', '14 pts');
+
+  expect(await page.evaluate(() => 'notReloaded' in window)).toBe(true);
+});
+
 test('points that cannot be loaded are not replaced by a money ranking', async ({
   page,
   request,
@@ -157,6 +251,14 @@ test('points that cannot be loaded are not replaced by a money ranking', async (
   await page.goto('/');
   await page.getByRole('button', { name: 'Luis' }).click();
   await expect(page.getByText(/across 3 nights · Season 3 · Points didn't load/)).toBeVisible();
+
+  await page.goto('/stats/player');
+  await expect(page.getByText('Whose card?')).toBeVisible();
+  await expect(page.getByText("Points didn't load")).toHaveCount(1);
+
+  await page.goto('/insights');
+  await expect(page.getByText("The points couldn't be loaded")).toBeVisible();
+  await expect(page.getByText(NAMES_A_LEADER)).toHaveCount(0);
 
   await page.goto('/stats/standings');
   await expect(page.getByRole('alert')).toContainText("The points couldn't be loaded");

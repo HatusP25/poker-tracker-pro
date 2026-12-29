@@ -29,6 +29,8 @@ interface PlayerPickerProps {
   season: ReadonlyMap<string, { balance: number; totalGames: number; points: number | null }>;
   seasonLabel: string;
   currency?: string | null;
+  /** Points decide the season and could not be loaded, so the money stands alone. */
+  pointsFailed?: boolean;
   loading?: boolean;
 }
 
@@ -38,6 +40,7 @@ const PlayerPicker = ({
   season,
   seasonLabel,
   currency,
+  pointsFailed = false,
   loading = false,
 }: PlayerPickerProps) => {
   if (loading) {
@@ -71,6 +74,9 @@ const PlayerPicker = ({
         <p className="mt-0.5 text-label text-muted-foreground">
           Everyone has one. The losing ones are usually the better read.
         </p>
+        {pointsFailed && (
+          <p className="mt-1 text-label-sm text-muted-foreground">Points didn't load</p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

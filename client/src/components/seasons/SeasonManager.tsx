@@ -40,13 +40,15 @@ const SwitchScoring = ({ season, groupId }: { season: Season; groupId: string })
 
   return (
     <AlertDialog>
-      <AlertDialogTrigger asChild>
+      {/* Not `disabled` while it saves: that would drop the focus the closing
+        * dialog has just given back. */}
+      <AlertDialogTrigger asChild onClick={(e) => updateSeason.isPending && e.preventDefault()}>
         <Button
           variant="link"
           size="sm"
-          className="h-auto p-0"
-          disabled={updateSeason.isPending}
-          aria-label={`Decide ${season.name} by ${by}`}
+          className="h-11 px-0 aria-disabled:opacity-50 sm:h-auto"
+          aria-disabled={updateSeason.isPending}
+          aria-label={`Switch to ${by}: ${season.name}`}
         >
           Switch to {by}
         </Button>

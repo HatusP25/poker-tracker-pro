@@ -145,8 +145,11 @@ const StandingsTab = () => {
 
   const handleScopeChange = (value: string) => {
     setPicked(value);
-    // Every season opens on what decides it; any other ordering is kept.
-    setSort((current) => (current === 'balance' || current === 'points' ? null : current));
+    // Every season opens on what decides it, best first; any other ordering is kept.
+    if (sort === null || sort === 'balance' || sort === 'points') {
+      setSort(null);
+      setDirection('desc');
+    }
   };
 
   const handleSortChange = (key: StandingsSortKey) => {

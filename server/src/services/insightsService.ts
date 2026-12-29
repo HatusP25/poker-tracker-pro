@@ -20,7 +20,7 @@ import {
 } from '../types/insights';
 import { withDerivedRebuyEvents } from '../utils/rebuys';
 import type { PointsRow } from './seasonPointsRules';
-import { seasonPointsService } from './seasonPointsService';
+import { countRowPoints } from './seasonPointsService';
 import { isYearNight, previousSeason, seasonEndingIn, yearRange } from './seasonRules';
 import { filterRowsToActive, fetchActivePlayerIds } from './activeRoster';
 
@@ -498,7 +498,7 @@ export function computeSeasonRecap(
 async function fetchSessionRows(
   groupId: string,
   where: { gte?: Date; lte?: Date } = {}
-): Promise<SessionRow[]> {
+): Promise<(SessionRow & { createdAt: string })[]> {
   const dateFilter =
     where.gte || where.lte
       ? { date: { ...(where.gte && { gte: where.gte }), ...(where.lte && { lte: where.lte }) } }
@@ -527,6 +527,7 @@ async function fetchSessionRows(
     return {
       id: s.id,
       date: s.date.toISOString(),
+      createdAt: s.createdAt.toISOString(),
       entries: s.entries.map((e) => ({
         playerId: e.playerId,
         playerName: e.player.name,
@@ -590,24 +591,23 @@ export class InsightsService {
 
     const prior = previousSeason(seasons, season);
 
-    const pointsTable = async (s: typeof season | null) =>
-      s?.scoring === 'POINTS' ? (await seasonPointsService.forSeason(s)).table : undefined;
-
-    const [periodRows, previousRows, periodTable, previousTable] = await Promise.all([
+    const [periodRows, previousRows] = await Promise.all([
       fetchSessionRows(groupId, { gte: season.startDate, lte: season.endDate }),
       prior
         ? fetchSessionRows(groupId, { gte: prior.startDate, lte: prior.endDate })
         : Promise.resolve([]),
-      pointsTable(season),
-      pointsTable(prior),
     ]);
+
+    // Counted before the roster filter below: hiding a player moves nobody's points.
+    const pointsTable = (s: typeof season | null, rows: typeof periodRows) =>
+      s?.scoring === 'POINTS' ? countRowPoints(rows).table : undefined;
 
     const activeIds = await fetchActivePlayerIds(groupId);
     return computeSeasonRecap(
       filterRowsToActive(periodRows, activeIds, KEEP_EMPTY_NIGHTS),
       filterRowsToActive(previousRows, activeIds, KEEP_EMPTY_NIGHTS),
       season.name,
-      { period: periodTable, previous: previousTable }
+      { period: pointsTable(season, periodRows), previous: pointsTable(prior, previousRows) }
     );
   }
 

@@ -117,7 +117,7 @@ test('a pool set up in Settings appears on Standings', async ({ page, request })
   await page.goto('/stats');
 
   const card = page.getByTestId('prize-pool-card');
-  await expect(card).toContainText(`${isoDay(-30).slice(0, 4)} prize pool`);
+  await expect(card).toContainText(`${isoDay(30).slice(0, 4)} prize pool`);
   // Two buy-ins at $0.50, half of it to the leader.
   await expect(card).toContainText('$1.00');
   await expect(card.getByRole('listitem').first()).toContainText(/1.*Ana.*\+\$5.*\$0\.50/);

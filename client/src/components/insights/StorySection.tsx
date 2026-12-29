@@ -51,7 +51,7 @@ const StorySection = ({
           <p className="mt-1 text-label text-muted-foreground">{description}</p>
         )}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="max-w-full shrink-0">{action}</div>}
     </div>
     {children}
   </section>

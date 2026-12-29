@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import app from '../../src/app';
 import { prisma } from '../../src/lib/prisma';
@@ -276,6 +276,45 @@ describe('one champion everywhere', () => {
       [ids.cleo, 3, 3],
     ]);
     expect(all.summary.points).toMatchObject({ huntedId: null, players: [{ playerId: ids.bo }, {}, {}] });
+  });
+
+  it('ranks the season before by its own points for the biggest mover', async () => {
+    const { group, ids } = await seedGroup();
+    // By money Cleo, Ana, Bo; by points Cleo, Bo, Ana.
+    await night(group.id, '2026-01-08', { [ids.ana]: -15, [ids.bo]: 5, [ids.cleo]: 10 });
+    await night(group.id, '2026-01-15', { [ids.ana]: -15, [ids.bo]: 5, [ids.cleo]: 10 });
+    await night(group.id, '2026-01-22', { [ids.ana]: 30, [ids.bo]: -70, [ids.cleo]: 40 });
+    await night(group.id, '2027-01-08', { [ids.ana]: 5, [ids.bo]: 0, [ids.cleo]: -5 });
+    const before = { name: 'Before', startDate: '2026-01-01', endDate: '2026-12-31' };
+    await makeSeason(group.id, { ...before, scoring: 'POINTS' });
+    const season = (await makeSeason(group.id, { scoring: 'POINTS' })).body;
+
+    const recap = await request(app).get(
+      `/api/stats/groups/${group.id}/season?seasonId=${season.id}`
+    );
+    // From third to first. By money Ana was second, so it would be one place.
+    expect(recap.body.biggestMover).toEqual({
+      playerId: ids.ana,
+      playerName: 'Ana',
+      positionsGained: 2,
+    });
+  });
+
+  it('fetches each season’s nights once for a recap', async () => {
+    const { group, season } = await anaByPoints();
+    const before = { name: 'Before', startDate: '2026-01-01', endDate: '2026-12-31' };
+    await makeSeason(group.id, { ...before, scoring: 'POINTS' });
+
+    // Put back by hand: `mockRestore` cannot, on a Prisma client.
+    const { findMany } = prisma.session;
+    const fetches = vi.fn(findMany);
+    prisma.session.findMany = fetches as unknown as typeof findMany;
+    try {
+      await request(app).get(`/api/stats/groups/${group.id}/season?seasonId=${season.id}`);
+      expect(fetches).toHaveBeenCalledTimes(2);
+    } finally {
+      prisma.session.findMany = findMany;
+    }
   });
 
   it('names the same first three in the pool as in the season', async () => {

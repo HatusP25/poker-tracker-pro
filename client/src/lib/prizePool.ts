@@ -41,6 +41,10 @@ export function defaultPoolDates(current: SeasonPeriod, now: Date): PoolDates {
 /** The calendar day of a stored date. */
 const day = (date: string): string => date.slice(0, 10);
 
+/** Named after the year it ends in: one from 28 Dec 2026 to 31 Dec 2027 is 2027's. */
+export const poolTitle = ({ endDate }: Pick<PrizePool, 'endDate'>): string =>
+  `${day(endDate).slice(0, 4)} prize pool`;
+
 /** The default, unless a pool already holds some of those days: then after the latest pool. */
 export function suggestPoolDates(
   current: SeasonPeriod,

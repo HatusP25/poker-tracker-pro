@@ -197,12 +197,15 @@ const PlayerTab = () => {
         season={seasonRows}
         seasonLabel={season.current.label}
         currency={currency}
+        pointsFailed={points.isError}
         loading={rosterLoading || groupAnglesLoading || season.isLoading || points.isLoading}
       />
     );
   }
 
   const loading = anglesLoading || statsLoading;
+  // Until the seasons are in, the scope is a calendar year and money.
+  const seasonLoading = season.isLoading || !seasonStats || points.isLoading;
 
   if (loading || (!angles && !stats)) {
     if (loading) {
@@ -257,9 +260,9 @@ const PlayerTab = () => {
         </div>
       </div>
 
-      {(!seasonStats || points.isLoading) && <Skeleton className="h-64 w-full rounded-lg" />}
+      {seasonLoading && <Skeleton className="h-64 w-full rounded-lg" />}
 
-      {subject && seasonStats && !points.isLoading && (
+      {subject && seasonStats && !seasonLoading && (
         <PlayerIdentityCard
           player={subject}
           balance={seasonStats.balance}
