@@ -309,6 +309,8 @@ for (const scoring of ['POINTS', 'MONEY'] as const) {
     await page.goto('/insights');
     await expect(failed).toBeVisible();
     await expect(page.getByText(NAMES_A_LEADER)).toHaveCount(0);
+    await expect(page.getByText('No recap without the seasons')).toBeVisible();
+    await expect(page.getByText(/^(Champion of|Nothing played in)/)).toHaveCount(0);
     await page.unroute(/\/api\/seasons/);
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByText(NAMES_A_LEADER)).toContainText(leader);
@@ -364,4 +366,28 @@ test('what another phone changed counts on the next page, without a reload', asy
   await expect(champion(page)).toContainText('Luis');
   await expect(champion(page)).toContainText('11 pts');
   await expect(page.getByText(/4 nights · ranked by points/)).toBeVisible();
+});
+
+test('the race and the recap name the same leader after another phone adds a night', async ({
+  page,
+  request,
+}) => {
+  const seed = await setup(page, request, 'POINTS');
+  const recap = page.getByText(/^Champion of/).locator('..');
+  await page.goto('/insights');
+  await expect(recap).toContainText('Luis');
+  await nav(page, 'Dashboard');
+
+  // Another phone adds three nights that put Ana in front.
+  for (const day of [-2, -1, 0]) {
+    await seed.post('/api/sessions', {
+      groupId: seed.groupId,
+      date: isoDay(day),
+      entries: seed.players.map((p, i) => ({ playerId: p.id, buyIn: 100, cashOut: [120, 80, 100][i] })),
+    });
+  }
+
+  await nav(page, 'Insights');
+  await expect(page.getByText(NAMES_A_LEADER)).toContainText('Ana');
+  await expect(recap).toContainText('Ana');
 });

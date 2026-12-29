@@ -23,11 +23,16 @@ export const useForm = (groupId: string) =>
     enabled: !!groupId,
   });
 
+/**
+ * The recaps name a champion, so they are checked again on arrival like the
+ * nights and the points beside them: another phone may have changed the leader.
+ */
 export const useSeasonRecap = (groupId: string, year: number | null) =>
   useQuery({
     queryKey: ['insights', 'season', groupId, year],
     queryFn: async () => (await insightsApi.getSeasonRecap(groupId, year!)).data,
     enabled: !!groupId && year !== null,
+    staleTime: 0,
   });
 
 /** Recap for a group-defined season rather than a calendar year. */
@@ -37,6 +42,7 @@ export const useSeasonRecapForSeason = (groupId: string, seasonId: string | null
     queryFn: async () =>
       (await insightsApi.getSeasonRecapForSeason(groupId, seasonId!)).data,
     enabled: !!groupId && !!seasonId,
+    staleTime: 0,
   });
 
 /** The Poker Wrapped show for a year or a season. */

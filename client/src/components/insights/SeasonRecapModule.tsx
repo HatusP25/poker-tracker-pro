@@ -99,7 +99,13 @@ const RecapSkeleton = () => (
 const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => currentYear - i);
-  const { seasons = [], current, lastPlayed, isLoading: seasonsLoading } = useSeasonPeriods(groupId);
+  const {
+    seasons = [],
+    current,
+    lastPlayed,
+    isLoading: seasonsLoading,
+    seasonsFailed,
+  } = useSeasonPeriods(groupId);
   const { data: roster = [] } = usePlayersByGroup(groupId, true);
   const { selectedGroup } = useGroupContext();
   const released = useWrappedEnabled(groupId);
@@ -116,7 +122,10 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
   const seasonId = selection.startsWith('season:') ? selection.slice(7) : null;
   const year = selection.startsWith('year:') ? parseInt(selection.slice(5)) : currentYear;
 
-  const yearRecap = useSeasonRecap(groupId, seasonsLoading || seasonId ? null : year);
+  const yearRecap = useSeasonRecap(
+    groupId,
+    seasonsLoading || seasonsFailed || seasonId ? null : year
+  );
   const seasonRecap = useSeasonRecapForSeason(groupId, seasonId);
   const { data, isLoading } = seasonId ? seasonRecap : yearRecap;
 
@@ -194,6 +203,15 @@ const SeasonRecapModule = ({ groupId, kicker }: SeasonRecapModuleProps) => {
     >
       {isLoading || seasonsLoading ? (
         <RecapSkeleton />
+      ) : seasonsFailed ? (
+        // The race above offers the retry, and this follows it.
+        <Card>
+          <EmptyState
+            icon={Crown}
+            title="No recap without the seasons"
+            description="They didn't load, so there is no telling who the champion is."
+          />
+        </Card>
       ) : !data || data.totalSessions === 0 ? (
         <Card>
           <EmptyState
