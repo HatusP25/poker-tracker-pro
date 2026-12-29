@@ -1,4 +1,4 @@
-import type { Session } from '@/types';
+import type { SeasonPoints, Session } from '@/types';
 
 /**
  * The Race for #1 — leaderboard position after every night.
@@ -71,7 +71,7 @@ export function buildRankRace(sessions: readonly Session[]): RankRace {
 
   const cumulative = new Map<string, number>();
   const names = new Map<string, string>();
-  const rows: RankRaceRow[] = [];
+  const nights: RacedNight[] = [];
 
   for (const session of ordered) {
     for (const entry of session.entries ?? []) {
@@ -82,15 +82,54 @@ export function buildRankRace(sessions: readonly Session[]): RankRace {
       );
     }
 
-    const row: RankRaceRow = { date: session.date };
-    standingOrder(cumulative, names).forEach((playerId, index) => {
-      row[playerId] = index + 1;
-    });
-    rows.push(row);
+    nights.push({ date: session.date, order: standingOrder(cumulative, names) });
   }
 
-  const finalOrder = standingOrder(cumulative, names);
-  const players: RankRacePlayer[] = finalOrder.map((id, index) => ({
+  return raceOf(nights, names);
+}
+
+/**
+ * The race of a points season: the table order the server sent after each night.
+ * It includes deactivated players, who are left out here as on the standings.
+ */
+export function buildPointsRace(
+  sessions: readonly Session[],
+  { nights, table }: Pick<SeasonPoints, 'nights' | 'table'>
+): RankRace {
+  const names = new Map(
+    table.filter((row) => row.isActive).map((row) => [row.playerId, row.playerName])
+  );
+  const dates = new Map(sessions.map((session) => [session.id, session.date]));
+
+  return raceOf(
+    nights
+      // The two lists are fetched apart, so a night can be missing for a moment.
+      .filter((night) => dates.has(night.sessionId))
+      .map((night) => ({
+        date: dates.get(night.sessionId)!,
+        order: night.order.filter((playerId) => names.has(playerId)),
+      })),
+    names
+  );
+}
+
+/** A night and the players in table order once it was counted. */
+interface RacedNight {
+  date: string;
+  order: string[];
+}
+
+function raceOf(nights: readonly RacedNight[], names: ReadonlyMap<string, string>): RankRace {
+  if (nights.length === 0) return EMPTY;
+
+  const rows = nights.map(({ date, order }) => {
+    const row: RankRaceRow = { date };
+    order.forEach((playerId, index) => {
+      row[playerId] = index + 1;
+    });
+    return row;
+  });
+  const players: RankRacePlayer[] = nights[nights.length - 1].order.map((id, index) => ({
     id,
     name: names.get(id) ?? id,
     finalRank: index + 1,

@@ -223,6 +223,7 @@ describe('poolFooter', () => {
     playerId: playerName,
     playerName,
     balance: 0,
+    points: null,
     nights: 1,
     nightsShort,
     place: null,

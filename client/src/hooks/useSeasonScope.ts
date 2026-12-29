@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useSessionsByGroup } from '@/hooks/useSessions';
-import { currentPeriod, latestPlayedPeriod, listPeriods, type DateWindow } from '@/lib/season';
+import { currentPeriod, latestPlayedPeriod, listPeriods, seasonOf, type DateWindow } from '@/lib/season';
 
 export const ALL_TIME = 'range:all';
 
@@ -14,9 +14,12 @@ export const useSeasonPeriods = (groupId: string) => {
   const today = new Date().toDateString();
   const derived = useMemo(() => {
     const periods = listPeriods(seasons, sessions, new Date(today));
+    const current = currentPeriod(seasons, new Date(today));
     return {
       periods,
-      current: currentPeriod(seasons, new Date(today)),
+      current,
+      /** Undefined while the current season is a plain calendar year. */
+      currentSeason: seasonOf(current, seasons),
       lastPlayed: latestPlayedPeriod(periods, sessions),
     };
   }, [seasons, sessions, today]);
@@ -43,6 +46,8 @@ export const useSeasonScope = (groupId: string) => {
     value: isAllTime ? ALL_TIME : period.value,
     setValue: setPicked,
     window: isAllTime ? EVERYTHING : period.window,
+    /** The group's own season on screen, if the scope is one. */
+    ownSeason: isAllTime ? undefined : seasonOf(period, season.seasons),
     /** Set only when the scope is a calendar year. */
     year: isAllTime ? null : period.year,
     label: isAllTime ? 'All time' : period.label,

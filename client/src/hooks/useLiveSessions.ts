@@ -165,6 +165,7 @@ export const useEndLiveSession = () => {
       queryClient.invalidateQueries({ queryKey: ['sessions'] });
       queryClient.invalidateQueries({ queryKey: ['live-session', variables.sessionId] });
       queryClient.invalidateQueries({ queryKey: ['live-sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
       toast.success('Session completed!');
       // Note: Navigation is now handled by the component to allow for session summary modal
     },
@@ -183,6 +184,7 @@ export const useForceEndSession = () => {
       queryClient.invalidateQueries({ queryKey: ['sessions'] });
       queryClient.invalidateQueries({ queryKey: ['live-session', sessionId] });
       queryClient.invalidateQueries({ queryKey: ['live-sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
       toast.success('Session force ended');
     },
     onError: (error: any) => {
@@ -201,6 +203,7 @@ export const useReopenSession = () => {
       queryClient.invalidateQueries({ queryKey: ['sessions'] });
       queryClient.invalidateQueries({ queryKey: ['live-session', response.data.id] });
       queryClient.invalidateQueries({ queryKey: ['live-sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
       toast.success('Session reopened');
       navigate(`/live/${response.data.id}`);
     },

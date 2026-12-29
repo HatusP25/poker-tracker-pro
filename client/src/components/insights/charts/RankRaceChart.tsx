@@ -10,6 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import { TrendingUp } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
   ChartFrame,
   ChartTooltip,
@@ -21,9 +22,17 @@ import type { ChartTooltipProps } from '@/components/ui/chart';
 import { playerColor } from '@/lib/viz';
 import { parseLocalDate } from '@/lib/dateUtils';
 import { inWindow } from '@/lib/season';
+import { useSeasonPoints } from '@/hooks/useSeasonPoints';
 import { useSeasonScope } from '@/hooks/useSeasonScope';
 import PeriodSelect from '@/components/filters/PeriodSelect';
-import { buildRankRace, floorKey, focusRankRace, raceHeadline, trueRankKey } from '../rankRace';
+import {
+  buildPointsRace,
+  buildRankRace,
+  floorKey,
+  focusRankRace,
+  raceHeadline,
+  trueRankKey,
+} from '../rankRace';
 import StorySection from '../StorySection';
 import type { Session } from '@/types';
 
@@ -116,13 +125,19 @@ const RaceTooltip = ({ payload, ...props }: ChartTooltipProps) => {
 };
 
 const RankRaceChart = ({ groupId, sessions, loading = false, kicker }: RankRaceChartProps) => {
-  const { periods, value, setValue, window, label } = useSeasonScope(groupId);
+  const { periods, value, setValue, window, label, ownSeason } = useSeasonScope(groupId);
+  const points = useSeasonPoints(ownSeason);
+  const { decidesByPoints, data: counted } = points;
   const theme = resolveChartTheme();
-  const race = useMemo(
-    () =>
-      focusRankRace(buildRankRace(sessions.filter((s) => inWindow(s.date, window))), TOP_N),
-    [sessions, window]
-  );
+  const race = useMemo(() => {
+    const inScope = sessions.filter((s) => inWindow(s.date, window));
+    // Until the points arrive there is no race: money would draw another one.
+    const full = decidesByPoints
+      ? buildPointsRace(inScope, counted ?? { nights: [], table: [] })
+      : buildRankRace(inScope);
+    return focusRankRace(full, TOP_N);
+  }, [sessions, window, decidesByPoints, counted]);
+  const isLoading = loading || points.isLoading;
   // Whose line is isolated. Hover sets it on desktop; tapping a name toggles it.
   const [activeId, setActiveId] = useState<string | null>(null);
   // playerColor is de-conflicted across the registered roster, so a line here
@@ -137,6 +152,7 @@ const RankRaceChart = ({ groupId, sessions, loading = false, kicker }: RankRaceC
   const isEmpty = race.rows.length === 0;
   const lastIndex = race.rows.length - 1;
 
+  const byPoints = decidesByPoints ? ' by points' : '';
   const headline = raceHeadline(race.leader, race.nights);
 
   // Past a dozen nights a dot per point is noise, and the crossings are what
@@ -169,17 +185,28 @@ const RankRaceChart = ({ groupId, sessions, loading = false, kicker }: RankRaceC
         title={headline}
         description={
           race.floorRank !== null
-            ? `The top ${TOP_N}, night by night · ${label}`
-            : `Leaderboard position after each completed night · ${label}`
+            ? `The top ${TOP_N}${byPoints}, night by night · ${label}`
+            : `Leaderboard position${byPoints} after each completed night · ${label}`
         }
         // A 360px void is a lot of room to say "nothing here yet".
-        height={isEmpty && !loading ? 'md' : 'lg'}
-        loading={loading}
+        height={isEmpty && !isLoading ? 'md' : 'lg'}
+        loading={isLoading}
         isEmpty={isEmpty}
         emptyIcon={TrendingUp}
-        emptyTitle="The race hasn't started"
-        emptyDescription="Log a couple of nights and the leaderboard starts moving."
-        footnote={isEmpty || loading ? undefined : footnote}
+        emptyTitle={points.isError ? "The points couldn't be loaded" : "The race hasn't started"}
+        emptyDescription={
+          points.isError
+            ? `${label} is decided by points, so there is no race to draw without them.`
+            : 'Log a couple of nights and the leaderboard starts moving.'
+        }
+        emptyAction={
+          points.isError ? (
+            <Button size="sm" onClick={() => points.refetch()} disabled={points.isFetching}>
+              Try again
+            </Button>
+          ) : undefined
+        }
+        footnote={isEmpty || isLoading ? undefined : footnote}
       >
         <div role="img" aria-label={summary} className="h-full w-full">
           <ResponsiveContainer width="100%" height="100%">

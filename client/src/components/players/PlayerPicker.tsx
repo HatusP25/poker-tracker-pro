@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { playerColor } from '@/lib/viz/playerColor';
 import { playerInitials } from '@/components/ui/player-chip';
+import { formatPoints } from '@/lib/seasonPoints';
 import { formatMoney } from '@/lib/viz/money';
 import { SIGN_TEXT_CLASS, moneySign } from '@/lib/viz/sign';
 import { angleCopy, pickStory, storyName } from '@/lib/playerStory';
@@ -25,7 +26,7 @@ interface PlayerPickerProps {
   players: Pick<Player, 'id' | 'name' | 'nickname'>[];
   angles: PlayerAngles[];
   /** The current season's figures, by player id. */
-  season: ReadonlyMap<string, { balance: number; totalGames: number }>;
+  season: ReadonlyMap<string, { balance: number; totalGames: number; points: number | null }>;
   seasonLabel: string;
   currency?: string | null;
   loading?: boolean;
@@ -72,7 +73,7 @@ const PlayerPicker = ({
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {players.map((player) => {
           const data = angleFor(player.id);
           const { headline } = pickStory(data?.angles ?? []);
@@ -80,6 +81,7 @@ const PlayerPicker = ({
             ? angleCopy(headline, { name: storyName(player), currency })
             : null;
           const balance = season.get(player.id)?.balance ?? 0;
+          const points = season.get(player.id)?.points ?? null;
           const games = season.get(player.id)?.totalGames ?? 0;
           const color = playerColor(player.id);
 
@@ -112,14 +114,20 @@ const PlayerPicker = ({
                       </p>
                     </div>
                   </div>
-                  <span
-                    className={cn(
-                      'shrink-0 font-display text-stat-sm font-extrabold tnum leading-none',
-                      SIGN_TEXT_CLASS[moneySign(balance)]
+                  <div className="flex shrink-0 flex-col items-end gap-1 font-display font-extrabold leading-none tnum">
+                    {points !== null && (
+                      <span className="text-stat-sm leading-none">{formatPoints(points)}</span>
                     )}
-                  >
-                    {formatMoney(balance, { currency, signed: true })}
-                  </span>
+                    <span
+                      className={cn(
+                        'leading-none',
+                        points === null ? 'text-stat-sm' : 'text-label-sm',
+                        SIGN_TEXT_CLASS[moneySign(balance)]
+                      )}
+                    >
+                      {formatMoney(balance, { currency, signed: true })}
+                    </span>
+                  </div>
                 </div>
 
                 {copy && (

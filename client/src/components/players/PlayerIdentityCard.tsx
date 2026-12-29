@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { CountUp } from '@/components/ui/count-up';
 import { playerInitials } from '@/components/ui/player-chip';
 import { playerColor } from '@/lib/viz/playerColor';
+import { formatPoints } from '@/lib/seasonPoints';
 import { formatMoney } from '@/lib/viz/money';
 import { moneySign, SIGN_TEXT_CLASS } from '@/lib/viz/sign';
 import { hasNickname } from '@/lib/displayName';
@@ -33,6 +34,10 @@ const TONE_TEXT: Record<AngleTone, string> = {
 interface PlayerIdentityCardProps {
   player: Pick<Player, 'id' | 'name' | 'nickname'>;
   balance: number;
+  /** Set when a points season is on screen: points lead and the balance follows. */
+  points?: number | null;
+  /** Their place on that season's standings, once they are ranked. */
+  place?: number | null;
   /** Which stretch the balance covers: "2027 season", "Career". */
   periodLabel: string;
   games: number;
@@ -48,6 +53,8 @@ interface PlayerIdentityCardProps {
 const PlayerIdentityCard = ({
   player,
   balance,
+  points = null,
+  place = null,
   periodLabel,
   games,
   currency,
@@ -94,19 +101,34 @@ const PlayerIdentityCard = ({
           </div>
 
           <div className="shrink-0">
-            <p className="eyebrow">{periodLabel} balance</p>
+            <p className="eyebrow">{periodLabel} {points === null ? 'balance' : 'points'}</p>
             <p
               className={cn(
                 'font-display text-display-3 font-extrabold leading-none tracking-tight tnum sm:text-display-2',
-                SIGN_TEXT_CLASS[sign]
+                points === null && SIGN_TEXT_CLASS[sign]
               )}
             >
-              <CountUp
-                value={balance}
-                format={(v) => formatMoney(v, { currency, signed: true, decimals: 2 })}
-              />
+              {points === null ? (
+                <CountUp
+                  value={balance}
+                  format={(v) => formatMoney(v, { currency, signed: true, decimals: 2 })}
+                />
+              ) : (
+                <CountUp
+                  value={points}
+                  format={(v) => formatPoints(v === points ? v : Math.round(v))}
+                />
+              )}
             </p>
             <p className="mt-1.5 text-label-sm text-muted-foreground">
+              {place !== null && <span className="tnum">#{place} · </span>}
+              {points !== null && (
+                <>
+                  <span className={cn('font-bold tnum', SIGN_TEXT_CLASS[sign])}>
+                    {formatMoney(balance, { currency, signed: true, decimals: 2 })}
+                  </span>{' '}
+                </>
+              )}
               across {games} {games === 1 ? 'night' : 'nights'}
             </p>
           </div>

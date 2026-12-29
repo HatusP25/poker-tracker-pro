@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatMoney } from '@/lib/viz/money';
 import { moneySign, SIGN_TEXT_CLASS } from '@/lib/viz/sign';
 import { playerColor } from '@/lib/viz/playerColor';
+import { formatPoints } from '@/lib/seasonPoints';
 import { displayName } from '@/lib/displayName';
 import { usePlayerAngles } from '@/hooks/useAngles';
 import AngleCard from './AngleCard';
@@ -87,7 +88,7 @@ const YourCard = ({ groupId, currency, players, viewerId, season, row, onPick }:
     return (
       <div className="space-y-4">
         <Skeleton className="h-12 w-64" />
-        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
           <Skeleton className="h-32" />
           <Skeleton className="h-32" />
           <Skeleton className="h-32" />
@@ -115,10 +116,15 @@ const YourCard = ({ groupId, currency, players, viewerId, season, row, onPick }:
             <span className="min-w-0 truncate font-display text-display-4 leading-none tracking-tight text-foreground">
               {displayName(viewer)}
             </span>
+            {row.points !== null && (
+              <span className="font-display text-stat leading-none tnum">
+                {formatPoints(row.points)}
+              </span>
+            )}
             <span
-              className={`font-display text-stat leading-none tnum ${
-                SIGN_TEXT_CLASS[moneySign(row.balance)]
-              }`}
+              className={`font-display leading-none tnum ${
+                row.points === null ? 'text-stat' : 'text-label font-bold'
+              } ${SIGN_TEXT_CLASS[moneySign(row.balance)]}`}
             >
               {formatMoney(row.balance, { currency, signed: true })}
             </span>
@@ -146,7 +152,7 @@ const YourCard = ({ groupId, currency, players, viewerId, season, row, onPick }:
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
         {angles.map((angle, index) => (
           <AngleCard
             key={`${angle.id}-${index}`}

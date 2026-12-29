@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePoolStanding, usePrizePools } from '@/hooks/usePrizePool';
 import { parseLocalDate } from '@/lib/dateUtils';
 import { isPoolFinal, poolDatesNote, poolFooter, poolsInWindow } from '@/lib/prizePool';
+import { formatPoints } from '@/lib/seasonPoints';
 import type { DateWindow } from '@/lib/season';
 import { cn } from '@/lib/utils';
 import { formatMoney, moneyTextClass } from '@/lib/viz';
@@ -64,18 +65,23 @@ const PoolStandingCard = ({
                       {row.place}
                     </span>
                     <span className="truncate text-label font-semibold">{row.playerName}</span>
-                    <span
-                      className={cn(
-                        'text-right text-label tnum',
-                        moneyTextClass(row.balance)
+                    <span className="flex flex-col items-end text-right text-label tnum">
+                      {row.points !== null && (
+                        <span className="font-display font-bold">{formatPoints(row.points)}</span>
                       )}
-                    >
-                      {formatMoney(row.balance, {
-                        currency,
-                        signed: true,
-                        // Cents decide the places, so they show when there are any.
-                        decimals: Number.isInteger(row.balance) ? 0 : 2,
-                      })}
+                      <span
+                        className={cn(
+                          row.points !== null && 'text-label-sm',
+                          moneyTextClass(row.balance)
+                        )}
+                      >
+                        {formatMoney(row.balance, {
+                          currency,
+                          signed: true,
+                          // Cents decide the places, so they show when there are any.
+                          decimals: Number.isInteger(row.balance) ? 0 : 2,
+                        })}
+                      </span>
                     </span>
                     <span className="text-right font-display text-label font-bold tnum">
                       {money(row.prize)}

@@ -16,6 +16,7 @@ const season = (id: string, name: string, from: string, to: string): Season => (
   name,
   startDate: `${from}T00:00:00.000Z`,
   endDate: `${to}T23:59:59.999Z`,
+  scoring: 'MONEY',
   createdAt: '',
   updatedAt: '',
 });

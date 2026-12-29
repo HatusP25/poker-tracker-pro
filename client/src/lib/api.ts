@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { AllInStreet, SavedHand, Season, Group, Player, PlayerNote, Session, PlayerStats, LeaderboardEntry, LeaderboardTimeframe, DashboardStats, GroupRecords, HeadToHeadResponse, PlayerForm, SeasonRecap, BeltLineage, AchievementsResponse, GroupAnglesResponse, WrappedResponse, PrizePool, NightContributions, PoolStanding } from '@/types';
+import type { AllInStreet, SavedHand, Season, SeasonPoints, SeasonScoring, Group, Player, PlayerNote, Session, PlayerStats, LeaderboardEntry, LeaderboardTimeframe, DashboardStats, GroupRecords, HeadToHeadResponse, PlayerForm, SeasonRecap, BeltLineage, AchievementsResponse, GroupAnglesResponse, WrappedResponse, PrizePool, NightContributions, PoolStanding } from '@/types';
 
 // Shared secret for mutating requests. Only present when the deployment sets one
 // (see server/src/middleware/requireApiKey.ts); local dev leaves it undefined and
@@ -121,6 +121,8 @@ export const statsApi = {
       sessionProfit: number;
       cumulativeProfit: number;
     }>>(`/stats/players/${playerId}/performance-trend`),
+  getSeasonPoints: (seasonId: string) =>
+    api.get<SeasonPoints>(`/stats/seasons/${seasonId}/points`),
   getSessionSummary: (sessionId: string, groupId: string) =>
     api.get(`/stats/sessions/${sessionId}/summary`, {
       params: { groupId },
@@ -166,10 +168,17 @@ export const seasonsApi = {
   getByGroup: (groupId: string) => api.get<Season[]>(`/seasons/groups/${groupId}/seasons`),
   getCurrent: (groupId: string) =>
     api.get<Season | null>(`/seasons/groups/${groupId}/seasons/current`),
-  create: (data: { groupId: string; name: string; startDate: string; endDate: string }) =>
-    api.post<Season>('/seasons', data),
-  update: (id: string, data: { name?: string; startDate?: string; endDate?: string }) =>
-    api.patch<Season>(`/seasons/${id}`, data),
+  create: (data: {
+    groupId: string;
+    name: string;
+    startDate: string;
+    endDate: string;
+    scoring?: SeasonScoring;
+  }) => api.post<Season>('/seasons', data),
+  update: (
+    id: string,
+    data: { name?: string; startDate?: string; endDate?: string; scoring?: SeasonScoring }
+  ) => api.patch<Season>(`/seasons/${id}`, data),
   delete: (id: string) => api.delete(`/seasons/${id}`),
 };
 

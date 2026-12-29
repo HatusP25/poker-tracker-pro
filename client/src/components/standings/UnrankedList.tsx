@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { PlayerChip } from '@/components/ui/player-chip';
 import { cn } from '@/lib/utils';
+import { formatPoints } from '@/lib/seasonPoints';
 import { formatMoney, moneyTextClass, playerColor } from '@/lib/viz';
 import StoryChip from './StoryChip';
 import { withAlpha } from './tint';
@@ -81,6 +82,11 @@ const UnrankedList = ({
                 <span className="text-label-sm text-muted-foreground tnum">
                   {row.totalGames} {row.totalGames === 1 ? 'night' : 'nights'}
                 </span>
+                {row.points !== null && (
+                  <span className="font-display text-label font-bold tnum">
+                    {formatPoints(row.points)}
+                  </span>
+                )}
                 <span
                   className={cn('font-display text-label font-bold tnum', moneyTextClass(row.balance))}
                 >
