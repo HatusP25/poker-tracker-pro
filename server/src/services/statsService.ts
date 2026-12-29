@@ -7,6 +7,7 @@ import {
   DashboardStats,
   BalanceCheck,
 } from '../types';
+import { isYearNight } from './seasonRules';
 import {
   COMPLETED_SESSION_FILTER,
   computeBalanceCheck,
@@ -40,7 +41,9 @@ export class StatsService {
    */
   async getPlayerStats(
     playerId: string,
-    range?: { start: Date; end: Date }
+    range?: { start: Date; end: Date },
+    /** Only nights that count for this calendar year (see `isYearNight`). */
+    year?: number
   ): Promise<PlayerStats> {
     const countedSessions = {
       ...COMPLETED_SESSION_FILTER,
@@ -53,7 +56,7 @@ export class StatsService {
           where: { session: countedSessions },
           include: { session: { select: { date: true } } },
         },
-        group: { select: { defaultBuyIn: true } },
+        group: { select: { defaultBuyIn: true, seasons: true } },
       },
     });
 
@@ -70,7 +73,12 @@ export class StatsService {
     });
     const recordedBySession = new Map(recordedRebuys.map((r) => [r.sessionId, r._count._all]));
 
-    const entries: PlayerEntryRow[] = player.entries.map((e) => ({
+    const counted =
+      year === undefined
+        ? player.entries
+        : player.entries.filter((e) => isYearNight(player.group.seasons, year, e.session.date));
+
+    const entries: PlayerEntryRow[] = counted.map((e) => ({
       sessionId: e.sessionId,
       date: e.session.date,
       buyIn: e.buyIn,

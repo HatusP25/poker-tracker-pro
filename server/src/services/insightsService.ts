@@ -19,7 +19,7 @@ import {
   SeasonSuperlative,
 } from '../types/insights';
 import { withDerivedRebuyEvents } from '../utils/rebuys';
-import { previousSeason, yearRange } from './seasonRules';
+import { isYearNight, previousSeason, seasonEndingIn, yearRange } from './seasonRules';
 import { filterRowsToActive, fetchActivePlayerIds } from './activeRoster';
 
 /**
@@ -583,19 +583,24 @@ export class InsightsService {
   }
 
   /**
-   * Recap for a calendar year — the original behaviour, still the default for
-   * groups that have not defined any seasons.
+   * Recap for a calendar year, without the nights that belong to a season of the
+   * group's own. If that leaves none, the year is the season that ends in it.
    */
   async getSeasonRecap(groupId: string, year: number): Promise<SeasonRecap> {
     // UTC bounds, because session dates are: local ones moved 1 January into the
     // old year on any server west of UTC.
-    const { start, end } = yearRange(year);
-    const { start: prevStart, end: prevEnd } = yearRange(year - 1);
+    const seasons = await prisma.season.findMany({ where: { groupId } });
+    const nightsOf = async (y: number) => {
+      const { start, end } = yearRange(y);
+      const rows = await fetchSessionRows(groupId, { gte: start, lte: end });
+      return rows.filter((r) => isYearNight(seasons, y, new Date(r.date)));
+    };
 
-    const [periodRows, previousRows] = await Promise.all([
-      fetchSessionRows(groupId, { gte: start, lte: end }),
-      fetchSessionRows(groupId, { gte: prevStart, lte: prevEnd }),
-    ]);
+    const [periodRows, previousRows] = await Promise.all([nightsOf(year), nightsOf(year - 1)]);
+    const season = seasonEndingIn(seasons, year);
+    if (periodRows.length === 0 && season) {
+      return this.getSeasonRecapForSeason(groupId, season.id);
+    }
     const activeIds = await fetchActivePlayerIds(groupId);
     return computeSeasonRecap(
       filterRowsToActive(periodRows, activeIds, KEEP_EMPTY_NIGHTS),

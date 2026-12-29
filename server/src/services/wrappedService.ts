@@ -3,6 +3,7 @@ import { ValidationError } from '../utils/validators';
 import { withDerivedRebuyEvents } from '../utils/rebuys';
 import { filterRowsToActive, fetchActivePlayerIds } from './activeRoster';
 import { computeBeltLineage, type BanterSessionRow } from './banterService';
+import { isYearNight, seasonEndingIn, yearEnd } from './seasonRules';
 import { COMPLETED_SESSION_FILTER } from './statsRules';
 import { computeWrapped, type WrappedSessionRow } from './wrappedRules';
 import type { WrappedPeriod, WrappedPeriodOption, WrappedResponse } from '../types/wrapped';
@@ -13,19 +14,10 @@ export interface WrappedQuery {
 }
 
 interface Window extends WrappedPeriod {
-  start: Date;
+  includes: (night: Date) => boolean;
+  /** The belt is as it stood here. */
   end: Date;
 }
-
-// Session dates are stored UTC-anchored, so a year is a UTC year: local bounds
-// would move a New Year's Eve game into the wrong one.
-const yearWindow = (year: number): Window => ({
-  kind: 'year',
-  id: String(year),
-  label: String(year),
-  start: new Date(Date.UTC(year, 0, 1)),
-  end: new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999)),
-});
 
 export class WrappedService {
   /**
@@ -47,27 +39,45 @@ export class WrappedService {
     ]);
     if (!group) throw new ValidationError('Group not found');
 
-    const nightsIn = (w: Window) => sessions.filter((s) => s.date >= w.start && s.date <= w.end);
+    const nightsIn = (w: Window) => sessions.filter((s) => w.includes(s.date));
 
-    const years = [...new Set(sessions.map((s) => s.date.getUTCFullYear()))].sort((a, b) => b - a);
+    const yearWindow = (year: number): Window => ({
+      kind: 'year',
+      id: String(year),
+      label: String(year),
+      includes: (night) => isYearNight(seasons, year, night),
+      end: yearEnd(seasons, year),
+    });
+    const seasonWindow = (s: (typeof seasons)[number]): Window => ({
+      kind: 'season',
+      id: s.id,
+      label: s.name,
+      includes: (night) => night >= s.startDate && night <= s.endDate,
+      end: s.endDate,
+    });
     const windows: Window[] = [
-      ...seasons.map((s) => ({
-        kind: 'season' as const,
-        id: s.id,
-        label: s.name,
-        start: s.startDate,
-        end: s.endDate,
-      })),
-      ...years.map(yearWindow),
-    ];
+      ...seasons.map(seasonWindow),
+      ...[...new Set(sessions.map((s) => s.date.getUTCFullYear()))]
+        .sort((a, b) => b - a)
+        .map(yearWindow),
+    ].filter((w) => nightsIn(w).length > 0);
 
     let window: Window;
     if (query.seasonId) {
-      const season = windows.find((w) => w.kind === 'season' && w.id === query.seasonId);
+      const season = seasons.find((s) => s.id === query.seasonId);
       if (!season) throw new ValidationError('Season not found for this group');
-      window = season;
+      window = seasonWindow(season);
     } else {
-      window = yearWindow(query.year ?? years[0] ?? new Date().getUTCFullYear());
+      // A season counts as the year it ends in, but not before that year begins:
+      // one that opens in December must not replace the year it interrupts.
+      const thisYear = new Date().getUTCFullYear();
+      const played = windows
+        .map((w) => (w.kind === 'year' ? Number(w.id) : w.end.getUTCFullYear()))
+        .filter((y, i) => windows[i].kind === 'year' || y <= thisYear);
+      const year = query.year ?? (played.length ? Math.max(...played) : thisYear);
+      const season = seasonEndingIn(seasons, year);
+      window = yearWindow(year);
+      if (season && nightsIn(window).length === 0) window = seasonWindow(season);
     }
 
     const rebuysOf = (s: (typeof sessions)[number]) =>
@@ -107,9 +117,12 @@ export class WrappedService {
         rebuyEvents: rebuysOf(s),
       }));
 
-    const periods: WrappedPeriodOption[] = windows
-      .map((w) => ({ kind: w.kind, id: w.id, label: w.label, nights: nightsIn(w).length }))
-      .filter((p) => p.nights > 0);
+    const periods: WrappedPeriodOption[] = windows.map((w) => ({
+      kind: w.kind,
+      id: w.id,
+      label: w.label,
+      nights: nightsIn(w).length,
+    }));
 
     return {
       group: { id: group.id, name: group.name, currency: group.currency },

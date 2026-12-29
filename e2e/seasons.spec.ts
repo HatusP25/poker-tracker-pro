@@ -57,3 +57,46 @@ test('a group can define a season and recap it', async ({ page, request }) => {
   // Alice won the only night in the season, so she takes the superlatives.
   await expect(recap.getByText('Alice').first()).toBeVisible();
 });
+
+test('a season that starts before New Year takes its nights out of the old year', async ({
+  page,
+  request,
+}) => {
+  const seed = await seedGroup(request, `Early Season ${Date.now()}`, ['Alice', 'Bob'], 100);
+  await selectGroupInBrowser(page, { id: seed.groupId, name: 'Early Season', defaultBuyIn: 100 });
+  const year = new Date().getFullYear();
+
+  // Alice wins the year by 10; Bob wins big on the new season's opening night.
+  for (const [date, alice] of [[`${year - 1}-06-01`, 110], [`${year - 1}-12-28`, 20]] as const) {
+    const created = await request.post('/api/sessions', {
+      data: {
+        groupId: seed.groupId,
+        date,
+        entries: [
+          { playerId: seed.players[0].id, buyIn: 100, cashOut: alice },
+          { playerId: seed.players[1].id, buyIn: 100, cashOut: 200 - alice },
+        ],
+      },
+    });
+    expect(created.ok()).toBeTruthy();
+  }
+  const season = await request.post('/api/seasons', {
+    data: {
+      groupId: seed.groupId,
+      name: 'New Race',
+      startDate: `${year - 1}-12-28`,
+      endDate: `${year}-12-31`,
+    },
+  });
+  expect(season.ok()).toBeTruthy();
+
+  await page.goto('/stats');
+  const picker = page.getByLabel('Season', { exact: true });
+  await expect(picker).toContainText('New Race');
+  await expect(page.getByText('+$80', { exact: true }).first()).toBeVisible();
+
+  await picker.click();
+  await page.getByRole('option', { name: `${year - 1} season` }).click();
+  await expect(page.getByText('+$10', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('+$80', { exact: true })).toHaveCount(0);
+});

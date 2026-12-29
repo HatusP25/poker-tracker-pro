@@ -21,11 +21,12 @@ export const useCurrentSeason = (groupId: string) =>
     enabled: !!groupId,
   });
 
-/** Season changes shift what every recap covers, so invalidate insights too. */
+/** Season changes shift what every recap and every year covers, so invalidate those too. */
 const invalidate = (queryClient: ReturnType<typeof useQueryClient>, groupId: string) => {
   queryClient.invalidateQueries({ queryKey: ['seasons', groupId] });
   queryClient.invalidateQueries({ queryKey: ['seasons', 'current', groupId] });
   queryClient.invalidateQueries({ queryKey: ['insights'] });
+  queryClient.invalidateQueries({ queryKey: ['stats'] });
 };
 
 const errorMessage = (error: any, fallback: string) =>

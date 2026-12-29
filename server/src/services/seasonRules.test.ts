@@ -6,7 +6,10 @@ import {
   currentSeason,
   previousSeason,
   type SeasonRow,
-  seasonRangeFor,
+  isYearNight,
+  sameSeason,
+  seasonEndingIn,
+  yearEnd,
 } from './seasonRules';
 
 const season = (id: string, name: string, start: string, end: string): SeasonRow => ({
@@ -158,22 +161,52 @@ describe('previousSeason', () => {
   });
 });
 
-describe('seasonRangeFor', () => {
+const custom = (id: string, from: string, to: string): SeasonRow => {
+  const { start, end } = normaliseRange(from, to);
+  return { id, name: id, startDate: start, endDate: end };
+};
+const early2027 = custom('2027', '2026-12-28', '2027-12-31');
+
+describe('sameSeason', () => {
+  const same = (seasons: SeasonRow[], a: string, b: string) =>
+    sameSeason(seasons, new Date(a), new Date(b));
+
   it('falls back to the calendar year, split at New Year in UTC', () => {
-    expect(seasonRangeFor([], new Date('2026-12-31')).start.toISOString()).toBe(
-      '2026-01-01T00:00:00.000Z'
-    );
-    const next = seasonRangeFor([], new Date('2027-01-01'));
-    expect(next.start.toISOString()).toBe('2027-01-01T00:00:00.000Z');
-    expect(next.end.toISOString()).toBe('2027-12-31T23:59:59.999Z');
+    expect(same([], '2026-12-31', '2026-01-01')).toBe(true);
+    expect(same([], '2026-12-31', '2027-01-01')).toBe(false);
   });
 
   it('uses the group’s own season when it covers the night', () => {
-    const { start, end } = normaliseRange('2026-10-01', '2027-03-31');
-    const winter = { startDate: start, endDate: end };
-    expect(seasonRangeFor([winter], new Date('2027-03-31')).start).toEqual(start);
-    expect(seasonRangeFor([winter], new Date('2027-04-01')).start.toISOString()).toBe(
-      '2027-01-01T00:00:00.000Z'
-    );
+    expect(same([early2027], '2026-12-28', '2027-12-31')).toBe(true);
+    expect(same([early2027], '2026-12-28', '2026-12-27')).toBe(false);
+    expect(same([early2027], '2026-12-27', '2026-12-28')).toBe(false);
+  });
+});
+
+describe('isYearNight', () => {
+  it('leaves out nights that belong to a group-defined season', () => {
+    const spring = custom('spring', '2026-03-01', '2026-05-31');
+    const in2026 = (day: string) => isYearNight([spring, early2027], 2026, new Date(day));
+    expect(in2026('2026-02-28')).toBe(true);
+    expect(in2026('2026-04-01')).toBe(false);
+    expect(in2026('2026-12-27')).toBe(true);
+    expect(in2026('2026-12-28')).toBe(false);
+    expect(in2026('2025-12-31')).toBe(false);
+  });
+});
+
+describe('yearEnd', () => {
+  it('stops where a season running over New Year takes over', () => {
+    expect(yearEnd([], 2026).toISOString()).toBe('2026-12-31T23:59:59.999Z');
+    expect(yearEnd([early2027], 2026).toISOString()).toBe('2026-12-27T23:59:59.999Z');
+  });
+});
+
+describe('seasonEndingIn', () => {
+  it('finds the last season to end in a year', () => {
+    const spring = custom('spring', '2027-01-01', '2027-03-31');
+    const autumn = custom('autumn', '2027-09-01', '2027-11-30');
+    expect(seasonEndingIn([spring, autumn], 2027)?.id).toBe('autumn');
+    expect(seasonEndingIn([early2027], 2026)).toBeNull();
   });
 });
